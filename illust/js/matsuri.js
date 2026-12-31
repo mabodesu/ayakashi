@@ -49,7 +49,7 @@ function fesStep(k, hit) {
   M.beat = M.t / (M.B / 4); M.sc += M.part ? 0 : .9; if (M.fever > 0) { M.fever -= 1 / 60; if (M.fever <= 0) { M.fever = 0; Snd.play('hyu'); } }
   if (hit('sp') && G.ki >= KI && !M.fever) { G.ki = 0; M.fever = 8; G.ouN++; Snd.shout(p.who); Snd.play('fesFever'); G.shake = 6; showCard('お囃子の加護'); }
   if (hit('bomb') && p.bombs > 0) { let o = null, d = FES_KA; for (const n of M.L) if (!n.st && !n.call && n.k !== 'r' && Math.abs(n.t - M.t) < d) { d = Math.abs(n.t - M.t); o = n; } if (o) { p.bombs--; fesPose(o.k); fesTone(o.k, 1); fesGood(o, 0); } } // 助けのばち: どちらの色でも良になる
-  if (btn & 1) fesHit('d'); if (btn & 2) fesHit('k');
+  if (btn === 3) { let o = null; for (const n of M.L) if (!n.st && !n.call && n.k !== 'r' && Math.abs(n.t - M.t) < FES_KA && (!o || Math.abs(n.t - M.t) < Math.abs(o.t - M.t))) o = n; fesHit(o ? o.k : 'd'); } /* 同時に押した時は、来ている色のほうで打つ */ else if (btn & 1) fesHit('d'); else if (btn & 2) fesHit('k');
   for (const n of M.L) {
     if (n.st) continue; const d = n.t - M.t; if (d > 2.4) break;
     if (n.call) { if (d <= 0) { n.st = 1; M.call = 14; M.ck = n.k; M.bub.push({ k: n.k, t: 0, x: 262 + M.bub.length % 4 * 16 }); Snd.play(n.k === 'k' ? 'nekoKa' : 'nekoDon', 280); } continue; }
