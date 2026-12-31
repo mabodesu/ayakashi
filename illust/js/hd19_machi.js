@@ -5,7 +5,7 @@ const Machi = {
   reset() { for (const o of this.m.values()) this.free.push(o.c); this.m.clear(); while (this.free.length > 9) { const c = this.free.pop(); c.width = c.height = 0; } },
   need(k) { let o = this.m.get(k); if (o) return o; const c = this.free.pop() || mk((CH + 1) * HA, (VH - 60) * HA), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); o = { c, g, i: 0, L: st === STAGE2 ? machiOps2(k) : machiOps1(k) }; this.m.set(k, o); return o; },
   one(k, o) { const g = o.g, A = k * CH; g.save(); g.setTransform(HA, 0, 0, HA, 0, 0); g.lineJoin = g.lineCap = 'round'; g.translate(-A, -60); g.beginPath(); g.rect(A, 60, CH + 1, VH); g.clip(); o.L[o.i++](g); g.restore(); if (o.i >= o.L.length) o.L = null; },
-  step(cam, ms = 4) { if (st.sky || st.ya || st.mt) return; // 見えている所は必ず描き終え、その先は時間の許す分だけ進める
+  step(cam, ms = 4) { if (st.sky || st.ya || st.mt || st.si) return; // 見えている所は必ず描き終え、その先は時間の許す分だけ進める
     const n = Math.ceil(st.w / CH) - 1, K = x => clamp(Math.floor(x / CH), 0, n), a = K(cam - 12), b = K(cam + VW + 12); for (let k = a; k <= b; k++) { const o = this.need(k); while (o.L) this.one(k, o); }
     for (const [k, o] of this.m) if ((k + 1) * CH < cam - this.far || k * CH > cam + VW + this.far) { this.m.delete(k); this.free.push(o.c); }
     const t0 = performance.now(), d = G.cam < (this.pc ?? 0) ? -1 : 1; this.pc = G.cam; const Q = []; for (let k = K(cam - this.near); k <= K(cam + VW + this.near); k++) if (!this.m.get(k) || this.m.get(k).L) Q.push(k); Q.sort((p, q) => (d > 0 ? p < a ? 99 - p : p : q < a ? 99 - q : q) - (d > 0 ? q < a ? 99 - q : q : p < a ? 99 - p : p));
