@@ -162,7 +162,7 @@ function stepEnemies() {
       else { e.vx += clamp((want - e.x) * .002, -.05, .05); e.vx *= .96; e.x += e.vx * 1.3; e.y += (ty - e.y) * .025; if (on && e.cd <= 0) e.s = 1; }
     }
     voiceStep(e, on);
-    if (e.y > VH + 50 || !FOES[e.type].mid && (e.x < G.cam - 130 || e.x > G.cam + VW + 260)) { G.en = G.en.filter(o => o !== e); continue; }
+    if (e.y > VH + 50 || G.wave && e.type === 'funa' && e.x < G.cam - 10 || !FOES[e.type].mid && (e.x < G.cam - 130 || e.x > G.cam + VW + 260)) { G.en = G.en.filter(o => o !== e); continue; }
     if (!p.dead && p.inv <= 0) { const F = FOES[e.type], b = ebox(e); if (F.touch ? F.touch(e).some(q => hitBox(pb, q)) : hitBox(pb, { x: b.x + 4, y: b.y + 4, w: b.w - 8, h: b.h - 6 })) hurt(); }
   }
 }
@@ -330,13 +330,11 @@ function hud(g) {
   if (G.state === 'name' || G.state === 'rank') drawRanking(g);
   if (G.state === 'clear') { shade(g, .6); text(g, '声 NIT ATR503 M001 名古屋工業大学 CC BY 3.0 を加工', VW - 4, 204, { a: 1, size: 17, c: '#b8b0d8' }); text(g, '討伐完了', VW / 2, G.t < 8 ? 4 : 12, { a: .5, size: G.t < 8 ? 126 : 104, c: '#ffd860', ...fude }); const s = Math.floor(G.time / 60), rows = [['倒した妖怪', G.kills + 1 + '体'], ['助けた町の猫', G.saved + '/' + st.captives.length + '匹'], ['集めた小判', G.coinGot + '/' + G.coinAll + '枚'], ['かかった時間', Math.floor(s / 60) + '分' + s % 60 + '秒'], ['倒れた回数', G.falls + '回'], ['この幕の得点', G.score - G.base]]; rows.forEach((r, i) => { if (G.t < 20 + i * 14) return; const y = 70 + i * 16, top = i === 5; text(g, r[0], 106, y, { size: top ? 32 : 26, c: top ? '#ffd860' : '#ffffff' }); text(g, r[1], 278, y, { a: 1, c: '#ffe890', size: top ? 32 : 26 }); if (i === 4 && G.prize) text(g, '褒美 +' + G.prize, 284, y, { size: 22, c: G.falls ? '#c8c0e8' : '#ff9a60' }); }); if (G.t > 100) text(g, G.falls ? '一度も倒れずに討つと、褒美 +' + PRIZE[0] : G.record ? 'この幕の新記録' : 'この幕の最高 ' + G.stageTop, VW / 2, 170, { a: .5, size: 22, c: '#c8c0e8' }); if (G.t > 90 && (G.t >> 5) % 2) { text(g, say('Enter で高得点者の一覧へ', 'タップで高得点者の一覧へ'), VW / 2, 184, { a: .5 }); } }
 }
-function drawTitle(g) {
-  scenery(g, 60 + G.t * .5);
-  // ボスは最後のお楽しみなので、題名の画面には出さない(どのステージのボスも同じ)
-  for (let i = 0; i < 6; i++) { const q = (G.t / 700 + i * .39) % 1; g.globalAlpha = Math.sin(q * Math.PI) * .6; spr(g, S.wraith(((G.t >> 3) + i) % 6), 40 + (i * 131) % 310 + Math.sin(G.t / 60 + i * 2) * 10, 176 - q * 120, i % 2 === 1); } g.globalAlpha = 1; pen(g)(0, 178, VW, 40, '#130e26'); tileRoof(g, -8, 164, VW + 16, 20);
-  [0, 2, 3, 1].forEach((w, i) => spr(g, S.cat('idle', (G.t >> 4) % 8, i === 0 ? 'slash' : 'none', i === 0 ? 2 : 0, false, w), [78, 148, 236, 306][i], 164, i > 1));
-  text(g, '新撰組にゃんずの', 58, -2, { size: 38, c: '#ffe08a', o: '#17122b', font: 'EdoFude' }); text(g, '「あやかし討伐」', VW / 2, 13, { a: .5, size: 92, c: '#fff6e0', o: '#8a1f33', font: 'EdoFude' });
-  if ((G.t >> 5) % 3) text(g, say('Enter で はじめる', 'タップで はじめる'), VW / 2, 191, { a: .5, c: '#ffe890', size: 28 }); if (G.best) text(g, '最高 ' + G.best, VW - 5, 194, { a: 1, c: '#a8a0d0', size: 22 });
+function drawTitle(g) { // 絵は title.js
+  const t = G.t, F4 = i => (t + i * 23 >> 4) % 8;
+  Title.draw(g, t, D, true, (w, x, y, z, flip, at) => { const sl = w === 0, s = S.cat('idle', F4(w), sl ? 'slash' : 'none', sl ? at > 14 ? 0 : at > 11 ? 1 : at > 7 ? 2 : 3 : 0, false, w), W = s.img.width / D * z, H = s.img.height / D * z; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.imageSmoothingEnabled = false; g.drawImage(s.img, snap(-s.ox * z), snap(-s.oy * z), W, H); g.restore(); }, () => {
+    if ((t >> 5) % 3) text(g, say('Enter で はじめる', 'タップで はじめる'), 138, 192, { a: .5, c: '#fff4d8', o: null, size: 24 }); if (G.best) text(g, '最高 ' + G.best, 325, 191, { a: .5, c: '#3a2a26', o: null, size: 24 });
+  });
 }
 function drawSelect(g) {
   const R = pen(g); scenery(g, 200); shade(g, .45); text(g, '誰で行く?', VW / 2, 0, { a: .5, c: '#ffe890', size: 44, font: 'EdoFude' });
