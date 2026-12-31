@@ -51,5 +51,5 @@ const Title = (() => {
     put(L.fuda); put(L.obi); g.strokeStyle = I; g.lineWidth = 2; g.strokeRect(6, 6, 372, 204); g.lineWidth = 1; g.beginPath(); g.moveTo(PX, 6); g.lineTo(PX, 210); g.stroke(); words();
     g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#fff1d2'; g.fillRect(0, 0, 384, 216); g.restore(); // 全体を紙の色になじませる
   }
-  return { draw, get, CAST };
+  return { draw, get, CAST, drop() { for (const k in memoT) delete memoT[k]; } };
 })();

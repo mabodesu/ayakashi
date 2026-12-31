@@ -1,9 +1,10 @@
 // 広げた第一幕の絵: 大橋、火の見櫓、芝居小屋、稲荷の杜、蔵、空と地下の区画。配置と仕掛けは machi.js
 // 長い道の絵は、画面の近くの分だけを少しずつ描いて持つ(スマホの記憶と待ち時間を増やさないため)
 const Machi = {
-  m: new Map(), free: [], ops: k => [], near: 460, far: 900,
-  reset() { for (const o of this.m.values()) this.free.push(o.c); this.m.clear(); while (this.free.length > 9) { const c = this.free.pop(); c.width = c.height = 0; } },
-  need(k) { let o = this.m.get(k); if (o) return o; const c = this.free.pop() || mk((CH + 1) * HA, (VH - 60) * HA), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); o = { c, g, i: 0, L: st === STAGE2 ? machiOps2(k) : machiOps1(k) }; this.m.set(k, o); return o; },
+  m: new Map(), free: [], ops: k => [], near: SUMA ? 300 : 460, far: SUMA ? 480 : 900,
+  reset() { for (const o of this.m.values()) this.free.push(o.c); this.m.clear(); while (this.free.length > (SUMA ? 3 : 9)) { const c = this.free.pop(); c.width = c.height = 0; } },
+  trim(cam) { for (const [k, o] of this.m) if ((k + 1) * CH < cam - 40 || k * CH > cam + VW + 40) { this.m.delete(k); this.free.push(o.c); } for (const c of this.free) c.width = c.height = 0; this.free = []; },
+  need(k) { let o = this.m.get(k); if (o) return o; const w = (CH + 1) * HA, h = (VH - 60) * HA; let c = this.free.pop() || mk(w, h), g = c.getContext('2d'); if (!g) { HD.spare(); c = mk(w, h); g = c.getContext('2d'); } if (!g) { o = { c, g, i: 0, L: null }; this.m.set(k, o); return o; } /* 絵の置き場が足りない時は、その区画だけ抜いて遊びを続ける */ g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); o = { c, g, i: 0, L: st === STAGE2 ? machiOps2(k) : machiOps1(k) }; this.m.set(k, o); return o; },
   one(k, o) { const g = o.g, A = k * CH; g.save(); g.setTransform(HA, 0, 0, HA, 0, 0); g.lineJoin = g.lineCap = 'round'; g.translate(-A, -60); g.beginPath(); g.rect(A, 60, CH + 1, VH); g.clip(); o.L[o.i++](g); g.restore(); if (o.i >= o.L.length) o.L = null; },
   step(cam, ms = 4) { if (st.sky || st.ya || st.mt || st.si || st.yu || st.bk) return; // 見えている所は必ず描き終え、その先は時間の許す分だけ進める
     const n = Math.ceil(st.w / CH) - 1, K = x => clamp(Math.floor(x / CH), 0, n), a = K(cam - 12), b = K(cam + VW + 12); for (let k = a; k <= b; k++) { const o = this.need(k); while (o.L) this.one(k, o); }
