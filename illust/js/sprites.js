@@ -9,13 +9,13 @@ const pt = (x, y, a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
 /* ---------- 猫侍 ---------- 原点は足元。who で4匹を描き分ける */
 const CATS = [
   { id: 'zeami', name: '世阿弥', yomi: 'ぜあみ', trait: '剣の舞', note: '刀が強く、遠くまで届く', fur: ['#33241f', '#6b4a35', '#9a7050'], st: '#241a1c', eye: '#e8a92c', black: true, face: 3, sword: 4, reach: 10, hp: 3, bombs: 5, spd: 1.75, jump: 6.1 },
-  { id: 'sesshu', name: '雪舟', yomi: 'せっしゅう', trait: '墨の爆', note: '焙烙玉を多く持ち、爆発も大きい', fur: ['#6b5644', '#a38b6f', '#d6c5a8'], st: '#4a3a30', mask: true, eye: '#d8a838', black: false, face: 2, sword: 3, reach: 0, hp: 3, bombs: 10, spd: 1.75, jump: 6.1 },
+  { id: 'sesshu', name: '雪舟', yomi: 'せっしゅう', trait: '墨の爆', note: '焙烙玉を多く持ち、爆発も大きい', fur: ['#666b76', '#a2a7b1', '#d3d7de'], st: '#40444f', mask: true, eye: '#c07a1e', black: false, face: 2, sword: 3, reach: 0, hp: 3, bombs: 10, spd: 1.75, jump: 6.1 },
   { id: 'rikyu', name: '利休', yomi: 'りきゅう', trait: '一服の心', note: '体力が多く、打たれ強い', fur: ['#d39a6c', '#f0c79c', '#ffe6c8'], st: '#dca470', eye: '#e0a020', black: true, face: 5, sword: 3, reach: 0, hp: 5, bombs: 5, spd: 1.7, jump: 6.1 },
   { id: 'basho', name: '芭蕉', yomi: 'ばしょう', trait: '旅の足', note: '足が速く、高く跳べる', fur: ['#b35f28', '#e08a3e', '#f8b468'], st: '#b9662c', eye: '#9ab88a', black: false, face: 4, sword: 3, reach: 0, hp: 3, bombs: 5, spd: 2.15, jump: 6.7 }
 ];
-const HAO = ['#173c86', '#2360bd', '#4a8ce6'], HAK = ['#26222f', '#3a3548', '#5d5672'], WHT = ['#b9b4c8', '#f2f0f4', '#ffffff'], FUR = ['#cfc0b4', '#f8f0e6', '#ffffff'];
+const HAO = ['#173c86', '#2360bd', '#4a8ce6'], HAK = ['#26222f', '#3a3548', '#5d5672'], WHT = ['#b9b4c8', '#f2f0f4', '#ffffff'], FUR0 = ['#cfc0b4', '#f8f0e6', '#ffffff'];
 S.cat = (leg, f, arm, af, gun, who = 0) => cached('cat' + [leg, f, arm, af, gun ? 1 : 0, who], () => {
-  const C = CATS[who], p = new Pix(96, 76), X = 40, F = 72;
+  const C = CATS[who], p = new Pix(96, 76), X = 40, F = 72, FUR = C.mask ? ['#c3c7d2', '#f3f4f7', '#ffffff'] : FUR0, up = C.mask ? 1.4 : 0; // up: 雪舟は額の白い模様が見えるように、鉢巻きを少し上げる
   let hipY = F - 9, lean = 0, bob = 0, feet;
   if (leg === 'run') {
     const t = f / 8 * Math.PI * 2, foot = a => [Math.cos(a) * 9, Math.min(0, Math.sin(a)) * 6];
@@ -65,33 +65,36 @@ S.cat = (leg, f, arm, af, gun, who = 0) => cached('cat' + [leg, f, arm, af, gun 
     q.poly([[shx - 7, T], [shx + 7, T], [hx + 9, B], [hx - 11, B + 1]], (x, y) => { const k = B - y; if (x > shx + 1 + (T + 4 - y) * .1 && x < shx + 7 && y < hipY + 2) return HAK[Math.abs(y - hipY + 1) < .4 ? 2 : (x + 99) % 2.5 < .45 ? 1 : 0]; if (k < 1 + (2.2 - Math.abs((x + 60) % 4.4 - 2.2)) * 2.1) return WHT[x > hx + 5 ? 0 : 1]; const fold = Math.abs((x - hx) * .9 + (y - T) * .25 + 5) % 4; return x < shx - 5 ? HAO[2] : x > hx + 6 ? HAO[0] : fold < .5 && y > T + 4 ? HAO[0] : HAO[1]; });
     q.line(shx + 1, T, shx + 5, T + 5, WHT[1], 1); q.line(shx + 8, T, shx + 5, T + 5, WHT[1], 1); q.ell(shx + 4.7, T + 5.4, 1.2, 1, WHT[2]); q.line(shx + 4.3, T + 6, shx + 3.6, T + 9, WHT[1]); q.line(shx + 5.3, T + 6, shx + 6, T + 9, WHT[1]);
   });
+  if (C.mask) p.part(q => { for (let i = 0; i < 9; i++) { const x = shx - 6 + i * 1.9, L = 3.4 + Math.sin(i / 8 * Math.PI) * 3.4 + (i % 2) * .8; q.poly([[x - 1.9, shY - 3], [x + 2, shY - 3], [x + .6, shY + L]], FUR[i < 2 ? 0 : 1]); } }, '#9a9fae');
   // ふっくらした頭
   p.part(q => {
     q.poly([[hX - 11, hY - 4], [hX - 10, hY - 14], [hX - 2, hY - 8]], C.fur[1]); q.poly([[hX + 2, hY - 8], [hX + 9, hY - 14], [hX + 11, hY - 4]], C.fur[0]);
     q.poly([[hX - 9, hY - 7], [hX - 9, hY - 11], [hX - 5, hY - 7]], '#f0b0a0'); q.poly([[hX + 5, hY - 7], [hX + 8, hY - 11], [hX + 9, hY - 7]], '#d89488');
-    q.ell(hX, hY, 13, 9, C.fur); q.poly([[hX - 13, hY], [hX - 16, hY + 4], [hX - 12, hY + 4], [hX - 13, hY + 7], [hX - 6, hY + 8]], C.fur[1]); q.poly([[hX + 13, hY], [hX + 15, hY + 4], [hX + 9, hY + 8]], C.fur[0]);
+    q.ell(hX, hY, 13, 9, C.fur); q.poly([[hX - 13, hY], [hX - 16, hY + 4], [hX - 12, hY + 4], [hX - 13, hY + 7], [hX - 6, hY + 8]], C.mask ? FUR[1] : C.fur[1]); q.poly([[hX + 13, hY], [hX + 15, hY + 4], [hX + 9, hY + 8]], C.mask ? FUR[0] : C.fur[0]); if (C.mask) { q.poly([[hX - 12, hY + 2], [hX - 16.5, hY + 7], [hX - 11, hY + 6.4], [hX - 12, hY + 9.6], [hX - 5, hY + 8]], FUR[1]); q.poly([[hX + 12, hY + 2], [hX + 16, hY + 6.6], [hX + 11.5, hY + 6.6], [hX + 11.5, hY + 9], [hX + 6, hY + 8]], FUR[1]); }
     q.clip = true; q.ell(hX + 3, hY + 7, 12, 4, FUR); q.ell(hX + 4, hY + 4, 7, 4, FUR[1]); if (!C.mask) q.poly([[hX + 3, hY - 6], [hX + 5, hY - 6], [hX + 4 + C.face, hY + 4], [hX + 4 - C.face, hY + 4]], FUR[1]);
-    else { q.ell(hX - 1, hY + 3, 3.4, 1.4, FUR[1]); q.ell(hX + 9.5, hY + 3, 2.6, 1.4, FUR[1]); }
+    else { // 目の下から頬、口元は真っ白。目尻の下に濃い灰色のにじみ
+      q.poly([[hX - 14, hY + 3.6], [hX - 6, hY + 3], [hX - 3, hY + 2.2], [hX + 3, hY + 1.6], [hX + 7, hY + 1.6], [hX + 11, hY + 2.6], [hX + 15, hY + 3.4], [hX + 14, hY + 10], [hX - 12, hY + 10]], FUR[1]);
+      q.ell(hX - 6, hY + 1.2, 2.6, 1.5, C.fur[0]); q.ell(hX + 12, hY + 1.4, 1.6, 1.3, C.fur[0]); q.ell(hX - 9, hY - 1.6, 2.6, 1.2, C.fur[2]); }
     if (C.face > 4) q.ell(hX + 3, hY + 2, 11, 5, FUR[1]);
     // 毛並み
-    const fr = rng(40 + who); for (let n = 0; n < 46; n++) { const a = fr() * 6.28, d = .45 + fr() * .5, x = hX + Math.cos(a) * 12 * d, y = hY + Math.sin(a) * 8 * d, k = x < hX - 3 ? -1 : x > hX + 9 ? 1 : 0; if (!k) continue; q.line(x, y, x + k * (1 + fr() * 1.6), y + .9, n % 3 ? C.st : C.fur[2]); }
-    for (const [y, L] of [[-1, 6], [1, 5.5], [3, 5]]) { q.line(hX - 13.5, y + hY + .6, hX - 13.5 + L, hY + y, C.st, 1.2); q.line(hX + 11, hY + y + .4, hX + 15, hY + y + 1, C.st, 1.2); }
+    const fr = rng(40 + who); for (let n = 0; n < 46; n++) { const a = fr() * 6.28, d = .45 + fr() * .5, x = hX + Math.cos(a) * 12 * d, y = hY + Math.sin(a) * 8 * d, k = x < hX - 3 ? -1 : x > hX + 9 ? 1 : 0; if (!k || C.mask && y > hY + 2.4) continue; q.line(x, y, x + k * (1 + fr() * 1.6), y + .9, n % 3 ? C.st : C.fur[2]); }
+    for (const [y, L] of C.mask ? [[-2, 5], [.4, 4.4]] : [[-1, 6], [1, 5.5], [3, 5]]) { q.line(hX - 13.5, y + hY + .6, hX - 13.5 + L, hY + y, C.st, 1.2); q.line(hX + 11, hY + y + .4, hX + 15, hY + y + 1, C.st, 1.2); }
     for (const x of [-4, -1.5, 1, 3.5, 6]) q.line(hX + x, hY - 10, hX + x + .4, hY - 7.5, C.st, 1.2);
     for (let n = 0; n < 9; n++) q.line(hX - 6 + n * 2, hY + 6 + (n % 2), hX - 6.4 + n * 2, hY + 8, FUR[0]); q.clip = false;
   });
   // 「誠」の鉢巻き
-  p.part(q => { for (let x = -12.5; x <= 13; x += .5) { const e = x * x / 110, mid = x > -1.5 && x < 9; for (let y = 0; y < 5.5; y += .5) q.pt(hX + x, hY - 8.7 + y + e, mid && C.black ? (y < 1 ? '#3a3348' : '#17131d') : y > 4.4 ? WHT[0] : x > 10 || x < -11 ? WHT[0] : y < .6 ? WHT[2] : WHT[1]); } });
-  p.glyph('誠', hX + 4, hY - 6, 11, C.black ? '#ffffff' : '#17131d', 'EdoMoji');
+  p.part(q => { for (let x = -12.5; x <= 13; x += .5) { const e = x * x / 110, mid = x > -1.5 && x < 9; for (let y = 0; y < 5.5; y += .5) q.pt(hX + x, hY - 8.7 - up + y + e, mid && C.black ? (y < 1 ? '#3a3348' : '#17131d') : y > 4.4 ? WHT[0] : x > 10 || x < -11 ? WHT[0] : y < .6 ? WHT[2] : WHT[1]); } });
+  p.glyph('誠', hX + 4, hY - 6 - up, 11, C.black ? '#ffffff' : '#17131d', 'EdoMoji');
   const ex = [hX - 1, hX + 9];
   if (leg === 'idle' && f === 7) ex.forEach(x => { p.line(x - 2, hY, x, hY + .8, INK, 1.2); p.line(x, hY + .8, x + 2, hY, INK, 1.2); });
   else if (arm === 'hurt') ex.forEach(x => { p.line(x - 1.6, hY - 1.6, x + 1, hY, INK, 1.4); p.line(x + 1, hY, x - 1.6, hY + 1.6, INK, 1.4); });
   else ex.forEach((x, i) => { const w = i ? 1.7 : 2.1; p.ell(x, hY, w + .5, 2.7, INK); p.ell(x, hY + .1, w, 2.1, [mix(C.eye, '#5a2a10', .35), C.eye, mix(C.eye, '#ffffff', .45)]); p.ell(x + .3, hY + .1, w * (C.mask ? .72 : .55), C.mask ? 1.8 : 1.6, INK); p.rect(x - .5, hY - 1.2, 1, 1, '#ffffff'); p.pt(x + 1, hY + 1.5, '#ffffff'); });
   if (arm !== 'none' && arm !== 'hurt') { p.line(ex[0] - 2.5, hY - 3.4, ex[0] + 1.5, hY - 2.4, C.st, 1.3); p.line(ex[1] - 1.5, hY - 2.4, ex[1] + 2, hY - 3.4, C.st, 1.3); }
-  if (C.mask) { // 雪舟: 額から鼻まで続く縞と、こげ茶の鼻。目頭の横は白い
-    p.poly([[hX + 1.4, hY - 3], [hX + 7, hY - 3], [hX + 6.8, hY + 2], [hX + 1.8, hY + 2]], FUR[1]);
-    p.poly([[hX + 2.8, hY - 3], [hX + 6, hY - 3], [hX + 5.6, hY - .5], [hX + 6.2, hY + 2], [hX + 2.8, hY + 2], [hX + 3.2, hY - .5]], C.fur[1]);
-    p.line(hX + 3.6, hY - 3, hX + 3.7, hY + 1, C.st); p.line(hX + 5.2, hY - 3, hX + 5.1, hY + 1, C.st); p.line(hX + 4.4, hY - 2, hX + 4.4, hY + 1.5, C.fur[0], 1.3); p.line(hX + 3, hY + 1.6, hX + 6, hY + 1.6, C.st, 1.2);
-    p.poly([[hX + 2.9, hY + 2], [hX + 6.2, hY + 2], [hX + 4.6, hY + 4]], '#33211f'); p.poly([[hX + 3.8, hY + 2.5], [hX + 5.3, hY + 2.5], [hX + 4.6, hY + 3.3]], '#7d4a42');
+  if (C.mask) { // 雪舟: 額に白い模様、その下の鼻すじに灰色の模様、こげ茶の鼻。mabo の写真のとおり
+    const x = hX + 4.4; for (const d of [-3.4, 3.2]) p.line(x + d, hY - 4.2, x + d * .85, hY - 2.6, C.st, 1.2);
+    p.poly([[x - 2.6, hY - 4.4], [x + 2.6, hY - 4.4], [x + 2, hY - 1.6], [x + 1, hY - .4], [x - 1, hY - .4], [x - 2, hY - 1.6]], '#ffffff');
+    p.poly([[x - 1.2, hY - 1.2], [x + 1.3, hY - 1.2], [x + 1.9, hY + .8], [x + 1.6, hY + 2.4], [x - 1.5, hY + 2.4], [x - 1.8, hY + .8]], C.fur[0]); p.line(x - .3, hY - .6, x - .5, hY + 1.6, C.st, 1); p.pt(x + 1, hY + .4, C.fur[1]); p.pt(x + 1, hY + 1, C.fur[1]);
+    p.poly([[x - 1.6, hY + 2.2], [x + 1.8, hY + 2.2], [x + .2, hY + 4]], '#35221f'); p.pt(x - .5, hY + 2.5, '#7a5048');
   } else { p.poly([[hX + 3.4, hY + 2], [hX + 5.8, hY + 2], [hX + 4.6, hY + 3.2]], '#e07f86'); p.pt(hX + 4, hY + 2, '#ffc4c0'); }
   p.line(hX + 4.7, hY + 3.4, hX + 4.7, hY + 4.2, '#8d6262'); p.path([[hX + 1.8, hY + 5], [hX + 3, hY + 5.4], [hX + 4.7, hY + 4.4], [hX + 6.2, hY + 5.4], [hX + 7.4, hY + 5]], '#8d6262');
   for (const [a, b, c2, d] of [[-1, 4, -12, 3], [-1, 5, -12, 6], [8, 4, 17, 3], [8, 5, 17, 6]]) p.line(hX + a, hY + b, hX + c2, hY + d, '#ffffff');
