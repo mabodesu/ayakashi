@@ -1,7 +1,7 @@
 // 上下に広い地図: 空の道、地上、地下の道(第二幕は水の中)。蔦を登り、井戸に落ちて乗り換える。どの道もボスの手前まで続く。
 // 空の床は y=-60、地上は GY、地下の床は y=380。道の中の高さの関係は地上と同じなので、LO だけずらせば地上の決まりがそのまま使える
 const LO = { up: -244, down: 196 };
-const layOff = () => G.lay ? LO[G.lay] : 0, RY = () => GY + layOff(), pitsNow = () => G.lay ? st[G.lay].pits : st.pits;
+const layOff = () => st.yu ? yuG(G.pl.x) - GY : G.lay ? LO[G.lay] : 0, RY = () => GY + layOff(), pitsNow = () => G.lay ? st[G.lay].pits : st.pits;
 const REST = 20; // 蔦や井戸の前で、上か下を押し続けて入るまでの長さ
 /* ---------- 地図 ----------
    up / down: x0, x1 床の端、pits 床の切れ目、high [x, 幅, 床からの高さ, 種類]、spawns、waves(地上と同じカメラの位置で止まる)、door ひみつの戸
@@ -94,7 +94,7 @@ function layStep() {
 const layName = l => l === 'up' ? (st.sea ? '雲の道' : '屋根の空') : st.down.water ? '水の底' : '地下の水路';
 // 猫の動ける横の範囲。地下は岩の壁、水の中は岩の天井がある
 function wallStep(p) {
-  if (st.ya) return yaWall(p);
+  if (st.ya) return yaWall(p); if (st.yu) return yuWall(p);
   if (G.room) { p.x = clamp(p.x, 16, VW - 16); if (G.room.water && p.y < 70) { p.y = 70; p.vy = Math.max(p.vy, 0); } return; }
   if (G.lay !== 'down') return; const L = st.down; p.x = clamp(p.x, Math.max(G.cam + 12, L.x0 + 12), L.x1 - 12);
   if (!L.water) return; const open = x => st.pits.some(([a, b]) => x > a + 8 && x < b - 8) || st.climbs.some(c => c.k === 'ido' && Math.abs(c.x - x) < 12);

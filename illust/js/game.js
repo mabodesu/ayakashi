@@ -17,7 +17,7 @@ function newGame(who, stage = G.start || 0, keep = null) {
   G.caps = st.captives.map(([x, y, item, v, ori]) => ({ cage: ori ? CAGE : 0, x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
   for (const p of st.platforms) if (p.sink) p.sink = 0;
-  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora(); if (st.ya) startYashiki(); if (st.mt) startFes(); if (st.si) startShiro();
+  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora(); if (st.ya) startYashiki(); if (st.mt) startFes(); if (st.si) startShiro(); if (st.yu) startYu();
   Snd.play('start');
 }
 function fx(type, x, y, o = {}) { G.fx.push({ type, x, y, vx: 0, vy: 0, t: 0, life: 20, ...o }); }
@@ -35,6 +35,7 @@ function ebox(e) { return FOES[e.type].box(e); }
 function pbox() { const p = G.pl; if (st.sky) return soraBox(p); if (p.ride) return { x: p.x - 13, y: p.y - 42, w: 26, h: 40 }; const h = p.crouch ? 21 : 31; return { x: p.x - 7, y: p.y - h, w: 14, h }; }
 // 足場と地面
 function floorAt(x, y0, y1, drop, half = 5) {
+  if (st.yu) return yuFloor(x, y0, y1);
   let best = null;
   if (y0 <= GY + .01 && y1 >= GY && !inPit(x) && !(drop && half && wellAt(x)) && !G.lay) best = GY;
   for (const p of st.platforms) { if (drop && !(p.arc > 0) && !p.solid || p.sink >= 14) continue; const py = platY(p, x); if (x > p.x - (p.arc ? 0 : half) && x < p.x + p.w + (p.arc ? 0 : half) && y0 <= py + (p.arc ? 4 : p.boat || p.kite || p.lift ? 3 : .01) && y1 >= py && (best === null || py < best)) best = py; }
@@ -105,9 +106,10 @@ function slashBox() { const p = G.pl, w = 38 + p.C.reach + (p.arm === 'slash' &&
 // 攻撃が当たる相手の一覧
 function targets() {
   if (st.si) return siTargets();
-  const L = [];
+  const L = []; if (st.yu) { L.push(...yuTargets()); if (G.boss) return L.concat(yuBossT(G.boss)); }
   for (const e of G.en) { const b = ebox(e); if (b.x + b.w > G.cam - 4 && b.x < G.cam + VW + 4) L.push({ ref: e, box: b, hit: (d, dir) => { const low = FOES[e.type].low && G.pl.crouch && d < 8; if (low) { d *= 3; e.lowHit = 1; } if (e.guard && d < 8 && !low) { if (FOES[e.type].low && !e.hint) { e.hint = 1; fx('msg', e.x, e.y - 72, { s: '足もとを払え', vy: -.2, life: 80, size: 24 }); } if (G.time - (e.gq ?? -9) > 5) { e.gq = G.time; Snd.play('clang'); for (let i = 0; i < 5; i++) fx('spark', e.x - dir * 16, e.y - 24, { vx: -dir * R0() * 4, vy: (R0() - .6) * 3, life: 16 }); } return; } e.hp -= d * (e.soft ? 2 : 1); e.flash = 5; if (!FOES[e.type].air && !FOES[e.type].heavy) e.x += dir * 2; if (e.hp <= 0) killE(e); else { Snd.play('hit'); voiceHit(e); } } }); }
   for (const b of G.barrels) L.push({ ref: b, box: { x: b.x - 9, y: GY - 26, w: 18, h: 26 }, hit: d => { b.hp -= d; Snd.play('hit'); if (b.hp <= 0) breakBarrel(b); } });
+  if (st.yu) return L.concat(cageTargets());
   L.push(...cartTargets(), ...nekoTargets(), ...cageTargets(), ...boxTargets(), ...machiTargets()); if (st.ya) L.push(...yaTargets());
   const B = G.boss; if (B && B.s !== 'rise' && B.s !== 'change' && !B.dying && !(B.al < .5)) { const f = (d, m) => { if (B.guard) { if (G.time - (B.gq ?? -9) > 7) { B.gq = G.time; Snd.play('clang'); for (let i = 0; i < 4; i++) fx('spark', B.x, B.y - 36, { vx: (R0() - .5) * 5, vy: -R0() * 3, life: 14 }); } return; } kiUp(d * m * .4); B.hp -= d * m; if (!B.rage) B.hp = Math.max(1, B.hp); B.flash = 5; Snd.play('hit'); if (B.hp <= 0) bossDie(); else voiceHit(B, bossName(B), 14); }; L.push({ ref: B, box: B.kind === 'nura' ? { x: B.x - 15, y: B.y - 60, w: 30, h: 60 } : B.kind === 'nue' ? { x: B.x - 40, y: B.y - 30, w: 78, h: 60 } : B.kind === 'umi' ? { x: B.x - 46, y: B.y - 48, w: 92, h: 92 } : { x: B.x - 34, y: B.y - 34, w: 68, h: 84 }, hit: d => f(d, 1) }); for (const h of B.h) if (h.y > 90 && h.y < GY) L.push({ ref: h, box: { x: h.x - 17, y: h.y - 4, w: 34, h: 44 }, hit: d => f(d, .6) }); }
   return L;
@@ -171,7 +173,7 @@ function stepEnemies() {
     }
     voiceStep(e, on);
     // 陣が張られた時、画面の外の水に残った妖怪は去る(倒せずに進めなくなるのを防ぐ)
-    if (e.y > G.cy + VH + 50 && !FOES[e.type].mid || G.wave && (e.type === 'funa' || e.type === 'isonade') && (e.x < G.cam - 10 || G.wave.i >= G.wave.list.length && G.en.every(q => q.type === 'funa' || q.type === 'isonade')) || !FOES[e.type].mid && (e.x < G.cam - 150 || e.x > G.cam + VW + 260)) { if (e.src && e.y < G.cy + VH + 50) G.sd.delete(e.src); G.en = G.en.filter(o => o !== e); continue; }
+    if (e.y > G.cy + VH + 50 && !FOES[e.type].mid || G.wave && (e.type === 'funa' || e.type === 'isonade') && (e.x < G.cam - 10 || G.wave.i >= G.wave.list.length && G.en.every(q => q.type === 'funa' || q.type === 'isonade')) || !st.yu && !FOES[e.type].mid && (e.x < G.cam - 150 || e.x > G.cam + VW + 260)) { if (e.src && e.y < G.cy + VH + 50) G.sd.delete(e.src); G.en = G.en.filter(o => o !== e); continue; }
     if (!p.dead && p.inv <= 0) { const F = FOES[e.type], b = ebox(e); if (F.touch ? F.touch(e).some(q => hitBox(pb, q)) : hitBox(pb, { x: b.x + 4, y: b.y + 4, w: b.w - 8, h: b.h - 6 })) hurt(); }
   }
 }
@@ -215,13 +217,13 @@ function bossDie() { const B = G.boss; if (B.dying) return; Zukan.add(bossName(B
 function saveBest() { G.best = Math.max(G.best, G.score); try { localStorage.setItem('ayakashi-il-best2', G.best); } catch (e) {} }
 
 function stepWorld() {
-  const p = G.pl;
+  const p = G.pl; if (st.yu) yuWorld(); else {
   // カメラと敵の出現
   const w = (G.lay ? st[G.lay].waves : st.waves)[G.waveI]; camStep(p, w); spawnStep();
   if (!G.wave && w && G.cam >= w.cam - .5) { G.wave = { cam: w.cam, t: 0, i: 0, list: w.list }; Snd.play('moan'); }
   if (G.wave) { const v = G.wave; v.t++; while (v.i < v.list.length && (v.list[v.i][0] <= v.t || (!G.en.length && v.t > 30))) { spawn(v.list[v.i][1], v.list[v.i][2]); v.i++; } if (v.i >= v.list.length && !G.en.length) { G.wave = null; G.waveI++; G.go = 200; Snd.play('go'); } }
   if (!G.boss && G.cam >= st.bossX - .5) { G.en = []; st.boss === 'umi' ? umiStart() : st.ya ? nuraStart() : bossStart(); }
-  if (st.ya) yaStep(); if (G.boss) G.boss.kind === 'umi' ? umiStep() : G.boss.kind === 'nura' ? nuraStep() : bossStep(); if (G.boss) voiceBoss(G.boss); stepBoats(); stepHaz(); henkaStep(); machiStep();
+  if (st.ya) yaStep(); if (G.boss) G.boss.kind === 'umi' ? umiStep() : G.boss.kind === 'nura' ? nuraStep() : bossStep(); if (G.boss) voiceBoss(G.boss); stepBoats(); stepHaz(); henkaStep(); machiStep(); }
   stepExtras();
   // 助けを待つ町の猫
   const pb = pbox();
@@ -255,7 +257,7 @@ function step(k) {
     if (G.stop > 0) { G.stop--; const j = prev.jump, f = prev.bomb; prev = { ...k, jump: j && k.jump, bomb: f && k.bomb }; return; }
     if (G.ou) { stepOugi(); prev = { ...k }; return; }
     G.time++; if (G.intro && --G.intro === CALL) Snd.announce('start'); if (G.go) G.go--;
-    if (doorStep(G.pl, k)) { stepFx(); prev = { ...k }; return; } if (st.ya) yaPre(k); (st.sky ? soraPlayer : stepPlayer)(k); layStep(); if (G.state !== 'play') return; stepShots(); stepEnemies(); st.sky ? soraWorld() : stepWorld(); stepFx();
+    if (doorStep(G.pl, k)) { stepFx(); prev = { ...k }; return; } if (st.yu) { if (yuTr(k)) { stepFx(); prev = { ...k }; return; } yuPre(k); } if (st.ya) yaPre(k); (st.sky ? soraPlayer : stepPlayer)(k); layStep(); if (G.state !== 'play') return; stepShots(); stepEnemies(); st.sky ? soraWorld() : stepWorld(); stepFx();
   } else if (G.state === 'pause') { if (menuStep(k, hit)); else if (st.mt && hit('up')) fesPauseAwase(); else if (hit('start') || hit('fire')) G.state = 'play'; }
   else if (G.state === 'over') { saveBest(); if (menuStep(k, hit)); else if (menuReady() && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: RY() - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); if (st.mt) p.y = GY; if (st.si) siBackCat(); G.score = G.base; G.luck = 0; G.mul = 1; G.state = 'play'; catBack(p); } }
   else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) rankStart(); }
