@@ -35,7 +35,7 @@ const siHere = (x, y, n) => SIF.find(f => f.n === n && x >= f.x0 && x <= f.x1);
 function startShiro(part = 0) {
   const S = G.si = { part, B: [], t: 0, F: [...SIF, ...SIL.map(l => ({ ...l, x0: l.x, x1: l.x + l.w, y: SY(l.a) }))], ham: 0, stopT: 0, over: 0, kudaki: 0, thr: 0, ko: SIKO.map(([x, n], i) => ({ i, x, y: siY(siHere(x, 0, n), x), on: 1 })), mado: SIMADO.map(([x, n], i) => ({ i, x, y: siY(siHere(x, 0, n), x), t: i * 70, s: 0, n })), kaze: 0, kt: 200, secT: 0, tip: 1, oti: [], sum: [] };
   for (const f of SIF) f.off = f.ct = 0; const X0 = part ? 40 : 150; Object.assign(G.pl, { x: X0, y: SY(SITEN[part]), on: true, fl: siHere(X0, 0, SITEN[part]), climb: null, dir: part ? 1 : -1, safe: 40 }); S.py = G.pl.y; S.px = X0; G.nekoAll = 0; G.nekoN = 0;
-  G.caps = SICAT.map(([x, n, v]) => ({ cage: 0, x, y: siY(siHere(x, 0, n), x), item: null, v, s: 0, t: 0 }));
+  G.caps = SICAT.map(([x, n, v], i) => ({ slot: i, cage: 0, x, y: siY(siHere(x, 0, n), x), item: null, v, s: 0, t: 0 }));
   G.coins = SICOIN.flatMap(([x, n, k]) => Array.from({ length: k }, (_, i) => { const X = x + i * 16; return { x: X, y: siY(siHere(X, 0, n) || SIF[0], X) - 12 }; })); G.coinAll = G.coins.length;
   G.en = SIONI.map(([x, n], i) => { const f = siHere(x, 0, n); return { type: 'onibi', x, y: siY(f, x), f, vx: 0, vy: 0, dir: i % 2 ? 1 : -1, t: i * 17, s: 0, cd: 0, flash: 0, hp: 2, on: true }; });
   for (let i = 0; i < 1; i++) S.T = { x: SITO[0][0], y: SY(SITO[0][1]), t: 0, s: 0 };
@@ -131,7 +131,7 @@ function siThings() {
   for (const m of S.mado) { if (stop || Math.abs(m.y - p.y) > 200) continue; if (m.off) { if (!--m.off) m.t = 0; continue; } m.t = (m.t + 1) % 320; if (m.t === 185) Snd.play('madoGata', m.x); if (m.t === 230) { Snd.play('shuBa', m.x); Zukan.add('shunoban'); } if (siMadoOut(m) && m.t > 235 && !p.dead && hitBox(pb, { x: m.x - 14, y: m.y - 38, w: 28, h: 38 })) S.ham > 0 ? siMadoHit(m) : hurt(); }
   // 小判と町の猫
   G.coins = G.coins.filter(c => { if (p.dead || !hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) return true; G.coinGot++; addScore(100); Snd.play('coin'); if (++G.purse % 50 === 0) { p.lives++; G.upT = 150; Snd.play('oneup'); } return false; });
-  for (const c of G.caps) { c.t++; if (!c.s && !p.dead && hitBox(pb, { x: c.x - 10, y: c.y - 28, w: 20, h: 28 })) { c.slot = c.x + c.y; saveCat(c); } } G.caps = G.caps.filter(c => !c.s || c.t < 60);
+  for (const c of G.caps) { c.t++; if (!c.s && !p.dead && hitBox(pb, { x: c.x - 10, y: c.y - 28, w: 20, h: 28 })) saveCat(c); } G.caps = G.caps.filter(c => !c.s || c.t < 60);
   // 大屋根では、ときどき強い風
   if (S.part === 2 && !stop) { S.kt--; if (S.kt === 40) { S.kd = R0() < .5 ? -1 : 1; Snd.play('kazeMae'); } if (S.kt <= 0) { S.kaze = S.kd; if (S.kt === 0) Snd.play('siKaze'); if (S.kt < -110) { S.kaze = 0; S.kt = 260 + R0() * 160; } } } else S.kaze = 0;
   // 武器は鉄球に効かない
