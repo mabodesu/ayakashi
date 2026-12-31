@@ -46,7 +46,7 @@ function hanabi(s) {
   for (const o of targets()) if (hitBox({ x: s.x - 15, y: s.y - 15, w: 30, h: 30 }, o.box)) o.hit(s.dmg, Math.sign(s.vx));
 }
 function scoreKill(e) {
-  G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 130; const v = FOES[e.type].score + Math.min(G.combo - 1, 10) * 50; G.score += v; const b = ebox(e); fx('msg', e.x, b.y - 8, { s: v, vy: -.35, life: 40, size: 22 });
+  G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 130; const v = (FOES[e.type].score + Math.min(G.combo - 1, 10) * 50) * G.mul; G.score += v; luck(FOES[e.type].mid ? 5 : 1); const b = ebox(e); fx('msg', e.x, b.y - 8, { s: v, vy: -.35, life: 40, size: 22 });
   if (G.combo > 2) Snd.play('combo');
 }
 function showCard(s) { G.card = { s, t: 0, y: G.boss ? 108 : 66 }; } // ボスの顔を隠さない高さに出す
@@ -62,7 +62,7 @@ function stepExtras() {
   const p = G.pl, pb = pbox(); if (G.comboT > 0) G.comboT--; if (G.card && ++G.card.t > 130) G.card = null;
   G.coins = G.coins.filter(c => {
     if (c.loose) { c.vy = Math.min(c.vy + .2, 5); c.y += c.vy; if (c.y > GY - 6) { c.y = GY - 6; c.vy = 0; } }
-    if (!p.dead && hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) { G.coinGot++; G.score += 100; Snd.play('coin'); for (let i = 0; i < 4; i++) fx('spark', c.x, c.y, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, life: 12 }); if (++G.purse % 50 === 0) { p.lives++; Snd.play('save'); fx('msg', p.x, p.y - 48, { s: '小判50枚で残り+1', vy: -.3, life: 90 }); } return false; }
+    if (!p.dead && hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) { G.coinGot++; addScore(100); Snd.play('coin'); for (let i = 0; i < 4; i++) fx('spark', c.x, c.y, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, life: 12 }); if (++G.purse % 50 === 0) { p.lives++; Snd.play('save'); fx('msg', p.x, p.y - 48, { s: '小判50枚で残り+1', vy: -.3, life: 90 }); } return false; }
     return c.x > G.cam - 30;
   });
   for (const o of G.tofu) { o.t++; if (o.has && !p.dead && hitBox(pb, { x: o.x - 14, y: GY - 34, w: 34, h: 34 })) { o.has = 0; o.t = 0; Snd.play('save'); drop(o.x + 14, GY - 24, 'tofu'); } }

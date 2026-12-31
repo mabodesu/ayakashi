@@ -57,6 +57,17 @@ const CRY = (() => {
     umiRoar: () => { V([80, 125, 118, 60], 1.9, { vw: 'uo', rough: 13, atk: .25 }); V([161, 250, 235, 121], 1.8, { vw: 'uo', v: .45, vib: [4, 9], atk: .3 }); N(1.6, 420, 1300, .7, 0, .8); }, umiMove: () => { bub(4, .5); V([110, 130, 105], .7, { vw: 'nu', atk: .25, v: .4 }); }, umiGulp: () => { bub(8, .7); V([130, 210], .45, { vw: 'nu', atk: .2 }); }, umiSpit: () => { V([240, 150], .24, { vw: 'o', v: .7 }); N(.25, 700, 2400, .9, 0, .9); wet(.6); },
     umiSink: () => { V([190, 150, 85], 1.1, { vw: 'ou', rough: 14, atk: .15 }); bub(14, .5, .1); }, umiRise: () => { V([90, 130, 270], 1, { vw: 'na', rough: 18, atk: .3 }); N(1, 400, 2000, .6, 0, 1); }, umiPress: () => { N(.25, 2600, 400, 1.2, 0, .7); V([300, 180], .3, { vw: 'o' }); }, umiBub: () => bub(8, .7), umiHit: () => { wet(1); T(330, 150, .1, 'triangle', .5); }, umiOw: () => { V([200, 140], .36, { vw: 'uo', rough: 18 }); bub(3, .4); },
     umiDie: () => { V([150, 240, 170, 55], 2.6, { vw: 'ou', rough: 14, atk: .1 }); V([301, 470, 340, 112], 2.3, { vw: 'ou', v: .4, vib: [5, 14] }); bub(30, .5, .4); }, umiFall: () => { wet(.7); bub(4, .5); },
+    /* 釣瓶落とし: 縄のきしみと、「夜なべ済んだか」と笑う太い声 */
+    tsurubeIn: () => { rep(3, .15, (t, i) => V([210 - i * 14, 260, 190], .13, { vw: 'oa', rough: 24, at: t })); }, tsurubeCreak: () => { T(420, 610, .18, 'sawtooth', .16); T(610, 450, .2, 'square', .07, .12); }, tsurubeGo: () => { V([230, 340, 300], .42, { vw: 'oa', rough: 28 }); N(.4, 1700, 500, .7, 0, .8); }, tsurubeHa: () => rep(4, .11, (t, i) => V([330 - i * 22, 250 - i * 20], .09, { vw: 'a', rough: 26, at: t })), tsurubeHit: () => { knock(310, .8); V([270, 210], .1, { vw: 'o', rough: 30 }); }, tsurubeDie: () => { V([330, 420, 260, 110], .9, { vw: 'ao', rough: 24 }); rep(5, .08, t => knock(r(260, 520), .5, .2 + t)); },
+    /* 化け草履: カラリン、コロリンと歌う、かん高い声 */
+    zoriIn: () => [[660, 0], [660, .09], [880, .18], [740, .3], [740, .39], [587, .48]].forEach(([f, t]) => V([f, f * .97], .09, { vw: 'ao', at: t })), zoriStep: () => N(.04, 2300, 1300, .6, 0, 1.4), zoriJump: () => V([700, 1050], .1, { vw: 'ia' }), zoriHit: () => N(.06, 2400, 900, .7), zoriDie: () => { V([1050, 1250, 480], .3, { vw: 'ia' }); N(.12, 2600, 700, .7, .03, .9); },
+    /* 栄螺鬼: 殻のふれあう音と、ふたの中でこもった声 */
+    sazaeIn: () => { bone(560, .6); V([260, 330, 280], .4, { vw: 'nu', vib: [6, 8] }); }, sazaeStep: () => bone(r(380, 460), .4), sazaeShut: () => { bone(300, 1); bone(470, .7, .05); knock(240, .6, .02); }, sazaeShake: () => rep(4, .06, t => bone(r(420, 560), .5, t)), sazaeOpen: () => { V([300, 560, 420], .35, { vw: 'oa', rough: 32 }); bub(8, .6); wet(.7); }, sazaeTired: () => V([420, 340, 260], .5, { vw: 'eo', vib: [7, 16] }), sazaeHit: () => { wet(.6); bone(r(520, 640), .5); }, sazaeDie: () => { V([460, 520, 170], .6, { vw: 'ao', vib: [7, 22] }); rep(8, .06, t => bone(r(300, 800), .6, .12 + t)); bub(6, .5, .2); },
+    /* 磯撫で: 水を裂く音 */
+    isonadeIn: () => { N(.5, 500, 1500, .6, 0, 1.2); bub(4, .5); }, isonadeBub: () => bub(9, .8), isonadeGo: () => { N(.4, 600, 3200, 1, 0, .8); V([170, 260], .3, { vw: 'nu', rough: 22 }); }, isonadeHit: () => { wet(1); }, isonadeDie: () => { V([240, 300, 110], .5, { vw: 'ou', rough: 20 }); wet(.9); bub(8, .6, .1); }, awaEnd: () => bub(2, .7),
+    /* 仕掛けと、猫の技 */
+    cartWarn: () => { rep(5, .055, t => knock(r(260, 420), .7, t)); N(.3, 500, 300, .8, 0, 1); }, cartRoll: () => { knock(r(240, 330), .9); N(.12, 700, 360, .8, 0, 1); }, cartBreak: () => { rep(12, .05, (t, i) => knock(r(240, 900), .9 - i * .05, t)); N(.6, 1500, 260, 1, 0, .6); }, tideWarn: () => { N(.4, 420, 1500, .8, 0, .8); T(660, 640, .12, 'triangle', .3); },
+    zan: () => { N(.2, 6200, 700, 1, 0, 1); T(2400, 380, .16, 'sawtooth', .16); T(170, 60, .2, 'sine', .9); }, luck: () => { T(880, 880, .08, 'triangle', .5); T(1318, 1318, .22, 'triangle', .5, .08); T(150, 70, .25, 'sine', .7); },
     /* 飛んでくるものが落ちる音 */
     stoneEnd: () => { knock(r(420, 520), .6); N(.05, 1600, 800, .4); }, beanEnd: () => rep(3, .025, t => N(.02, r(2800, 4800), 2400, .6, t, 4)), waterEnd: () => { N(.16, 2400, 800, .7, 0, 1); bub(2, .4, .03); }, boneEnd: () => rep(3, .07, t => bone(r(600, 1000), .5, t))
   };
@@ -72,7 +83,9 @@ const LV = {
   ushiPant: 2.19, ushiHit: 1.20, ushiOw: 1.57, ushiDie: 1.62, gashaRoar: 2.07, gashaMove: 1.33, gashaTeeth: .84, gashaArm: 1.55, gashaDrop: 1.29, gashaScrape: 1.77,
   gashaBreath: 2.95, gashaFire: .78, gashaHit: 1.00, gashaOw: 1.45, gashaDie: 1.28, gashaFall: 1.10, umiRoar: 1.73, umiMove: .94, umiGulp: 1.22, umiSpit: .83,
   umiSink: 1.29, umiRise: 2.70, umiPress: .82, umiBub: 1.29, umiHit: .95, umiOw: 1.25, umiDie: 1.01, umiFall: .74, stoneEnd: .74, beanEnd: 4.00,
-  waterEnd: .91, boneEnd: 1.03
+  waterEnd: .91, boneEnd: 1.03,
+  tsurubeIn: 3.1, tsurubeCreak: 2.3, tsurubeGo: 1.8, tsurubeHa: 2.4, tsurubeHit: 1.1, tsurubeDie: 1.6, zoriIn: .62, zoriStep: 1.4, zoriJump: 1.2, zoriHit: 1.4, zoriDie: 1.3, sazaeIn: .7, sazaeStep: 1, sazaeShut: 1, sazaeShake: 1.2,
+  sazaeOpen: 1.3, sazaeTired: .9, sazaeHit: 1.1, sazaeDie: .7, isonadeIn: 1.2, isonadeBub: .8, isonadeGo: 1.7, isonadeHit: .9, isonadeDie: 1.4, awaEnd: .8, cartWarn: 1.6, cartRoll: 1.3, cartBreak: 1.1, tideWarn: 1.5, zan: 1.3, luck: 1.2
 };
 const TINY = /Step$|Roll$|Crawl$|Move$|End$|Teeth$|Fall$/; // 重なったら省いてよい音
 const cry = (k, x) => Snd.play(k, x);
@@ -85,6 +98,10 @@ const VSTEP = {
   kappa(e) { if (came(e, 1)) cry('kappaAct', e.x); if (came(e, 2)) cry('kappaGo', e.x); if (came(e, 3)) cry('kappaBow', e.x); if (e.on && (e.s === 2 ? e.k % 7 === 0 : !e.s && e.t % 18 === 0)) cry('kappaStep', e.x); },
   azuki(e) { const c = e.s ? e.k % 130 : -1; if (c === 12) cry('azukiSong', e.x); if (c === 84) cry('azukiAct', e.x); if (c === 104) cry('azukiThrow', e.x); if (e.hop && !e.vh) cry('azukiHop', e.x); e.vh = e.hop; },
   nure(e) { if (came(e, 1)) cry('nureAct', e.x); if (e.s && e.k === 44) cry('nureBite', e.x); if (!e.s && e.t % 44 === 0) cry('nureCrawl', e.x); },
+  tsurube(e) { if (came(e, 1)) cry('tsurubeCreak', e.x); if (came(e, 2)) cry('tsurubeGo', e.x); if (came(e, 4)) cry('tsurubeHa', e.x); if (e.s === 4 && e.k % 24 === 12) cry('tsurubeCreak', e.x); },
+  zori(e) { if (e.on && e.t % 8 === 0) cry('zoriStep', e.x); if (!e.on && e.von) cry('zoriJump', e.x); e.von = e.on; },
+  sazae(e) { if (came(e, 1)) cry('sazaeShut', e.x); if (e.s === 1 && e.k === 55) cry('sazaeShake', e.x); if (came(e, 2)) cry('sazaeOpen', e.x); if (came(e, 3)) cry('sazaeTired', e.x); if (!e.s && e.t % 26 === 0) cry('sazaeStep', e.x); },
+  isonade(e) { if (came(e, 1)) cry('isonadeBub', e.x); if (came(e, 2)) cry('isonadeGo', e.x); },
   funa(e) { if (e.s === 3) cry('funaAct', e.x); if (e.s === 34) cry('funaThrow', e.x); if (!e.s && e.t % 260 === 190) cry('funaIdle', e.x); },
   oboro(e) { if ((e.s === 0 && Math.abs(e.v) > .3 && e.k % 13 === 0) || (e.s === 2 && e.k % 6 === 0)) cry('oboroRoll', e.x); if (e.s === 1 && e.k % 9 === 1) cry('oboroWind', e.x); if (came(e, 1)) cry('oboroGrowl', e.x); if (came(e, 3)) cry('oboroStun', e.x); if (came(e, 4)) cry('oboroBreath', e.x); },
   ushi(e) { if (e.s === 0 && e.k % 16 === 0) cry('ushiStep', e.x); if (came(e, 3)) cry('ushiPant', e.x); }
