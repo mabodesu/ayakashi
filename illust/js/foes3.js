@@ -56,10 +56,10 @@ S.tofuItem = () => cached('tofuItem', () => { const p = new Pix(30, 26); inked(p
 function startExtras(roof, keep) {
   G.combo = G.comboT = 0; G.card = null; G.coinGot = 0; G.purse = keep ? G.purse || 0 : 0; G.coins = [];
   for (const [x, n, y, arc = 0] of st.coins) for (let i = 0; i < n; i++) { const X = x + i * 16, u = n > 1 ? i / (n - 1) : 0; G.coins.push({ x: X, y: (y === 'roof2' ? roof(X) : y) - 10 - Math.sin(u * Math.PI) * arc }); }
-  G.coinAll = G.coins.length; G.tofu = st.tofu.map(x => ({ x, t: 0, has: 1 }));
+  startTomo(roof); G.coinAll = G.coins.length; G.tofu = st.tofu.map(x => ({ x, t: 0, has: 1 }));
 }
 function stepExtras() {
-  const p = G.pl, pb = pbox(); if (G.comboT > 0) G.comboT--; if (G.card && ++G.card.t > 130) G.card = null;
+  stepTomo(); const p = G.pl, pb = pbox(); if (G.comboT > 0) G.comboT--; if (G.card && ++G.card.t > 130) G.card = null;
   G.coins = G.coins.filter(c => {
     if (c.loose) { c.vy = Math.min(c.vy + .2, 5); c.y += c.vy; if (c.y > GY - 6) { c.y = GY - 6; c.vy = 0; } }
     if (!p.dead && hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) { G.coinGot++; addScore(100); Snd.play('coin'); for (let i = 0; i < 4; i++) fx('spark', c.x, c.y, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, life: 12 }); if (++G.purse % 50 === 0) { p.lives++; Snd.play('save'); fx('msg', p.x, p.y - 48, { s: '小判50枚で残り+1', vy: -.3, life: 90 }); } return false; }
@@ -72,6 +72,7 @@ function drawExtras(g, cam) {
   for (const c of G.coins) if (c.x > cam - 12 && c.x < cam + VW + 12) spr(g, S.koban(((G.t >> 3) + (c.x >> 4)) % 4), c.x, c.y + 6 + (c.loose ? 0 : Math.sin(G.t / 18 + c.x * .05) * 1));
 }
 function hudExtras(g) {
+  hudTomo(g);
   spr(g, S.koban(0), 148, 28); text(g, G.coinGot, 156, 17, { size: 22, c: '#ffe890' });
   const m = midFoe(); if (m && !G.boss) { const F = FOES[m.type]; text(g, F.name, VW / 2, View.hv - 25, { a: .5, c: '#ffd0c0', size: 26 }); bar(g, 112, View.hv - 8, 160, 4, Math.max(0, m.hp / F.hp), '#c87828', '#ffd070'); }
   if (G.combo > 2 && G.comboT > 0) { const k = Math.min(1, G.comboT / 20); g.globalAlpha = k; text(g, G.combo + '連斬', VW - 6, 24, { a: 1, size: G.comboT > 122 ? 48 : 40, c: G.combo > 7 ? '#ff9a60' : '#ffe070', font: 'EdoFude' }); g.globalAlpha = 1; }
