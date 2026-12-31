@@ -1,8 +1,27 @@
 // なめらかなイラスト風の絵の、共通の道具。座標はドット絵版と同じ「1 = ゲーム内の1単位」。
 // 動かない絵は HA 倍の細かさで先に描いておき、動く所は毎回線で描く。Safari で使えない ctx.filter は使わない
-const HA = 5, TAU = Math.PI * 2, SEN = '#1d1420'; // SEN = 線の墨色
+// スマホは画面が小さいので 4 倍で足りる(iPhone の Safari は、ためておける絵の量に限りがある)
+const SUMA = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const HA = SUMA ? 4 : 5, TAU = Math.PI * 2, SEN = '#1d1420'; // SEN = 線の墨色
 const HD = { on: true, art: null };
-function hs(w, h, fn, k = HA) { const c = mk(Math.ceil(w * k), Math.ceil(h * k)), g = c.getContext('2d'); g.scale(k, k); g.lineJoin = g.lineCap = 'round'; fn(g); return { c, w, h }; }
+// 描いた絵は台帳(Eho)に載せる。端末が絵を捨ててしまった時は、同じ描き方で描き直す
+const Eho = {
+  L: [], q: null, n: 0, i: 0, mark: null, pr: null,
+  add(o) { if (typeof WeakRef === 'undefined') return; this.L.push(new WeakRef(o)); if (this.L.length > this.n * 2 + 400) this.trim(); },
+  trim() { this.L = this.L.filter(r => { const o = r.deref(); return o && o.c.width; }); this.n = this.L.length; },
+  paint(o) { const k = o.k, g = o.c.getContext('2d'); if (!g) return false; g.setTransform(k, 0, 0, k, 0, 0); g.lineJoin = g.lineCap = 'round'; o.fn(g); return true; },
+  spare() { HD.spare && HD.spare(); }, // 絵の置き場が足りない時に、今いらない絵を手放す
+  // 元の絵を直接読むと遅くなる端末があるので、1点だけ小さな画布に写して読む
+  dead(c) { try { if (!this.pr) { this.pr = mk(1, 1).getContext('2d', { willReadFrequently: true }); if (!this.pr) return false; } this.pr.clearRect(0, 0, 1, 1); this.pr.drawImage(c, c.width >> 1, c.height >> 1, 1, 1, 0, 0, 1, 1); return !this.pr.getImageData(0, 0, 1, 1).data[3]; } catch (e) { return false; } },
+  // 目印の小さな絵と空の絵の真ん中が透けていたら、絵が捨てられている
+  lost(sky) { if (!this.mark) { this.mark = mk(8, 8); const g = this.mark.getContext('2d'); if (!g) return false; g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 8); } return this.dead(this.mark) || !!sky && !!sky.c && sky.c.width > 0 && this.dead(sky.c); },
+  start() { this.mark = this.pr = null; this.trim(); this.q = this.L.map(r => r.deref()).filter(Boolean); this.i = 0; },
+  step(ms) { const t = performance.now(); while (this.i < this.q.length) { const o = this.q[this.i++]; if (o.c.width) { o.c.width = o.c.width; try { this.paint(o); } catch (e) { console.error(e); } } if (performance.now() - t > ms) return false; } this.q = null; return true; }
+};
+function hs(w, h, fn, k = HA) {
+  if (SUMA && k > HA) k = Math.max(HA, k * .8); const o = { c: mk(Math.ceil(w * k), Math.ceil(h * k)), w, h, fn, k };
+  if (!Eho.paint(o)) { Eho.spare(); o.c.width = o.c.height = 0; o.c = mk(Math.ceil(w * k), Math.ceil(h * k)); if (!Eho.paint(o)) { o.c.width = o.c.height = 1; return o; } } Eho.add(o); return o;
+}
 const hmemo = {}, hc = (k, f) => hmemo[k] || (hmemo[k] = f());
 const di = (g, s, x, y, w = s.w, h = s.h) => g.drawImage(s.c, x, y, w, h);
 const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
@@ -34,9 +53,9 @@ const hglow = c => hc('glow' + c, () => hs(40, 40, g => { g.fillStyle = rgrad(g,
 const glowAt = (g, c, x, y, r, a = 1) => { const o = g.globalAlpha; g.globalAlpha = o * a; di(g, hglow(c), x - r, y - r, r * 2, r * 2); g.globalAlpha = o; };
 // 文字。size はゲーム内の単位
 const HF = f => `${f}, "Hiragino Mincho ProN", "Yu Mincho", serif`;
-let htN = 0, htMemo = {};
-function htImg(s, size, c, o, font) { const k = [s, size, c, o, font].join('|'); if (htMemo[k]) return htMemo[k]; if (++htN > 260) { htN = 0; htMemo = {}; }
-  const m = mk(1, 1).getContext('2d'); m.font = `100px ${HF(font)}`; const w = m.measureText(s).width * size / 100 + size * .5;
+let htN = 0, htMemo = {}, htCx = null;
+function htImg(s, size, c, o, font) { const k = [s, size, c, o, font].join('|'); if (htMemo[k]) return htMemo[k]; if (++htN > (SUMA ? 130 : 260)) { htN = 0; for (const n in htMemo) htMemo[n].c.width = htMemo[n].c.height = 0; htMemo = {}; }
+  const m = htCx || (htCx = mk(1, 1).getContext('2d')); m.font = `100px ${HF(font)}`; const w = m.measureText(s).width * size / 100 + size * .5;
   return htMemo[k] = hs(w, size * 1.5, g => { g.font = `${size}px ${HF(font)}`; g.textBaseline = 'alphabetic'; const y = size * 1.08; if (o) { g.strokeStyle = o; g.lineWidth = Math.max(1.3, size * .13); g.strokeText(s, size * .25, y); } g.fillStyle = Array.isArray(c) ? grad(g, 0, size * .2, 0, size * 1.2, ...c) : c; g.fillText(s, size * .25, y); }); }
 function ht(g, s, x, y, { size = 11, c = '#fff', o = '#1a1330', a = 0, font = 'EdoMoji', mw = 0 } = {}) {
   s = String(s); const q = tr(s); if (Lang.en && font === 'EdoFude' && q.charCodeAt(0) < 256 && /[A-Za-z]/.test(q)) font = 'EdoMoji'; /* 筆の字は英字が読みにくい */ let t = htImg(q, size, c, o, font);

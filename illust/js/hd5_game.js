@@ -5,24 +5,38 @@
   function fit() { const w = parseFloat(cv.style.width), h = parseFloat(cv.style.height), d = window.devicePixelRatio || 1, k = [w, h, d, View.hv, Q].join(); if (k === box || !w) return; box = k; W = Math.round(Math.min(VW * HA, Math.max(VW * 2, w * d)) * Q); HH = Math.round(W * View.hv / VW); hd.width = W; hd.height = HH; hd.style.width = w + 'px'; hd.style.height = h + 'px'; }
   render = lg => {
     if (G.state !== 'boot' && job < hdJobs.length) { hdJobs[job++](art); fit(); loading(); return; }
-    if (G.state === 'boot') return; if (lack()) { build(); fit(); loading(wjob / HJOB[SK()].length, st.num + ' ' + st.name); return; } const n = performance.now(), dt = n - last; last = n; if (dt < 200) slow = slow * .97 + (dt > 24 ? .03 : 0); if (slow > .5 && Q > .7) { Q -= .2; slow = 0; } /* 重い端末では絵の細かさを少しずつ下げて、動きの滑らかさを守る */ fit(); const s = W / VW; g.setTransform(s, 0, 0, s, 0, -View.cy * s); g.lineJoin = g.lineCap = 'round'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; paint();
+    if (G.state === 'boot') return; if (Eho.q) { mend(); return; } if (++tick % 40 === 0 && performance.now() - healed > 6000 && Eho.lost(far[set].sky)) { heal(); return; }
+    if (lack()) { build(); fit(); loading(wjob / HJOB[SK()].length, st.num + ' ' + st.name); return; } const n = performance.now(), dt = n - last; last = n; if (dt < 200) slow = slow * .97 + (dt > 24 ? .03 : 0); if (slow > .5 && Q > .7 && !G.ou) { Q -= .2; slow = 0; } /* 重い端末では絵の細かさを少しずつ下げて、動きの滑らかさを守る */ fit(); const s = W / VW; g.setTransform(s, 0, 0, s, 0, -View.cy * s); g.lineJoin = g.lineCap = 'round'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.fillStyle = '#14123a'; g.fillRect(0, 0, VW, VH + 1);
+    try { paint(); bad = 0; } catch (e) { HD.err = e; HD.errN = (HD.errN || 0) + 1; if (HD.errN < 4) console.error(e); clean(); if (++bad === 20 && performance.now() - healed > 20000) heal(); }
   };
+  // 描く途中で止まっても、切り抜きや透け具合が次のコマに残らないようにする
+  let tick = 0, bad = 0, healed = -1e9; const clean = () => { for (let i = 0; i < 40; i++) g.restore(); };
+  // 端末がためておいた絵を捨てた時(iPhone で起きる)は、時を止めて全部描き直す
+  function heal() { healed = performance.now(); HD.healN = (HD.healN || 0) + 1; HD.spare(); clean(); box = ''; Title.drop(); Eho.start(); fit(); mend(); }
+  function mend() { if (Eho.step(30)) { Machi.reset(); Machi.fresh = 1; healed = performance.now(); } loading(Eho.q ? Eho.i / Eho.q.length : 1, st.num + ' ' + st.name); }
+  // 今いらない絵を手放す
+  const cast = a => { for (const k of ['sky', 'far', 'mid']) if (a[k]) { if (!Object.values(hmemo).includes(a[k])) a[k].c.width = a[k].c.height = 0; delete a[k]; } };
+  HD.spare = () => { far.forEach((a, i) => { if (i !== set) cast(a); }); Machi.trim(G.cam); for (const n in htMemo) htMemo[n].c.width = htMemo[n].c.height = 0; htMemo = {}; htN = 0; };
+  for (const n of ['contextlost', 'contextrestored']) hd.addEventListener(n, () => { tick = 39; healed = Math.min(healed, performance.now() - 7000); });
+  document.addEventListener('visibilitychange', () => { tick = 30; });
+  // 幕の背景がまだ無い時は、1コマに1枚ずつ用意する
+  const need = (a, J) => { const i = ['sky', 'far', 'mid'].findIndex(k => !a[k]); if (i < 0) return false; J[i](a); g.fillStyle = '#1c2348'; g.fillRect(0, 0, VW, VH); return true; };
   // 幕の絵は、その幕を遊ぶ時だけ持つ(スマホの記憶を食わないように)。用意している間は、時を止める
-  const SK = () => G.stage === 'keiko' ? 0 : G.stage; /* 稽古は第一幕の絵を借りる */ const HJOB = [[...hdJobs.slice(0, 3), ...MJOB[0]], [...HJOB2, ...MJOB[1]], HJOB3, HJOB4, HJOB5, HJOB6, HJOB7, HJOB8], far = [art, { world: [] }, { world: [] }, { world: [] }, { world: [] }, { world: [] }, { world: [] }, { world: [] }], play_ = () => !['boot', 'title', 'select', 'jizo', 'zukan'].includes(G.state) && !(G.state === 'rank' && G.rank.view), lack = () => play_() && (set !== SK() || wjob < HJOB[set].length || Machi.fresh), step0 = step;
+  const SK = () => G.stage === 'keiko' ? 0 : G.stage; /* 稽古は第一幕の絵を借りる */ const HJOB = [[...hdJobs.slice(0, 3), ...MJOB[0]], [...HJOB2, ...MJOB[1]], HJOB3, HJOB4, HJOB5, HJOB6, HJOB7, HJOB8], far = [art, { world: [] }, { world: [] }, { world: [] }, { world: [] }, { world: [] }, { world: [] }, { world: [] }], play_ = () => !['boot', 'title', 'select', 'jizo', 'zukan'].includes(G.state) && !(G.state === 'rank' && G.rank.view), lack = () => !!Eho.q || play_() && (set !== SK() || wjob < HJOB[set].length || Machi.fresh), step0 = step;
   wjob = HJOB[0].length - MJOB[0].length; step = k => { if (lack()) return; step0(k); };
-  function build() { if (set !== SK()) { Machi.reset(); Machi.fresh = 1; dropMemo(set + 1); set = SK(); wjob = 0; } const a = far[set], J = HJOB[set]; if (wjob >= J.length) { Machi.step(G.cam, 0); Machi.fresh = 0; return; } if (!(set === 0 && wjob < 3)) J[wjob](a); wjob++; }
+  function build() { if (set !== SK()) { cast(far[set]); Machi.reset(); Machi.fresh = 1; dropMemo(set + 1); set = SK(); wjob = 0; } const a = far[set], J = HJOB[set]; if (wjob >= J.length) { Machi.step(G.cam, 0); Machi.fresh = 0; return; } if (!(set < 2 && a[['sky', 'far', 'mid'][wjob]])) J[wjob](a); wjob++; }
   function loading(q = job / hdJobs.length, name) { const s = W / VW; g.setTransform(s, 0, 0, s, 0, 0); g.fillStyle = '#14123a'; g.fillRect(0, 0, VW, VH); if (name) ht(g, name, VW / 2, 52, { a: .5, size: 22, font: F, c: '#ffe890' }); ht(g, '絵を用意しています', VW / 2, 84, { a: .5, size: 14 }); g.fillStyle = '#3a3470'; g.fillRect(112, 110, 160, 4); g.fillStyle = '#ffd070'; g.fillRect(112, 110, 160 * q, 4); }
   const tile = (im, off, v = 0) => { const o = off % im.w, y = -G.cy * v; di(g, im, -o, y); if (im.w - o < VW) di(g, im, im.w - o, y); }, low = (v, f) => { if (G.cy < 190) { g.save(); g.translate(0, -G.cy * v); f(); g.restore(); } };
   const kawa = () => st === STAGE2;
   function back(cam) {
     if (st.sky) return soraBack(g); if (st.ya) return yaBackHD(g); if (st.mt) return fesBack(g); if (st.si) return siBack(g); if (st.yu) return rouBack(g); if (st.bk) return bakeBack(g);
     if (kawa()) return back2(cam);
-    di(g, art.sky, 0, 0); const t = G.t; for (let i = 0; i < 9; i++) { const x = (i * 97) % 380 + 3, y = (i * 41) % 90 + 6, a = Math.max(0, Math.sin(t / 40 + i * 1.7)); g.globalAlpha = a * .8; g.fillStyle = '#fff'; polyP(g, [[x, y - 2.4], [x + .4, y - .4], [x + 2.4, y], [x + .4, y + .4], [x, y + 2.4], [x - .4, y + .4], [x - 2.4, y], [x - .4, y - .4]]); g.fill(); } g.globalAlpha = 1;
+    if (need(art, hdJobs)) return; di(g, art.sky, 0, 0); const t = G.t; for (let i = 0; i < 9; i++) { const x = (i * 97) % 380 + 3, y = (i * 41) % 90 + 6, a = Math.max(0, Math.sin(t / 40 + i * 1.7)); g.globalAlpha = a * .8; g.fillStyle = '#fff'; polyP(g, [[x, y - 2.4], [x + .4, y - .4], [x + 2.4, y], [x + .4, y + .4], [x, y + 2.4], [x - .4, y + .4], [x - 2.4, y], [x - .4, y - .4]]); g.fill(); } g.globalAlpha = 1;
     for (const [k, y, v, x0, a] of [[0, 54, .03, 210, .8], [1, 84, .05, 20, .9], [0, 100, .06, 320, .8]]) { g.globalAlpha = a; const im = hcloud(k), P = 620; di(g, im, ((x0 - t * v - cam * .05) % P + P) % P - 200, y); } g.globalAlpha = 1;
     tile(art.far, cam * .12, .2); low(.3, () => backLifeHD(g, cam)); tile(art.mid, cam * .38, .42); low(.42, () => farLifeHD(g, cam)); moriHD(g, cam);
   }
   function back2(cam) {
-    const a = far[1], t = G.t; di(g, a.sky, 0, 0); for (let i = 0; i < 9; i++) { const x = (i * 97) % 380 + 3, y = (i * 41) % 60 + 6, q = Math.max(0, Math.sin(t / 40 + i * 1.7)); g.globalAlpha = q * .8; g.fillStyle = '#fff'; polyP(g, [[x, y - 2.2], [x + .4, y - .4], [x + 2.2, y], [x + .4, y + .4], [x, y + 2.2], [x - .4, y + .4], [x - 2.2, y], [x - .4, y - .4]]); g.fill(); } g.globalAlpha = 1;
+    const a = far[1], t = G.t; if (need(a, HJOB2)) return; di(g, a.sky, 0, 0); for (let i = 0; i < 9; i++) { const x = (i * 97) % 380 + 3, y = (i * 41) % 60 + 6, q = Math.max(0, Math.sin(t / 40 + i * 1.7)); g.globalAlpha = q * .8; g.fillStyle = '#fff'; polyP(g, [[x, y - 2.2], [x + .4, y - .4], [x + 2.2, y], [x + .4, y + .4], [x, y + 2.2], [x - .4, y + .4], [x - 2.2, y], [x - .4, y - .4]]); g.fill(); } g.globalAlpha = 1;
     tile(a.far, cam * .1, .2); low(.3, () => moya(cam, 0, 104, .05, 40, .8)); tile(a.mid, cam * .28, .36); low(.42, () => { drawSeaHD(g, cam); if (G.cy < 0) { g.fillStyle = '#1c404a'; g.fillRect(-14, VH - 2, VW + 28, 110); } farLifeHD(g, cam); moya(cam, 1, 128, .09, 260, .55); });
   }
   const moya = (cam, k, y, v, x0, a) => { g.globalAlpha = a; for (const d of [0, 330]) di(g, hmoya(k), ((x0 + d - G.t * v - cam * (.14 + k * .2)) % 660 + 660) % 660 - 250, y + d / 60); g.globalAlpha = 1; };
