@@ -3,7 +3,7 @@ const VW = 384, VH = 216, GY = 184;
 const STAGE1 = {
   name: '夜の江戸の町', num: '第一幕', bgm: 'stage1', bossBgm: 'boss', w: 3260, bossX: 2876,
   pits: [[742, 792], [1690, 1866]],
-  tofu: [2470],
+  tofu: [1184, 2470],
   // 小判。x, 枚数, 高さ('roof2'=いちばん上の足場の上), 山なりの高さ
   coins: [[250, 5, 'roof2'], [392, 3, GY - 26], [560, 5, 'roof2'], [742, 5, GY - 30, 26], [925, 6, 'roof2'], [1140, 5, GY], [1318, 5, 'roof2'], [1506, 5, 'roof2'], [1690, 11, GY - 22, 14], [2134, 5, 'roof2'], [2300, 5, 'roof2'], [2520, 5, 'roof2'], [2706, 4, GY]],
   // x, 幅, 二階(x,幅), 看板, のれんの色
@@ -13,14 +13,15 @@ const STAGE1 = {
   boats: [[1712, 48], [1794, 48]],
   barrels: [180, 440, 652, 1060, 1440, 1900, 2100, 2256, 2670],
   captives: [[590, GY, 'gun', 0], [975, 'roof2', 'bomb', 1], [1360, GY, 'fish', 2], [1560, 'roof2', 'hana', 0], [2180, 'roof2', 'fish', 1], [2600, GY, 'gun', 2], [2740, GY, 'bomb', 0], [2790, GY, 'fish', 1]],
+  haz: [[1090, 'cart'], [2440, 'cart']],
   // カメラの左端がこの位置に来たら出現。side: 1 右から -1 左から 0 その場に煙で
-  spawns: [[20, 'kozo', 1], [90, 'kozo', 1], [170, 'karakasa', 1], [250, 'chochin', 1], [300, 'kozo', 1], [340, 'kozo', -1], [400, 'karakasa', 1], [520, 'chochin', 1], [560, 'chochin', 1],
-    [1130, 'karakasa', 1], [1180, 'chochin', 1], [1230, 'kozo', 1], [1250, 'kozo', -1], [1300, 'karakasa', 1], [1470, 'chochin', 1], [1530, 'chochin', 1], [1600, 'kozo', 1], [1680, 'karakasa', 1], [1700, 'kozo', 1],
-    [2230, 'chochin', 1], [2260, 'karakasa', 1], [2290, 'karakasa', -1], [2350, 'kozo', 1], [2400, 'kozo', 1]],
+  spawns: [[20, 'kozo', 1], [60, 'tsurube', 1, 436], [90, 'kozo', 1], [170, 'karakasa', 1], [250, 'chochin', 1], [300, 'zori', 1], [306, 'zori', 1], [312, 'zori', 1], [340, 'kozo', -1], [400, 'karakasa', 1], [470, 'zori', 1], [474, 'zori', -1], [480, 'zori', 1], [540, 'chochin', 1],
+    [1200, 'chochin', 1], [1240, 'kozo', 1], [1270, 'tsurube', 1, 1650], [1290, 'zori', -1], [1296, 'zori', -1], [1302, 'zori', -1], [1330, 'karakasa', 1], [1480, 'chochin', 1], [1560, 'chochin', 1], [1640, 'kozo', 1], [1700, 'zori', 1], [1706, 'zori', 1],
+    [2180, 'chochin', 1], [2240, 'karakasa', 1], [2270, 'zori', 1], [2276, 'zori', 1], [2282, 'zori', 1], [2288, 'zori', -1], [2310, 'tsurube', 1, 2690], [2360, 'karakasa', -1], [2400, 'kozo', 1]],
   // カメラが止まり、全部倒すまで進めない
   waves: [
-    { cam: 880, list: [[0, 'kozo', 1], [30, 'kozo', -1], [80, 'karakasa', 1], [130, 'chochin', 1], [170, 'chochin', -1], [230, 'karakasa', -1], [260, 'kozo', 1], [280, 'karakasa', 1]] },
-    { cam: 1900, list: [[0, 'chochin', 1], [20, 'chochin', -1], [70, 'karakasa', 1], [100, 'karakasa', -1], [170, 'kozo', 1], [190, 'kozo', 1], [210, 'kozo', -1], [270, 'chochin', 1], [300, 'karakasa', 1], [350, 'kozo', 1], [9999, 'oboro', 1]] }
+    { cam: 880, list: [[0, 'kozo', 1], [30, 'kozo', -1], [80, 'karakasa', 1], [130, 'chochin', 1], [200, 'zori', 1], [208, 'zori', -1], [216, 'zori', 1], [224, 'zori', -1], [250, 'chochin', -1], [330, 'tsurube', 1], [360, 'karakasa', 1]] },
+    { cam: 1900, list: [[0, 'chochin', 1], [20, 'chochin', -1], [70, 'karakasa', 1], [120, 'kozo', -1], [180, 'zori', 1], [186, 'zori', 1], [192, 'zori', 1], [198, 'zori', -1], [204, 'zori', -1], [270, 'tsurube', -1], [300, 'karakasa', 1], [340, 'kozo', 1], [9999, 'oboro', 1]] }
   ]
 };
 STAGE1.platforms = [];

@@ -61,6 +61,14 @@ function MusicLib() {
         { at: 20, i: 'koto', v: .3, pan: .45, wet: .5, notes: ['g4 bb4 d5 g5', 'g4 bb4 eb5 g5', 'd4 a4 d5 a5', 'd4 g4 a4 d5', 'eb4 bb4 eb5 g5', 'eb4 g4 bb4 eb5', 'a4 d5 eb5 a5', 'a4 bb4 d5 eb5'].map(b => { const q = b.split(' '); return [...q, q[2], q[1], q[2], q[3]].map(n => n + ':2').join(' '); }).join(' ') }
       ] };
     })(),
+    // 中ボス: 鐘と締太鼓で追い立て、低音と歪んだ弦が同じ形をくり返す
+    mid: (() => {
+      const g1 = 'd3!:1 d3!:1 d3:2 d3!:1 d3!:1 eb3:2 d3!:1 d3!:1 f3:2 eb3:2 d3:2', g2 = 'd3!:1 d3!:1 d3:2 d3!:1 d3!:1 g3:2 f3!:1 f3!:1 eb3:2 c3:2 eb3:2', gg = `${g1} ${g1} ${g1} ${g2}`, bb = gg.replace(/!/g, '').replace(/([a-g]b?)3/g, '$12');
+      const M = 'd5:3 eb5:3 d5:2 a4:4 d5:4  f5:3 eb5:3 d5:2 eb5:8  g5:3 f5:3 eb5:2 d5:4 bb4:4  a4:2 bb4:2 d5:2 eb5:2 d5:8', S = 'd5:1 d5:1 a4:1 d5:1 eb5:2 d5:2 a4:1 a4:1 bb4:1 a4:1 g4:2 a4:2  d5:1 d5:1 a4:1 d5:1 f5:2 eb5:2 d5:2 bb4:2 a4:4';
+      const a = 'K..K..K.K..K..K.|....S.......S..S|t.tt.tt.t.tt.ttt|k.......k.......', b = 'K.K.K.K.K.K.K.K.|....S.......S...|hhhhhhhhhhhhhhhh|O..O..O.O..O..O.', f = 'O.O.OOO.O.O.OOOO|....S.S.S.S.SSSS|k.k.k.k.k.k.kkkk';
+      return { bpm: 164, bars: 16, tracks: [{ at: 0, drums: [a, a, a, f, a, a, a, f, b, b, b, f, b, b, b, f] }, { at: 0, i: 'gtr', v: .32, pan: -.5, wet: .1, notes: rep(gg, 4) }, { at: 4, i: 'gtr', v: .28, pan: .5, lag: .013, wet: .1, notes: rep(gg, 3) }, { at: 0, i: 'bass', v: .5, wet: 0, gate: .94, notes: rep(bb, 4) },
+        { at: 0, i: 'shami', v: .56, pan: -.15, wet: .3, notes: rep(S, 4) }, { at: 8, i: 'flute', v: .55, pan: .1, wet: .55, notes: rep(M, 2) }, { at: 12, i: 'shami', v: .5, pan: .25, wet: .3, notes: M }, { at: 8, i: 'pad', v: .3, pan: -.2, wet: .7, notes: 'd4:32 g4:32 d4:32 a4:32' }] };
+    })(),
     // がしゃどくろ: 半音でにじり寄る低音と、地鳴りの大太鼓
     boss: (() => {
       const g1 = 'e2!:1 e2!:1 e2!:2 f2:2 e2!:1 e2!:1 e2!:2 bb2:2 a2:2 f2:2', g2 = 'e2!:1 e2!:1 e2!:2 g2:2 e2!:1 e2!:1 e2!:2 f2:2 d2:2 f2:2', r1 = `${g1} ${g1} ${g1} ${g2}`, up = r1.replace(/([a-g]b?)2/g, '$13'), lo = r1.replace(/!/g, '').replace(/([a-g]b?)2/g, (m, n) => n + (n === 'a' || n === 'bb' ? 1 : 2));
@@ -132,7 +140,7 @@ const Music = {
   setDuck(v) { if (v !== this.duck) { this.duck = v; this.vol(); } },
   vol() { if (this.node) this.node.g.gain.setTargetAtTime(this.level(), Snd.ac.currentTime, .08); },
   sync() {
-    if (!Snd.ac) return; if (!this.wait.title) for (const n of ['title', 'stage1', 'boss', 'stage2', 'boss2']) this.prepare(n);
+    if (!Snd.ac) return; if (!this.wait.title) for (const n of ['title', 'stage1', 'boss', 'stage2', 'boss2', 'mid']) this.prepare(n);
     if (this.now === this.want) return; if (this.want && !this.bufs[this.want]) { this.prepare(this.want); if (this.node) this.fade(); this.now = null; return; }
     this.fade(); this.now = this.want; if (!this.want) return;
     const a = Snd.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = this.bufs[this.want]; s.loop = true; g.gain.value = this.level(); s.connect(g).connect(a.destination); s.start(); this.node = { s, g };

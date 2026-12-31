@@ -2,7 +2,7 @@
 // 記録の置き場所は Board だけが知っている。共有の記録に替える時は、Board の load と save を差し替える
 // (どちらも、終わったら cb を呼ぶ形にしてあるので、通信に替えてもほかは直さなくてよい)。
 const Board = {
-  MAX: 10, mem: {}, key: i => 'ayakashi-rank-' + (i + 1),
+  MAX: 10, mem: {}, key: i => 'ayakashi-rank2-' + (i + 1),
   load(i, cb) { let L = this.mem[i]; if (!L) { try { L = JSON.parse(localStorage.getItem(this.key(i))); } catch (e) {} L = this.mem[i] = (Array.isArray(L) ? L : []).filter(e => e && Number.isFinite(e.s)).map(e => ({ n: String(e.n || '').slice(0, 5), s: e.s, w: e.w | 0, f: e.f | 0, id: String(e.id || ''), me: e.me ? 1 : 0 })); } cb(L); },
   // 同じ記録(id が同じ)は二度入れない。at: 入った順位、-1 はもうある、-2 は10位に届かない
   save(i, e, cb) { this.load(i, L => { if (L.some(o => o.id && o.id === e.id)) return cb(L, -1); const at = this.place(L, e.s); if (at >= this.MAX) return cb(L, -2); L.splice(at, 0, e); L.length = Math.min(L.length, this.MAX); try { localStorage.setItem(this.key(i), JSON.stringify(L)); } catch (x) {} cb(L, at); }); },
@@ -15,19 +15,19 @@ const NAME = { x: 12, y: 51, w: 36, h: 24.5, by: 178, bh: 34, bw: 90, len: 5, ke
 let lastName = ''; try { lastName = (localStorage.getItem('ayakashi-name') || '').slice(0, NAME.len); } catch (e) {}
 
 /* ---------- LINEで送り合う ---------- 外部の仕組みは使わず、点数をリンクの文字に入れて運ぶ */
-const SITE = 'https://mabodesu.github.io/ayakashi/', NAMEOK = new Set([...KANA.join(''), ...ABC.join(''), ...Object.keys(TURN), ...'なし']), SMAX = 120000;
+const SITE = 'https://mabodesu.github.io/ayakashi/', NAMEOK = new Set([...KANA.join(''), ...ABC.join(''), ...Object.keys(TURN), ...'なし']), SMAX = 900000;
 const Pass = {
   // 打ち間違いや途切れを見つけるための印。ずるを防ぐものではない
   sum(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 1679616; return h.toString(36).padStart(4, '0'); },
-  make(i, e) { const n = btoa(String.fromCharCode(...new TextEncoder().encode(e.n))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), b = ['AY1', i, e.w, e.f, e.s.toString(36), e.id, n].join('.'); return b + '.' + this.sum(b); },
+  make(i, e) { const n = btoa(String.fromCharCode(...new TextEncoder().encode(e.n))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), b = ['AY2', i, e.w, e.f, e.s.toString(36), e.id, n].join('.'); return b + '.' + this.sum(b); },
   // 文の中から合言葉を探す。リンクでも、LINEの文まるごとでもよい。決まった字と、ありえる点数だけを通す
   read(t) {
-    const out = [], ids = new Set(); for (const m of String(t).matchAll(/(AY1\.(\d)\.([0-3])\.(\d{1,3})\.([0-9a-z]{1,4})\.([0-9a-z]{6})\.([\w-]{1,24}))\.([0-9a-z]{4})/g)) {
+    const out = [], ids = new Set(); for (const m of String(t).matchAll(/(AY2\.(\d)\.([0-3])\.(\d{1,3})\.([0-9a-z]{1,4})\.([0-9a-z]{6})\.([\w-]{1,24}))\.([0-9a-z]{4})/g)) {
       const i = +m[2], v = parseInt(m[5], 36); if (this.sum(m[1]) !== m[8] || !STAGES[i] || !(v > 0 && v <= SMAX) || ids.has(m[6])) continue; let n = ''; try { n = new TextDecoder().decode(Uint8Array.from(atob(m[7].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))); } catch (e) { continue; }
       ids.add(m[6]); n = [...n].filter(c => NAMEOK.has(c)).slice(0, NAME.len).join('') || 'ななし'; out.push({ i, e: { n, s: v, w: +m[3], f: +m[4], id: m[6], me: 0 } }); }
     return out;
   },
-  add(t) { const L = this.read(t); return L.length ? L.map(({ i, e }) => { let msg = ''; Board.save(i, e, (l, at) => { msg = `${e.n}の ${STAGES[i].num} ${e.s}点` + (at >= 0 ? `を、${at + 1}位に加えました。` : at === -1 ? 'は、もう入っています。' : 'は、10位に届きませんでした。'); }); return msg; }) : null; },
+  add(t) { const L = this.read(t); if (!L.length && /AY1\./.test(t)) return ['前の数え方の点なので、加えられません。新しい版でもう一度討ってもらい、送り直してもらってください。']; return L.length ? L.map(({ i, e }) => { let msg = ''; Board.save(i, e, (l, at) => { msg = `${e.n}の ${STAGES[i].num} ${e.s}点` + (at >= 0 ? `を、${at + 1}位に加えました。` : at === -1 ? 'は、もう入っています。' : 'は、10位に届きませんでした。'); }); return msg; }) : null; },
   link: (i, e) => `${SITE}?openExternalBrowser=1&r=${Pass.make(i, e)}`,
   letter: (i, e) => `「あやかし討伐」${STAGES[i].num}で${e.s}点!\n名前: ${e.n}(${CATS[e.w].name}${e.f ? '' : '、不倒'})\n開くと、あなたの高得点者の一覧に加わります。\n${Pass.link(i, e)}\n\nホーム画面のアイコンから遊ぶ人は、この文をまるごとコピーして、ゲームの「高得点者」の「点を加える」に貼ってください。`
 };
