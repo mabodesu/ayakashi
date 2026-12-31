@@ -1,6 +1,16 @@
 // 言葉の切り替え。文はどこでも日本語のまま書き、描く直前(ht と窓の文)に tr() で英語へ替える。足りない文は Lang.miss にたまる。
 // 文を足したら、ここの EN か ENR(数や名の入る文)にも足す。看板や旗、題字、俳句の字は絵なので日本語のまま
 const EN = {
+  // 第八幕と結末、エンドロール
+  "月下の決戦": "Moonlit Showdown", "第八幕": "Act 8", "化け猫": "Bakeneko", "油をなめる影": "The Shadow That Licks Oil", "踊る影": "The Dancing Shadow", "とどめは、流れ星で": "Finish it with Shooting Star",
+  "見破った": "Found you!", "真の姿": "True Form", "月が沈み、朝が来た。": "The moon set, and morning came.", "大きな影は、小さな年寄り猫に戻っていた。": "The great shadow was a small old cat again.", "さびしくて、油をなめて、いつしか化けたのだという。": "Lonely, it licked lamp oil, and one day it had changed.", "「いっしょに、帰ろう」": "\"Come home with us.\"",
+  "妖怪の城に、朝日がさす。": "Sunlight falls on the yokai castle.", "江戸の町に、しずかな朝が戻った。": "A quiet morning has returned to Edo.", "低い": "LOW", "高い": "HIGH", "最終奥義": "Final Special", "流れ星": "Shooting Star",
+  "光る「流れ星」のボタンを押せ": "Press the glowing Star button!", "F キーで放て": "Press F to unleash it!", "この先に、だれかいる": "Someone is up ahead", "止まった前足を斬れ": "Strike the paw when it stops", "油に夢中のうちに、顔を斬れ": "Strike the face while it licks oil", "影のあるものが本物": "The real one casts a shadow",
+  "火の落ちない所へ": "Move to where no fire falls", "息が切れた。今だ": "It is out of breath. Now!", "タップで先へ": "Tap: next", "Enter で先へ": "Enter: next", "新撰組にゃんず": "Shinsengumi Nyanz", "あやかし討伐": "Ayakashi Hunt",
+  "主役": "Starring", "全八幕": "The Eight Acts", "出演の妖怪": "Yokai", "声": "Voice", "名古屋工業大学": "Nagoya Inst. of Technology", "CC BY 3.0 を加工": "CC BY 3.0, modified",
+  "文字": "Fonts", "作": "Created by", "利休のパパ": "Rikyu's Papa", "作　利休のパパ": "Created by Rikyu's Papa", "遊んでくれて": "Thank you", "ありがとう": "for playing!",
+  "支度中": "Getting ready", "終": "The End", "Enter でタイトルへ": "Enter: title screen", "タップでタイトルへ": "Tap: title screen", "もう一度 Enter で、終わりへ": "Enter again to skip to the end", "もう一度タップで、終わりへ": "Tap again to skip to the end",
+  "戦い抜いた侍": "Samurai", "受けた傷": "Hits taken", "流れ星の褒美": "Shooting Star bonus", "エンドロールへ": "End credits", "エンドロール": "Credits",
   // 猫
   '世阿弥': 'Zeami', '雪舟': 'Sesshu', '利休': 'Rikyu', '芭蕉': 'Basho', '剣の舞': 'Sword Dance', '墨の爆': 'Ink Blast', '一服の心': 'Heart of Tea', '旅の足': "Traveler's Feet",
   '刀が強く、遠くまで届く': 'Strong sword with a long reach', '焙烙玉を多く持ち、爆発も大きい': 'Many bombs, and bigger blasts', '体力が多く、打たれ強い': 'Lots of health, very tough', '足が速く、高く跳べる': 'Runs fast and jumps high',
@@ -112,6 +122,7 @@ const ENY = {
   '絡新婦': ['Jorogumo', 'じょろうぐも', 'Spider lady', '第七幕の三の階', 'Floor 3 of Act 7', 'A huge spider that turns into a beautiful woman. At Joren Falls in Izu it tied a thread to the foot of a resting man. He moved the thread to a tree stump, and the stump was pulled into the falls, roots and all.'],
   '茨木童子': ['Ibaraki-doji', 'いばらきどうじ', 'One-armed demon', '第七幕の四の階', 'Floor 4 of Act 7', 'A demon said to be the right hand of Shuten-doji. The samurai Watanabe no Tsuna cut off its arm in Kyoto. It came to his house dressed as his aunt, took the arm back and flew away.'],
   '酒呑童子': ['Shuten-doji', 'しゅてんどうじ', 'Demon chief', '第七幕の終わり', 'End of Act 7', "The chief of the demons on Mount Oe. Minamoto no Raiko and five others came dressed as mountain monks and gave him sake from the gods. It is said that even after he was beheaded, his head still bit at Raiko's helmet."],
+  '化け猫': ['Bakeneko', 'ばけねこ', 'Changing cat', '第八幕の月の下', 'Under the moon of Act 8', "An old cat that has gained strange powers. People said that when it licked lamp oil, its huge shadow fell on the paper doors. Tales of cats dancing in hand towels remain in many places. In the essay collection Mimibukuro, a cat says that any cat that lives ten years can talk."],
   '豆狸': ['Mame-danuki', 'まめだぬき', 'Little tanuki', '第五幕の参道と太鼓合戦', 'Road and Drum Battle in Act 5', 'A small tanuki known in western Japan. It was said to spread its own skin as wide as a large room and invite people in to trick them. At the sake breweries of Nada, people said good sake needs one living in the storehouse.'],
   '分福茶釜': ['Bunbuku Chagama', 'ぶんぶくちゃがま', 'Lucky tea kettle', '第五幕の連打の所', 'Mashing parts of Act 5', 'A kettle kept at Morinji Temple in Tatebayashi. The old priest Shukaku brought it, and its hot water never ran out. He was really a very old tanuki. In the folk tale, the kettle grows legs and walks a tightrope.'],
   '猫又': ['Nekomata', 'ねこまた', 'Fork-tailed cat', '第五幕の踊りやぐら', 'Dance Tower in Act 5', 'An old cat whose tail has split in two. At the post town of Totsuka, a soy sauce shop cat named Tora put on a hand towel at night and taught other cats to dance. The place is still called Odoriba, the dancing place.'],
@@ -139,7 +150,7 @@ const Lang = {
     const put = (el, html) => { if (!el) return; if (el.jaHtml === undefined) el.jaHtml = el.innerHTML; el.innerHTML = E ? html : el.jaHtml; }, $ = s => document.querySelector(s);
     document.querySelectorAll('footer > span').forEach((s, i) => { if (s.jaHtml === undefined) s.jaHtml = s.innerHTML; s.innerHTML = E ? s.querySelector('kbd').outerHTML + K[i] : s.jaHtml; });
     const lab = (q, s) => { const n = $(q) && $(q).lastChild; if (n && n.nodeType === 3) { if (n.ja === undefined) n.ja = n.data; n.data = E ? s : n.ja; } }; lab('.b[data-k=sp]', 'Special'); lab('.b[data-k=fire]', 'Attack'); lab('.b[data-k=jump]', 'Jump');
-    put($('#skip'), 'Skip training'); put($('#silent'), 'Click for sound'); put($('#dojo'), 'Training'); put($('#zukan'), 'Yokai Book'); put($('#ranks'), 'High scores'); put($('#credit'), 'Voice: HTS Voice NIT ATR503 M001 (Nagoya Institute of Technology, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), modified');
+    put($('#skip'), 'Skip training'); put($('#silent'), 'Click for sound'); put($('#dojo'), 'Training'); put($('#zukan'), 'Yokai Book'); put($('#ranks'), 'High scores'); put($('#endroll'), 'Credits'); put($('#credit'), 'Voice: HTS Voice NIT ATR503 M001 (Nagoya Institute of Technology, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), modified');
     put($('#dlgok'), 'Add'); put($('#dlgline'), 'Send on LINE'); put($('#dlgcopy'), 'Copy'); put($('#dlgno'), 'Close'); $('#bgm').textContent = tr(Music.on ? '音楽を消す' : '音楽を出す'); $('#mute').textContent = tr(Snd.mute ? '音を出す' : '音を消す'); $('#full').textContent = tr(document.fullscreenElement ? '元に戻す' : '全画面'); View.key = '';
     $('#tip').textContent = E ? 'Turn on Portrait Orientation Lock on your iPhone to play on a bigger screen' : 'iPhoneの「画面縦向きのロック」をオンにすると、もっと大きく遊べます';
   },

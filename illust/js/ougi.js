@@ -12,7 +12,7 @@ function kiUp(n) { if (G.ou || G.ki >= KI || G.pl.dead) return; G.ki = Math.min(
 // 奥義が当たる相手。樽や招き猫には当てない
 const foesIn = () => targets().filter(o => o.ref.type || o.ref === G.boss || o.ref.cage || o.ref.k === 'cart');
 function ougiGo(p) {
-  if (st.si) return siOugi(p);
+  if (st.si) return siOugi(p); if (st.bk && G.bk.ryu) return ryuGo(p);
   if (G.ki < KI || p.dead || G.boss && (G.boss.s === 'rise' || G.boss.s === 'change' || G.boss.dying)) return false;
   if (!foesIn().length) { fx('msg', p.x, p.y - 60, { s: '妖怪がいない', vy: -.3, life: 40, size: 22 }); return false; }
   const near = foesIn().map(o => o.box.x + o.box.w / 2).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x))[0];
@@ -75,7 +75,7 @@ function hudOugi(g) { // 気の帯と、連れている町の猫
 }
 S.neko = () => cached('neko', () => { const p = new Pix(14, 13); p.part(q => { q.poly([[1, 6], [1.5, .5], [5.5, 3]], '#f8f0e6'); q.poly([[11, 6], [10.5, .5], [6.5, 3]], '#f8f0e6'); q.ell(6, 7, 5.2, 4.4, '#f8f0e6'); }); p.px(3.6, 6.4, INK); p.px(7.6, 6.4, INK); p.pt(6, 8.5, '#e07f86'); return { img: p.canvas(), ox: 0, oy: 0 }; });
 let kiSeen = ''; // スマホの奥義ボタン。たまった分だけ縁が金色になり、満ちると光る
-function ougiBtn(el = document.getElementById('sp')) { const k = Math.round(G.ki || 0) + ''; if (!el || k === kiSeen) return; kiSeen = k; el.style.setProperty('--ki', k); el.classList.toggle('full', +k >= KI); }
+let ryuSeen = 0; function ougiBtn(el = document.getElementById('sp')) { const ry = st.bk && G.bk && G.bk.ryu === 1 && G.state === 'play' ? 1 : 0; if (el && ry !== ryuSeen) { ryuSeen = ry; el.classList.toggle('ryu', !!ry); el.lastChild.textContent = ry ? Lang.en ? 'Star!' : '流れ星' : Lang.en ? 'Special' : '奥義'; } const k = Math.round(G.ki || 0) + ''; if (!el || k === kiSeen) return; kiSeen = k; el.style.setProperty('--ki', k); el.classList.toggle('full', +k >= KI); }
 
 /* ---------- 町の猫の救出 ---------- 助けた猫は、幕の終わりまで倒れずに進むと連れ帰れる。倒れると数え直し。5つ目が 'ori' なら木の檻の中で、壊すと助けられる */
 const HELD = 3000, HELD_ALL = 20000, CAGE = 5;

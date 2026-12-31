@@ -17,7 +17,7 @@ function newGame(who, stage = G.start || 0, keep = null) {
   G.caps = st.captives.map(([x, y, item, v, ori]) => ({ cage: ori ? CAGE : 0, x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
   for (const p of st.platforms) if (p.sink) p.sink = 0;
-  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora(); if (st.ya) startYashiki(); if (st.mt) startFes(); if (st.si) startShiro(); if (st.yu) startYu();
+  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora(); if (st.ya) startYashiki(); if (st.mt) startFes(); if (st.si) startShiro(); if (st.yu) startYu(); G.yo = G.ry = null; if (st.bk) startBake();
   Snd.play('start');
 }
 function fx(type, x, y, o = {}) { G.fx.push({ type, x, y, vx: 0, vy: 0, t: 0, life: 20, ...o }); }
@@ -106,7 +106,7 @@ function slashBox() { const p = G.pl, w = 38 + p.C.reach + (p.arm === 'slash' &&
 // 攻撃が当たる相手の一覧
 function targets() {
   if (st.si) return siTargets();
-  const L = []; if (st.yu) { L.push(...yuTargets()); if (G.boss) return L.concat(yuBossT(G.boss)); }
+  if (st.bk) return G.ry ? [] : G.boss ? bakeTargets(G.boss) : []; const L = []; if (st.yu) { L.push(...yuTargets()); if (G.boss) return L.concat(yuBossT(G.boss)); }
   for (const e of G.en) { const b = ebox(e); if (b.x + b.w > G.cam - 4 && b.x < G.cam + VW + 4) L.push({ ref: e, box: b, hit: (d, dir) => { const low = FOES[e.type].low && G.pl.crouch && d < 8; if (low) { d *= 3; e.lowHit = 1; } if (e.guard && d < 8 && !low) { if (FOES[e.type].low && !e.hint) { e.hint = 1; fx('msg', e.x, e.y - 72, { s: '足もとを払え', vy: -.2, life: 80, size: 24 }); } if (G.time - (e.gq ?? -9) > 5) { e.gq = G.time; Snd.play('clang'); for (let i = 0; i < 5; i++) fx('spark', e.x - dir * 16, e.y - 24, { vx: -dir * R0() * 4, vy: (R0() - .6) * 3, life: 16 }); } return; } e.hp -= d * (e.soft ? 2 : 1); e.flash = 5; if (!FOES[e.type].air && !FOES[e.type].heavy) e.x += dir * 2; if (e.hp <= 0) killE(e); else { Snd.play('hit'); voiceHit(e); } } }); }
   for (const b of G.barrels) L.push({ ref: b, box: { x: b.x - 9, y: GY - 26, w: 18, h: 26 }, hit: d => { b.hp -= d; Snd.play('hit'); if (b.hp <= 0) breakBarrel(b); } });
   if (st.yu) return L.concat(cageTargets());
@@ -217,7 +217,7 @@ function bossDie() { const B = G.boss; if (B.dying) return; Zukan.add(bossName(B
 function saveBest() { G.best = Math.max(G.best, G.score); try { localStorage.setItem('ayakashi-il-best2', G.best); } catch (e) {} }
 
 function stepWorld() {
-  const p = G.pl; if (st.yu) yuWorld(); else {
+  const p = G.pl; if (st.yu) yuWorld(); else if (st.bk) bkWorld(); else {
   // カメラと敵の出現
   const w = (G.lay ? st[G.lay].waves : st.waves)[G.waveI]; camStep(p, w); spawnStep();
   if (!G.wave && w && G.cam >= w.cam - .5) { G.wave = { cam: w.cam, t: 0, i: 0, list: w.list }; Snd.play('moan'); }
@@ -233,7 +233,7 @@ function stepWorld() {
 function stepFx() { G.fx = G.fx.filter(f => { f.t++; if (f.t < 0) return true; f.x += f.vx; f.y += f.vy; if (f.type === 'spark' || f.type === 'wood' || f.type === 'corpse' || f.type === 'sumi') f.vy += .2; if (f.type === 'wisp') f.x += Math.sin(f.t / 5) * .7; return f.t < f.life; }); if (G.shake > 0) G.shake--; }
 
 // 場面に合わせて曲を選ぶ。ステージごとの曲は st.bgm に書く
-function chooseMusic() { const B = G.boss, s = G.state; if (st.mt) { Mz.tick(); if (['play', 'pause', 'over', 'clear'].includes(s)) { Music.play(null); return; } } Music.play(s === 'title' || s === 'select' || s === 'jizo' || s === 'zukan' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : midFoe() ? 'mid' : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
+function chooseMusic() { const B = G.boss, s = G.state; if (st.mt) { Mz.tick(); if (['play', 'pause', 'over', 'clear'].includes(s)) { Music.play(null); return; } } Music.play(G.ry && s === 'play' ? null : s === 'roll' ? 'roll' : G.yo && (s === 'play' || s === 'clear') ? 'asa8' : s === 'title' || s === 'select' || s === 'jizo' || s === 'zukan' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : midFoe() ? 'mid' : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
 // キャラクター選択へ戻るボタン。連打している指が当たらないよう、操作ボタンから一番遠い左上に置き、画面が出てすぐは受け付けない。
 // キーは C を押し続けた時だけ(押したまま倒れた時は、一度離してから)
 const KAERU = { x: 8, y: 8, w: 128, h: 28, WAIT: 60, HOLD: 45 }, menuReady = () => G.menuT > KAERU.WAIT, onKaeru = (x, y) => x < KAERU.x + KAERU.w + 6 && y < KAERU.y + KAERU.h + 6;
@@ -252,8 +252,9 @@ function step(k) {
   } else if (G.state === 'jizo') { if (G.t > 12 && (hit('start') || hit('fire'))) fromJizo(G.sel, G.start || 0, Tsuzuki.get(G.start || 0)); else if (G.t > 12 && hit('jump')) newGame(G.sel); else if (hit('bomb')) toMenu('select');
   } else if (G.state === 'play') {
     if (G.ks && keikoStep(k, hit)) { prev = { ...k }; return; }
-    if (hit('start')) { G.state = 'pause'; prev = { ...k }; return; }
+    if (hit('start') && !G.ry && !G.yo) { G.state = 'pause'; prev = { ...k }; return; }
     if (st.mt || st.si) { (st.mt ? fesStep : siStep)(k, hit); prev = { ...k }; return; }
+    if (G.ry) { ryuStep(k, hit); prev = { ...k }; return; } if (G.yo) { yoStep(k, hit); prev = { ...k }; return; }
     if (G.stop > 0) { G.stop--; const j = prev.jump, f = prev.bomb; prev = { ...k, jump: j && k.jump, bomb: f && k.bomb }; return; }
     if (G.ou) { stepOugi(); prev = { ...k }; return; }
     G.time++; if (G.intro && --G.intro === CALL) Snd.announce('start'); if (G.go) G.go--;
@@ -261,7 +262,7 @@ function step(k) {
   } else if (G.state === 'pause') { if (menuStep(k, hit)); else if (st.mt && hit('up')) fesPauseAwase(); else if (hit('start') || hit('fire')) G.state = 'play'; }
   else if (G.state === 'over') { saveBest(); if (menuStep(k, hit)); else if (menuReady() && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: RY() - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); if (st.mt) p.y = GY; if (st.si) siBackCat(); G.score = G.base; G.luck = 0; G.mul = 1; G.state = 'play'; catBack(p); } }
   else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) rankStart(); }
-  else if (G.state === 'zukan') zukanStep(k, hit); else if (G.state === 'name' || G.state === 'rank') rankStep(k, hit);
+  else if (G.state === 'zukan') zukanStep(k, hit); else if (G.state === 'name' || G.state === 'rank') rankStep(k, hit); else if (G.state === 'roll') rollStep(k, hit);
   prev = { ...k };
 }
 
@@ -313,7 +314,7 @@ function scene1(g, cam, sky, far, mid, cy = 0) {
 function render(g) {
   g.imageSmoothingEnabled = false;
   if (G.state === 'boot') return;
-  if (G.state === 'rank' && G.rank.view) { scenery(g, 200); return drawRanking(g); }
+  if (G.state === 'roll') { g.fillStyle = '#0c1430'; g.fillRect(0, 0, VW, VH); return; } if (G.state === 'rank' && G.rank.view) { scenery(g, 200); return drawRanking(g); }
   if (G.state === 'title') return drawTitle(g); if (G.state === 'select') return drawSelect(g);
   const sh = G.shake > 0 && G.state === 'play' ? [Math.round((R0() - .5) * G.shake * .7), Math.round((R0() - .5) * G.shake * .7)] : [0, 0], cam = snap(G.cam);
   const B = G.boss; if (B) G.red = Math.min(1, (G.red || 0) + (B.dying ? -.02 : .012)); else G.red = 0; if (G.red < 0) G.red = 0;
@@ -384,7 +385,7 @@ async function boot() {
   try { for (const n in FONT_DATA) { const f = new FontFace(n, `url(data:font/woff2;base64,${FONT_DATA[n]})`); await f.load(); document.fonts.add(f); } } catch (e) {}
   setStage(0); G.state = 'title';
   // 背の低い横画面(iPhone の Safari など)では、遊んでいる間だけ上下を切り取って大きく映し、縦にも猫を追いかける
-  const viewH = () => { const b = View.box; return G.state !== 'play' || !document.body.classList.contains('land') || !b ? VH : clamp(Math.ceil(VW * b.height / b.width), st.si ? VH : G.boss || st.mt ? 184 : 150, VH); };
+  const viewH = () => { const b = View.box; return G.state !== 'play' || G.yo || !document.body.classList.contains('land') || !b ? VH : clamp(Math.ceil(VW * b.height / b.width), st.si ? VH : G.boss || st.mt ? 184 : 150, VH); };
   const fit = () => { const el = document.getElementById('stage'), pad = getComputedStyle(el), bx = localRect(el), box = { width: bx.width - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight), height: bx.height }, d = window.devicePixelRatio || 1, HV = (View.box = box, View.hv = viewH()), s = Math.min(box.width / VW, box.height / HV), k = Math.max(1, Math.ceil(s * d / D - .02)); cv.width = VW * D * k; cv.height = HV * D * k; cv.style.width = Math.floor(VW * s) + 'px'; cv.style.height = Math.floor(HV * s) + 'px'; }; layout(); fit(); addEventListener('resize', fit); new ResizeObserver(fit).observe(document.getElementById('stage'));
   const set = (e, v) => { const n = MAP[e.code]; if (!n) return; if (e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (v) Snd.unlock(); keys[n] = v; };
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button') && (e.code === 'Enter' || e.code === 'Space')) return; set(e, true); }); addEventListener('keyup', e => set(e, false));
@@ -395,14 +396,14 @@ async function boot() {
   cv.addEventListener('pointerdown', e => {
     Snd.unlock(); window.focus(); const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY), x = (lx - r.left) / r.width * VW, y = (ly - r.top) / r.height * VH;
     if (G.state === 'select') { if (G.menuS === 'select' && G.menuT < 20 || G.menuS === 'over' || G.menuS === 'pause') return; const i = clamp(Math.floor(x / VW * 4), 0, 3); if (y > 170) tap('down'); else if (y > 142) tap('start'); else if (i === G.sel) tap('start'); else { G.sel = i; Snd.play('pick'); } }
-    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank' || G.state === 'zukan') return; else if (G.state === 'jizo') { if (x > 56 && x < 328 && y > 78 && y < 181) tap(y < 112 ? 'start' : y < 146 ? 'jump' : 'bomb'); } else if (G.state === 'pause' && st.mt && x > 236 && y < 44) tap('up'); else if (G.state === 'pause' || G.state === 'over') { if (!onKaeru(x, y)) tap('start'); else if (menuReady()) { Snd.play('pick'); toMenu('select'); } } else if (G.state === 'title' && langTap(x, y)) return; else if (G.state !== 'play') tap('start');
+    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank' || G.state === 'zukan') return; else if (G.state === 'jizo') { if (x > 56 && x < 328 && y > 78 && y < 181) tap(y < 112 ? 'start' : y < 146 ? 'jump' : 'bomb'); } else if (G.state === 'pause' && st.mt && x > 236 && y < 44) tap('up'); else if (G.state === 'pause' || G.state === 'over') { if (!onKaeru(x, y)) tap('start'); else if (menuReady()) { Snd.play('pick'); toMenu('select'); } } else if (G.state === 'title' && langTap(x, y)) return; else if (G.state !== 'play' || G.ry || G.yo) tap('start');
   });
   cv.addEventListener('click', e => { if (G.state !== 'rank' && G.state !== 'zukan') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); (G.state === 'zukan' ? zukanTap : rankClick)((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });
-  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); const zb = document.getElementById('zukan'); zb.addEventListener('click', () => { zb.blur(); Snd.unlock(); if (G.state === 'title' || G.state === 'select') zukanOpen(); }); Dlg.init(); Lang.dom(); rankLink(); keikoInit();
+  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); const zb = document.getElementById('zukan'); zb.addEventListener('click', () => { zb.blur(); Snd.unlock(); if (G.state === 'title' || G.state === 'select') zukanOpen(); }); const eb = document.getElementById('endroll'); eb.addEventListener('click', () => { eb.blur(); Snd.unlock(); if (G.state === 'title' || G.state === 'select') rollOpen(); }); Dlg.init(); Lang.dom(); rankLink(); keikoInit();
   // 読み込み直しのあとは、操作があるまでブラウザが音を止める。止まっている間だけ案内を出す
   const silent = document.getElementById('silent'); for (const n of ['pointerdown', 'click', 'keydown', 'touchend']) addEventListener(n, () => Snd.unlock(), true);
   let last = performance.now(), acc = 0, lastB = null; const DT = 1000 / 60;
-  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); document.body.classList.toggle('calm', G.state === 'over' || G.state === 'clear'); /* 連打した指が、操作ボタンの場所に出る音や全画面のボタンに当たらないように */ document.body.classList.toggle('menu', G.state === 'title' || G.state === 'select'); document.getElementById('dojo').hidden = rk.hidden = zb.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank' || G.state === 'zukan'); ougiBtn(); keikoUi(); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - G.cy - 104, 0, m); View.cy = G.boss || st.mt ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
+  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play' && !G.ry && !G.yo); document.body.classList.toggle('title', G.state === 'title'); document.body.classList.toggle('calm', G.state === 'over' || G.state === 'clear' || G.state === 'play' && !!(G.ry || G.yo)); /* 連打した指が、操作ボタンの場所に出る音や全画面のボタンに当たらないように */ document.body.classList.toggle('menu', G.state === 'title' || G.state === 'select'); document.getElementById('dojo').hidden = rk.hidden = zb.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank' || G.state === 'zukan' || G.state === 'roll'); eb.hidden = G.state !== 'title' && G.state !== 'select' || !Roll.seen(); ougiBtn(); keikoUi(); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - G.cy - 104, 0, m); View.cy = G.boss || st.mt ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
     if (n) { lg.clearRect(0, 0, VW, VH); render(lg); g.imageSmoothingEnabled = false; g.drawImage(low, 0, Math.round(View.cy * D), VW * D, View.hv * D, 0, 0, cv.width, cv.height); } }; requestAnimationFrame(loop);
 }
 boot();
