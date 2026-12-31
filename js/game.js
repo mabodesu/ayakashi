@@ -12,7 +12,7 @@ function setStage(i) {
 function newGame(who, stage = G.start || 0, keep = null) {
   const C = CATS[who]; setStage(stage);
   G.pl = { who, C, x: 96, y: GY, vx: 0, vy: 0, dir: 1, on: true, hp: C.hp, lives: 3, bombs: C.bombs, gun: 0, gk: 'gun', cd: 0, arm: 'none', at: 0, inv: 0, hurt: 0, dead: 0, anim: 0, crouch: false, drop: 0, safe: 96, melee: false, ...(keep && { lives: keep.lives, bombs: Math.max(C.bombs, keep.bombs), gun: keep.gun, gk: keep.gk }) };
-  Object.assign(G, { state: 'play', cam: 0, en: [], shots: [], es: [], fx: [], items: [], boss: null, wave: null, waveI: 0, spI: 0, t: 0, score: keep ? G.score : 0, base: keep ? G.score : 0, falls: 0, ki: 0, kiT: 0, ou: null, ouN: 0, held: 0, cuts: 0, hurts: 0, luck: 0, mul: 1, mulT: 0, hz: [], hzI: 0, red: 0, saved: 0, kills: 0, go: 0, shake: 0, stop: 0, intro: 200, clearT: 0, time: 0 });
+  Object.assign(G, { state: 'play', cam: 0, en: [], shots: [], es: [], fx: [], items: [], boss: null, wave: null, waveI: 0, spI: 0, t: 0, score: keep ? G.score : 0, base: keep ? G.score : 0, falls: 0, ki: 0, kiT: 0, ks: null, ou: null, ouN: 0, held: 0, cuts: 0, hurts: 0, luck: 0, mul: 1, mulT: 0, hz: [], hzI: 0, red: 0, saved: 0, kills: 0, go: 0, shake: 0, stop: 0, intro: 200, clearT: 0, time: 0 });
   const roof = x => { let y = GY; for (const p of st.platforms) if (x > p.x && x < p.x + p.w) y = Math.min(y, p.y); return y; };
   G.caps = st.captives.map(([x, y, item, v, ori]) => ({ cage: ori ? CAGE : 0, x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
@@ -235,8 +235,9 @@ function step(k) {
   else if (G.state === 'select') {
     if (hit('left')) { G.sel = (G.sel + 3) % 4; Snd.play('pick'); } if (hit('right')) { G.sel = (G.sel + 1) % 4; Snd.play('pick'); }
     if (hit('up') || hit('down')) { G.start = ((G.start || 0) + (k.up ? STAGES.length - 1 : 1)) % STAGES.length; Snd.play('pick'); }
-    if (G.t > 10 && (hit('start') || hit('fire') || hit('jump'))) newGame(G.sel);
+    if (G.t > 10 && (hit('start') || hit('fire') || hit('jump'))) keikoSeen ? newGame(G.sel) : keikoStart(G.sel, true);
   } else if (G.state === 'play') {
+    if (G.ks && keikoStep(k, hit)) { prev = { ...k }; return; }
     if (hit('start')) { G.state = 'pause'; prev = { ...k }; return; }
     if (G.stop > 0) { G.stop--; const j = prev.jump, f = prev.bomb; prev = { ...k, jump: j && k.jump, bomb: f && k.bomb }; return; }
     if (G.ou) { stepOugi(); prev = { ...k }; return; }
@@ -313,7 +314,7 @@ function render(g) {
   for (const i of G.items) if (i.t < 400 || i.t % 8 < 5) spr(g, i.k === 'tofu' ? S.tofuItem() : i.k === 'maki' ? S.maki() : S.item(i.k), i.x, i.y - (i.vy ? 0 : Math.abs(Math.sin(i.t / 14)) * 2));
   for (const e of G.en) drawEnemy(g, e);
   if (B && B.kind === 'umi') drawUmi(g, true); else if (B) { if (B.s === 'slam' && B.t < 60 && B.h[B.a].y < 90) { const h = B.h[B.a], w = 16 + (B.t % 8 < 4 ? 3 : 0); g.fillStyle = 'rgba(20,10,40,.6)'; g.fillRect(h.x - w | 0, GY + 2, w * 2, 4); g.fillStyle = '#ff5040'; g.fillRect(h.x - w | 0, GY + 1, w * 2, 1); } for (const h of B.h) spr(g, S.hand(h.p), h.x, h.y, h === B.h[1], B.flash > 2); }
-  drawTomo(g, cam); drawHaz(g); drawPlayer(g);
+  drawTomo(g, cam); drawKeiko(g, cam); drawHaz(g); drawPlayer(g);
   for (const s of G.shots) { if (s.k === 'bomb') spr(g, S.bomb(s.t >> 2), s.x, s.y); else if (s.k === 'hana') spr(g, S.hana(s.t >> 1), s.x, s.y); else if (s.k === 'shu') spr(g, S.shuriken((s.t >> 1) % 4), s.x, s.y); else { g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(Math.atan2(s.vy, s.vx)); const b = S.ball(0); blit(g, b.img, -b.ox, -b.oy); g.restore(); } }
   for (const s of G.es) { if (DRAWS[s.k]) DRAWS[s.k](g, s); else if (s.k === 'doku') drawDoku(g, s); else if (SPOUT[s.k]) drawSpout(g, s); else if (s.k === 'water') spr(g, S.water((s.t >> 2) % 2), s.x, s.y); else if (s.k === 'bean') spr(g, S.bean(), s.x, s.y); else if (s.k === 'fire') { g.globalCompositeOperation = 'lighter'; blit(g, S.glow(16, '#ff7030'), s.x - 16 | 0, s.y - 16 | 0); g.globalCompositeOperation = 'source-over'; g.save(); g.translate(Math.round(s.x), Math.round(s.y)); g.rotate(Math.round(Math.atan2(s.vy, s.vx) / (Math.PI / 8)) * Math.PI / 8); const f = S.fire((s.t >> 2) % 6); blit(g, f.img, -f.ox, -f.oy); g.restore(); } else if (s.k === 'stone') { g.save(); g.translate(snap(s.x), snap(s.y)); g.rotate((s.t >> 2) * Math.PI / 4 * Math.sign(s.vx || 1)); spr(g, S.stone(), 0, 0); g.restore(); } else if (s.k === 'bone') { spr(g, S.bone((s.t >> 2) % 4), s.x, s.y); if (s.t % 8 < 5) { g.fillStyle = '#ff5040'; g.fillRect(s.x - 8 | 0, GY + 1, 16, 1); } } else { const R = pen(g); for (let i = -9; i < 9; i += H) { const h = Math.max(0, (14 + (s.t % 6 < 3 ? 2 : 0)) * (1 - Math.abs(i * Math.sign(s.vx) - 4) / 13)) + Math.sin(i * 3 + s.t) * 1.2; R(s.x + i, GY - h, H, h, '#a888b8'); R(s.x + i, GY - h, H, h * .55, '#e4d0e4'); R(s.x + i, GY - h, H, 1.5, '#ffffff'); } } }
   drawFx(g); g.restore();
@@ -326,10 +327,10 @@ function bar(g, x, y, w, h, v, c1, c2) { g.fillStyle = INK; g.fillRect(x - 2, y 
 function shade(g, a) { g.fillStyle = `rgba(16,10,36,${a})`; g.fillRect(0, 0, VW, VH); }
 function hud(g) {
   const p = G.pl, F = { size: 22 }, fude = { font: 'EdoFude' }; text(g, p.C.name, 4, 1, { size: 26, font: 'EdoFude' });
-  for (let i = 0; i < p.C.hp; i++) spr(g, S.heart(i < p.hp), 50 + i * 14, 3); text(g, '残り ' + p.lives, 4, 17, { ...F, c: '#ffe890' });
-  text(g, p.gun > 0 ? (p.gk === 'hana' ? '花火筒 ' : '火縄銃 ') + p.gun : '手裏剣', 50, 17, { ...F, c: p.gun > 0 ? '#ffb070' : '#cfe0f8' }); spr(g, S.bomb(0), 112, 27); text(g, p.bombs, 120, 17, F); text(g, String(G.score).padStart(6, '0'), VW - 5 - hudR(), 2, { a: 1, size: 26 });
+  for (let i = 0; i < p.C.hp; i++) spr(g, S.heart(i < p.hp), 50 + i * 14, 3); if (!G.ks) text(g, '残り ' + p.lives, 4, 17, { ...F, c: '#ffe890' });
+  text(g, p.gun > 0 ? (p.gk === 'hana' ? '花火筒 ' : '火縄銃 ') + p.gun : '手裏剣', 50, 17, { ...F, c: p.gun > 0 ? '#ffb070' : '#cfe0f8' }); spr(g, S.bomb(0), 112, 27); text(g, p.bombs, 120, 17, F); if (!G.ks) text(g, String(G.score).padStart(6, '0'), VW - 5 - hudR(), 2, { a: 1, size: 26 });
   if (G.boss && !G.boss.dying && G.boss.s !== 'rise') { text(g, st.bossName, VW / 2, View.hv - 25, { a: .5, c: '#ffd0c0', size: 26 }); bar(g, 72, View.hv - 8, 240, 4, Math.max(0, G.boss.hp / G.boss.max), '#d8343c', '#ff8a78'); }
-  hudLuck(g); hudHaz(g); hudOugi(g); hudExtras(g);
+  if (!G.ks) hudLuck(g); hudHaz(g); hudOugi(g); hudExtras(g); hudKeiko(g);
   if (G.go && (G.go >> 4) % 2) { text(g, '進め', VW - 34, 76, { a: 1, c: '#ffe060', size: 40, ...fude }); for (let i = 0; i < 18; i += H) { const h = 26 - i * 1.45; g.fillStyle = INK; g.fillRect(VW - 29 + i, 88 - h / 2 - 1, H, h + 2); g.fillStyle = i < 1 ? '#ffb090' : '#ff5a40'; if (i > H && i < 17) g.fillRect(VW - 29 + i, 88 - h / 2, H, h); } }
   if (G.intro) { g.globalAlpha = Math.min(1, (200 - G.intro) / 20, G.intro / 20); for (let j = 0; j < 58; j += H) { const e = Math.sin(j * .9) * 7 + Math.sin(j * 2.3) * 5; g.fillStyle = 'rgba(14,9,32,.82)'; g.fillRect(40 + e, 66 + j, VW - 80 - e * 1.5, H); } if (G.intro > CALL) { text(g, st.num, VW / 2, 69, { a: .5, c: '#ffd070', size: 28, ...fude }); text(g, st.name, VW / 2, 84, { a: .5, size: 60, ...fude }); } else text(g, '討伐開始', VW / 2, G.intro > CALL - 6 ? 63 : 68, { a: .5, size: G.intro > CALL - 6 ? 108 : 88, c: '#fff0d0', o: '#7a1c24', ...fude }); g.globalAlpha = 1; }
   if (G.state === 'pause') { shade(g, .7); text(g, '一休み', VW / 2, 46, { a: .5, size: 72, ...fude }); text(g, say('Enter 続ける', 'タップで続ける'), VW / 2, 110, { a: .5, c: '#ffe890' }); text(g, say('C キャラクター選択へ戻る', 'ここをタップ: キャラクター選択へ戻る'), VW / 2, 130, { a: .5 }); }
@@ -382,11 +383,11 @@ async function boot() {
     else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank') return; else if (G.state === 'pause') tap(y > 126 ? 'bomb' : 'start'); else if (G.state === 'over') tap(y > 140 ? 'bomb' : 'start'); else if (G.state !== 'play') tap('start');
   });
   cv.addEventListener('click', e => { if (G.state !== 'rank') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); rankClick((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });
-  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); Dlg.init(); rankLink();
+  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); Dlg.init(); rankLink(); keikoInit();
   // 読み込み直しのあとは、操作があるまでブラウザが音を止める。止まっている間だけ案内を出す
   const silent = document.getElementById('silent'); for (const n of ['pointerdown', 'click', 'keydown', 'touchend']) addEventListener(n, () => Snd.unlock(), true);
   let last = performance.now(), acc = 0, lastB = null; const DT = 1000 / 60;
-  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); document.body.classList.toggle('menu', G.state === 'title' || G.state === 'select'); rk.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank'); ougiBtn(); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - 104, 0, m); View.cy = G.boss ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
+  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); document.body.classList.toggle('menu', G.state === 'title' || G.state === 'select'); document.getElementById('dojo').hidden = rk.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank'); ougiBtn(); keikoUi(); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - 104, 0, m); View.cy = G.boss ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
     if (n) { lg.clearRect(0, 0, VW, VH); render(lg); g.imageSmoothingEnabled = false; g.drawImage(low, 0, Math.round(View.cy * D), VW * D, View.hv * D, 0, 0, cv.width, cv.height); } }; requestAnimationFrame(loop);
 }
 boot();
