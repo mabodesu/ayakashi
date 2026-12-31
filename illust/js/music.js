@@ -135,7 +135,7 @@ const Music = {
       this.cb[n] = [done, slow]; this.wk.postMessage(n);
     } catch (e) { slow(); }
   },
-  play(n) { this.want = n; this.sync(); },
+  play(n) { this.want = n; const B = G.boss, h = B && B.rage && !B.dying ? 1.07 : 1; if (h !== this.haste) { this.haste = h; this.tune(); } this.sync(); },
   level() { return this.on && !Snd.mute ? .26 * this.duck : 0; },
   setDuck(v) { if (v !== this.duck) { this.duck = v; this.vol(); } },
   vol() { if (this.node) this.node.g.gain.setTargetAtTime(this.level(), Snd.ac.currentTime, .08); },
@@ -143,7 +143,7 @@ const Music = {
     if (!Snd.ac) return; if (!this.wait.title) for (const n of ['title', 'stage1', 'boss', 'stage2', 'boss2', 'mid']) this.prepare(n);
     if (this.now === this.want) return; if (this.want && !this.bufs[this.want]) { this.prepare(this.want); if (this.node) this.fade(); this.now = null; return; }
     this.fade(); this.now = this.want; if (!this.want) return;
-    const a = Snd.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = this.bufs[this.want]; s.loop = true; g.gain.value = this.level(); s.connect(g).connect(a.destination); s.start(); this.node = { s, g };
+    const a = Snd.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = this.bufs[this.want]; s.loop = true; s.playbackRate.value = this.haste || 1; g.gain.value = this.level(); s.connect(g).connect(a.destination); s.start(); this.node = { s, g };
   },
   fade() { if (!this.node) return; const { s, g } = this.node, t = Snd.ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .25); s.stop(t + 1.5); this.node = null; }
 };

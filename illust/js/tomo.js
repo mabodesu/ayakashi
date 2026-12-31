@@ -48,7 +48,7 @@ function startTomo(roof) {
 function stepTomo() {
   const p = G.pl, o = G.gama; for (const n of G.neko) n.t++; if (!o) return; o.t++;
   if (!o.s) {
-    if (o.x < G.cam - 60) G.gama = null; else if (!p.dead && !p.hurt && !G.wave && !p.climb && hitBox(pbox(), { x: o.x - 20, y: GY - 44, w: 40, h: 44 })) { o.s = 1; p.ride = o; p.arm = 'none'; p.at = 0; p.inv = Math.max(p.inv, 40); Snd.play('gamaIn', o.x); fx('msg', o.x, GY - 78, { s: 'ゲコッ、乗ったな', vy: -.3, life: 80 }); fx('dust', o.x, GY, { life: 16 }); }
+    if (o.x < G.cam - 60) G.gama = null; else if (!p.dead && !p.hurt && !G.wave && !p.climb && hitBox(pbox(), { x: o.x - 20, y: GY - 44, w: 40, h: 44 })) { o.s = 1; p.ride = o; Zukan.add('gama'); p.arm = 'none'; p.at = 0; p.inv = Math.max(p.inv, 40); Snd.play('gamaIn', o.x); fx('msg', o.x, GY - 78, { s: 'ゲコッ、乗ったな', vy: -.3, life: 80 }); fx('dust', o.x, GY, { life: 16 }); }
   } else if (o.s === 1) {
     o.x = p.x; o.y = p.y; if (o.lick && --o.lick) lick(p, o);
     if (p.vy > 1.5) o.fall = p.vy; else if (p.on && o.fall) { // 着地の地響き
