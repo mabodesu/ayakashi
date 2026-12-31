@@ -68,6 +68,10 @@ const CRY = (() => {
     /* 仕掛けと、猫の技 */
     cartWarn: () => { rep(5, .055, t => knock(r(260, 420), .7, t)); N(.3, 500, 300, .8, 0, 1); }, cartRoll: () => { knock(r(240, 330), .9); N(.12, 700, 360, .8, 0, 1); }, cartBreak: () => { rep(12, .05, (t, i) => knock(r(240, 900), .9 - i * .05, t)); N(.6, 1500, 260, 1, 0, .6); }, tideWarn: () => { N(.4, 420, 1500, .8, 0, .8); T(660, 640, .12, 'triangle', .3); },
     zan: () => { N(.2, 6200, 700, 1, 0, 1); T(2400, 380, .16, 'sawtooth', .16); T(170, 60, .2, 'sine', .9); }, luck: () => { T(880, 880, .08, 'triangle', .5); T(1318, 1318, .22, 'triangle', .5, .08); T(150, 70, .25, 'sine', .7); },
+    /* 大蝦蟇: のどを鳴らす、頼もしい声。招き猫: 鈴 */
+    gamaIn: () => { V([210, 250, 190], .2, { vw: 'eo', rough: 32 }); V([230, 300, 210], .3, { vw: 'eo', rough: 32, at: .24 }); }, gamaJump: () => { T(180, 520, .16, 'triangle', .5); V([260, 330], .1, { vw: 'e', rough: 34 }); }, gamaLand: () => { N(.16, 700, 240, 1, 0, .8); wet(.6); T(420, 200, .1, 'triangle', .4); },
+    gamaLick: () => { T(300, 1500, .1, 'triangle', .5); N(.12, 900, 2800, .5, 0, 1.4); T(1400, 420, .1, 'triangle', .3, .13); }, gamaEat: () => { wet(.9); T(300, 900, .06, 'sine', .8, .05); T(700, 260, .09, 'sine', .7, .12); }, gamaHit: () => { V([420, 300, 230], .26, { vw: 'eo', rough: 36 }); wet(.6); }, gamaBye: () => rep(3, .19, (t, i) => V([220 + i * 30, 290 + i * 30, 210], .16, { vw: 'eo', rough: 32, at: t })),
+    neko: () => { [[2093, 0], [2637, .09], [3136, .18], [4186, .27]].forEach(([f, t]) => { T(f, f, .5, 'sine', .5, t); T(f * 2.4, f * 2.4, .12, 'sine', .15, t); }); V([700, 1050, 980], .28, { vw: 'ia', at: .3, v: .4 }); },
     /* 飛んでくるものが落ちる音 */
     stoneEnd: () => { knock(r(420, 520), .6); N(.05, 1600, 800, .4); }, beanEnd: () => rep(3, .025, t => N(.02, r(2800, 4800), 2400, .6, t, 4)), waterEnd: () => { N(.16, 2400, 800, .7, 0, 1); bub(2, .4, .03); }, boneEnd: () => rep(3, .07, t => bone(r(600, 1000), .5, t))
   };
@@ -85,7 +89,8 @@ const LV = {
   umiSink: 1.29, umiRise: 2.70, umiPress: .82, umiBub: 1.29, umiHit: .95, umiOw: 1.25, umiDie: 1.01, umiFall: .74, stoneEnd: .74, beanEnd: 4.00,
   waterEnd: .91, boneEnd: 1.03,
   tsurubeIn: 3.1, tsurubeCreak: 2.3, tsurubeGo: 1.8, tsurubeHa: 2.4, tsurubeHit: 1.1, tsurubeDie: 1.6, zoriIn: .62, zoriStep: 1.4, zoriJump: 1.2, zoriHit: 1.4, zoriDie: 1.3, sazaeIn: .7, sazaeStep: 1, sazaeShut: 1, sazaeShake: 1.2,
-  sazaeOpen: 1.3, sazaeTired: .9, sazaeHit: 1.1, sazaeDie: .7, isonadeIn: 1.2, isonadeBub: .8, isonadeGo: 1.7, isonadeHit: .9, isonadeDie: 1.4, awaEnd: .8, cartWarn: 1.6, cartRoll: 1.3, cartBreak: 1.1, tideWarn: 1.5, zan: 1.3, luck: 1.2
+  sazaeOpen: 1.3, sazaeTired: .9, sazaeHit: 1.1, sazaeDie: .7, isonadeIn: 1.2, isonadeBub: .8, isonadeGo: 1.7, isonadeHit: .9, isonadeDie: 1.4, awaEnd: .8, cartWarn: 1.6, cartRoll: 1.3, cartBreak: 1.1, tideWarn: 1.5, zan: 1.3, luck: 1.2,
+  gamaIn: 1.4, gamaJump: 1.2, gamaLand: 1.2, gamaLick: 1.2, gamaEat: 1.2, gamaHit: 1.3, gamaBye: 1.4, neko: .85
 };
 const TINY = /Step$|Roll$|Crawl$|Move$|End$|Teeth$|Fall$/; // 重なったら省いてよい音
 const cry = (k, x) => Snd.play(k, x);

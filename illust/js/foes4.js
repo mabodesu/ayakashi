@@ -76,8 +76,10 @@ function hudHaz(g) { for (const h of G.hz) if (h.t < WARN && (h.t >> 3) % 2 === 
 const LUCK = 9, MULMAX = 5;
 function addScore(v) { G.score += v * G.mul; }
 function luck(n) { const m = G.mul; G.luck = clamp(G.luck + n, 0, LUCK * (MULMAX - 1)); G.mul = 1 + Math.floor(G.luck / LUCK); if (G.mul > m) { G.mulT = 60; Snd.play('luck'); fx('msg', G.pl.x, G.pl.y - 50, { s: '武運 ×' + G.mul, vy: -.4, life: 60 }); } else if (G.mul < m) G.mulT = 0; }
+// 背の低いスマホ画面では、右上の一休みのボタンの分だけ、点を左へ寄せる
+const hudR = () => G.state === 'play' && document.body.classList.contains('low') && isTouch() ? 25 : 0;
 function hudLuck(g) {
-  if (G.mulT > 0) G.mulT--; const x = VW - 58, C = ['#cfe0f8', '#a8f0c0', '#ffe070', '#ffb060', '#ff8a70'][G.mul - 1]; text(g, '武運 ×' + G.mul, x, G.mulT > 50 ? 0 : 2, { a: 1, size: G.mulT > 50 ? 30 : 24, c: C }); const q = G.mul >= MULMAX ? 1 : G.luck % LUCK / LUCK, R = pen(g); R(x - 37, 17, 36, 3, INK); R(x - 36.5, 17.5, 35, 2, '#3c2c50'); R(x - 36.5, 17.5, 35 * q, 2, C);
+  if (G.mulT > 0) G.mulT--; const x = VW - 58 - hudR(), C = ['#cfe0f8', '#a8f0c0', '#ffe070', '#ffb060', '#ff8a70'][G.mul - 1]; text(g, '武運 ×' + G.mul, x, G.mulT > 50 ? 0 : 2, { a: 1, size: G.mulT > 50 ? 30 : 24, c: C }); const q = G.mul >= MULMAX ? 1 : G.luck % LUCK / LUCK, R = pen(g); R(x - 37, 17, 36, 3, INK); R(x - 36.5, 17.5, 35, 2, '#3c2c50'); R(x - 36.5, 17.5, 35 * q, 2, C);
 }
 
 /* ---------- 続け斬り ---------- 当て続けると、斬り下ろし、斬り上げ、大きく踏み込む止めの一太刀の順に変わる */
