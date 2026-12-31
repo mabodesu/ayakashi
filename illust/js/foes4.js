@@ -95,3 +95,10 @@ function backLife(g, cam) {
 function drawToro(g, cam) {
   if (!st.sea) return; const R = pen(g); for (const [a, b] of st.pits) for (let i = 0; i < (b - a) / 60; i++) { const L = b - a - 16, x = a + 8 + ((i * 71 + G.t * .12) % L), y = GY + 13 + Math.sin(G.t / 26 + i * 2) * .8; if (x < cam - 20 || x > cam + VW + 20) continue; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .6 + Math.sin(G.t / 9 + i) * .1; blit(g, S.glow(12, '#c8641c'), x - 12, y - 16); g.restore(); R(x - 4, y - 8, 8, 8, INK); R(x - 3.5, y - 7.5, 7, 7, '#ffcf78'); R(x - 2, y - 6, 3, 4, '#fff2c0'); R(x - H, y - 7.5, H, 7, '#8a5030'); R(x - 5, y, 10, 1.5, '#5c3c28'); R(x - 3, y + 2.5, 6, 1, '#d8904c'); }
 }
+
+/* ---------- 猫の声 ---------- 倒れた時の悲しい「にゃー」と、復活した時の「復活にゃあー」 */
+function catDown(p) { Snd.meow('down', p.who); fx('msg', p.x, Math.min(p.y, GY) - 46, { s: 'にゃー…', vy: -.25, life: 80, size: 30 }); }
+function catBack(p) {
+  Snd.meow('revive', p.who); fx('msg', p.x, GY - 74, { s: '復活にゃあー', vy: -.16, life: 105, size: 34 });
+  for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, v = i % 2 ? 2.2 : 1.3; fx('petal', p.x, p.y - 18, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - .5, c: ['#ffb8d0', '#fff0c0', '#ffffff'][i % 3], life: 34 }); }
+}
