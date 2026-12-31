@@ -20,7 +20,7 @@ function sukeCall(w) {
 }
 function sukeWarp(a) { const p = G.pl; a.x = clamp(p.x - p.dir * 24, G.cam + 10, G.cam + VW - 10); a.y = p.y - 34; a.vy = 0; a.vx = 0; a.on = false; a.lay = G.lay; a.warp = 40; a.arm = 'none'; a.at = 0; for (let i = 0; i < 2; i++) fx('puff', a.x, a.y - 12, { life: 18, t: -i * 4 }); }
 function sukeStep() {
-  const p = G.pl; if (G.upT > 0) G.upT--; if (G.room || G.ks) return;
+  const p = G.pl; if (st.sky) return soraSuke(); if (G.upT > 0) G.upT--; if (G.room || G.ks) return;
   if (!p.dead && !G.boss) for (const f of G.fue) if (f.lay === G.lay && hitBox(pbox(), { x: f.x - 14, y: f.y - 34, w: 28, h: 34 })) { G.fue = G.fue.filter(o => o.i !== f.i); sukeCall(f.who); break; }
   const a = G.al; if (!a) return; a.t++; if (a.warp) a.warp--; if (a.cd > 0) a.cd--; if (a.at > 0 && !--a.at) a.arm = 'none';
   if (a.bye) { a.bye++; a.x += a.vx; a.y += a.vy; a.vy += .2; a.vx = -a.dir * 1.6; if (a.bye > 46) { fx('puff', a.x, a.y - 14, { life: 18 }); G.al = null; } return; }

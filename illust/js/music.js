@@ -83,6 +83,31 @@ function MusicLib() {
         { at: 20, i: 'shami', v: .5, pan: .1, wet: .5, notes: 'e4:4 f4:4 e4:8 e4:4 bb4:4 a4:8 e5:2 e5:2 f5:2 e5:2 e5:1 e5:1 e5:1 e5:1 e5:4 b4:1 b4:1 b4:1 b4:1 c5:1 c5:1 c5:1 c5:1 e5:1 e5:1 e5:1 e5:1 f5:1 f5:1 f5:1 f5:1' }
       ] };
     })(),
+    // 第三幕 暁の空: 風に乗って駆け上がる、明るい三味線と尺八。低音が翼のように打つ
+    stage3: (() => {
+      const oct = n => n + (/^[efgab]/.test(n) ? 1 : 2), hi = n => n + (/^[efgab]/.test(n) ? 2 : 3), fly = n => `${n}:1 ${n}:1 ${n}:2 ${n}:1 ${n}:1 ${n}:2 ${n}:1 ${n}:1 ${n}:2 ${n}:2 ${n}:2`, ch3 = n => `${n}!:1 ${n}!:1 ${n}:2 ${n}!:1 ${n}!:1 ${n}:2 ${n}!:1 ${n}!:1 ${n}:2 ${n}:4`;
+      const ra = ['e', 'e', 'c', 'd', 'e', 'g', 'a', 'b'], rb = ['c', 'd', 'e', 'e', 'c', 'd', 'g', 'b'], bs = r => r.map(n => fly(oct(n))).join(' '), gt = r => r.map(n => ch3(hi(n))).join(' '), lg = r => r.map(n => `${hi(n)}:16`).join(' ');
+      const A = `e5:3 g5:3 a5:2 b5:6 a5:2  g5:3 a5:3 g5:2 e5:4 d5:4  e5:3 g5:3 e5:2 d5:4 b4:4  d5:3 e5:3 g5:2 a5:8  b5:3 a5:3 b5:2 d6:4 b5:4  a5:3 g5:3 a5:2 b5:4 g5:4  e5:2 g5:2 a5:2 b5:2 a5:4 g5:4  b5:12 a5:2 b5:2`;
+      const B = `g5:8 e5:4 g5:4  a5:8 f#5:4 a5:4  b5:12 a5:2 b5:2  e6:12 d6:4  c6:8 b5:4 g5:4  a5:8 b5:4 d6:4  b5:16  f#5:4 a5:4 b5:8`;
+      const run = 'e4:1 g4:1 a4:1 b4:1 d5:1 e5:1 g5:1 a5:1 b5:2 a5:1 g5:1 e5:2 d5:2';
+      const i1 = 'O.......O.......|................|h.h.h.h.h.h.h.h.', i2 = 'O...O...O.O.O.O.|t.t.t.t.tttttttt|h.h.h.h.h.h.h.H.', d1 = 'K.....K.K..K....|....S.......S...|hhh.hhh.hhh.hhh.|O.......O..o..o.', d2 = 'K..K..K.K..K..K.|....S.......S..S|hhh.hhh.hhh.hhH.|O.......O..o.oo.', f = 'O.O.O.O.o.o.oooo|....S...S.S.SSSS|k...k...k.k.kkkk', d3 = 'K...K...K...K...|....S.......S...|h.H.h.H.h.H.h.H.|O.....O...O.....';
+      return { bpm: 156, bars: 36, tracks: [
+        { at: 0, drums: [i1, i1, i2, f, d1, d1, d1, d2, d1, d1, d2, f, d1, d2, d1, d2, d1, d2, d1, f, d3, d3, d3, d2, d3, d3, d3, f, d2, d2, d2, d2, d2, d2, d2, f] },
+        { at: 0, i: 'shami', v: .5, pan: -.2, wet: .35, notes: rep(run, 4) }, { at: 4, i: 'shami', v: .62, pan: -.15, wet: .3, notes: A }, { at: 12, i: 'shami', v: .46, pan: -.35, wet: .3, notes: A }, { at: 12, i: 'flute', v: .5, pan: .1, wet: .6, notes: A }, { at: 20, i: 'flute', v: .58, pan: .05, wet: .65, notes: B }, { at: 28, i: 'shami', v: .62, pan: -.2, wet: .3, notes: A }, { at: 28, i: 'flute', v: .42, pan: .25, wet: .6, notes: B },
+        { at: 0, i: 'bass', v: .5, wet: 0, gate: .92, notes: [...ra.slice(0, 4).map(n => fly(oct(n))), bs(ra), bs(ra), bs(rb), bs(ra)].join(' ') }, { at: 4, i: 'gtr', v: .28, pan: .5, wet: .1, notes: gt(ra) + ' ' + gt(ra) }, { at: 12, i: 'gtr', v: .26, pan: -.55, lag: .012, wet: .1, notes: gt(ra) }, { at: 20, i: 'gtr', v: .26, pan: .5, wet: .2, notes: lg(rb) }, { at: 20, i: 'gtr', v: .26, pan: -.5, lag: .014, wet: .2, notes: lg(rb) }, { at: 28, i: 'gtr', v: .29, pan: .4, wet: .1, notes: gt(ra) },
+        { at: 20, i: 'koto', v: .34, pan: .45, wet: .5, notes: rb.map(n => { const q = { c: 'c5 e5 g5 b5', d: 'd5 f#5 a5 d6', e: 'e5 g5 b5 e6', g: 'g4 b4 d5 g5', b: 'b4 d5 f#5 b5' }[n].split(' '); return [q[0], q[1], q[2], q[3], q[2], q[1], q[2], q[3]].map(x => x + ':2').join(' '); }).join(' ') }, { at: 20, i: 'pad', v: .3, pan: -.2, wet: .7, notes: 'c4:16 d4:16 e4:32 c4:16 d4:16 g4:16 b3:16' }
+      ] };
+    })(),
+    // 第三幕の終わり: 夜に鳴く細い笛と、黒雲のように渦巻く低い弦
+    boss3: (() => {
+      const g1 = 'c#3!:1 c#3!:1 c#3!:1 c#3:2 c#3!:1 d3:2 c#3!:1 c#3!:1 c#3!:1 g3:2 f#3:1 d3:2', g2 = 'c#3!:1 c#3!:1 c#3!:1 c#3:2 c#3!:1 e3:2 c#3!:1 c#3!:1 c#3!:1 d3:2 b2:1 d3:2', u = `${g1} ${g1} ${g1} ${g2}`, hiU = u.replace(/c#3/g, 'f#3').replace(/(?<![a-g#])d3/g, 'g3').replace(/e3/g, 'a3').replace(/b2/g, 'e3'), lo = s => s.replace(/!/g, '').replace(/([a-g]#?)(\d)/g, (m, n, o) => n + (o - 1));
+      const cryN = 'g#5:12 r:4 g5:12 r:4 r:16 g#5:6 r:2 g5:6 r:2', M = 'c#5:3 d5:3 c#5:2 g#4:8  c#5:3 e5:3 d5:2 c#5:8  f#5:3 g5:3 f#5:2 d5:4 c#5:4  d5:2 c#5:2 b4:2 g#4:2 c#5:8  g#5:6 a5:2 g#5:4 e5:4  f#5:4 d5:4 c#5:8  a5:4 g#5:4 e5:4 d5:4  c#5:4 d5:4 g#4:8';
+      const i1 = 'O...........O...|................|G...............', d1 = 'K..K..K.K..K..K.|....S.......S...|hhhhhhhhhhhhhhhh|O...............', d2 = 'K.K.K.K.K.K.K.K.|....S..S....S..S|hhhhhhhhhhhhhhhH|O..O..O.O..O..O.', f = 'O.OOO.OOo.oooooo|....S...S.S.SSSS|k..k..k.k..k.kkk';
+      return { bpm: 176, bars: 32, tracks: [
+        { at: 0, drums: [i1, i1, i1, f, d1, d1, d1, d2, d1, d1, d1, f, d2, d2, d2, d2, d2, d2, d2, f, i1, d1, i1, f, d2, d2, d2, d2, d2, d2, d2, f] }, { at: 0, i: 'gtr', v: .33, pan: -.5, wet: .1, notes: [u, u, u, hiU, u, u, hiU, u].join(' ') }, { at: 4, i: 'gtr', v: .3, pan: .5, lag: .013, wet: .1, notes: [u, u, hiU, u, u, hiU, u].join(' ') }, { at: 0, i: 'bass', v: .5, wet: 0, gate: .94, notes: [u, u, u, hiU, u, u, hiU, u].map(lo).join(' ') },
+        { at: 0, i: 'flute', v: .5, pan: .3, wet: .9, notes: cryN }, { at: 20, i: 'flute', v: .5, pan: -.3, wet: .9, notes: cryN }, { at: 4, i: 'shami', v: .58, pan: -.15, wet: .3, notes: M }, { at: 12, i: 'flute', v: .55, pan: .1, wet: .6, notes: M }, { at: 24, i: 'flute', v: .55, pan: .1, wet: .6, notes: M }, { at: 24, i: 'shami', v: .5, pan: -.2, wet: .3, notes: M }, { at: 0, i: 'pad', v: .5, pan: .2, wet: .8, notes: 'c#3:64' }, { at: 12, i: 'pad', v: .32, pan: -.2, wet: .7, notes: 'f#4:32 g#4:32 c#4:32' }, { at: 24, i: 'pad', v: .32, pan: -.2, wet: .7, notes: 'f#4:32 c#4:32' }
+      ] };
+    })(),
     // 第二幕 川と海辺: 寄せては返す3・3・2の拍に、琴のさざ波と三味線の船唄
     stage2: (() => {
       const tre = n => `${n}:3 ${n}:3 ${n}:2 ${n}:3 ${n}:3 ${n}:2`, ch = n => `${n}!:1 ${n}!:1 ${n}!:1 ${n}:3 ${n}!:1 ${n}!:1 ${n}!:1 ${n}!:1 ${n}!:1 ${n}:3 ${n}!:1 ${n}!:1`, map = (a, f) => a.map(f).join(' ');
@@ -140,7 +165,7 @@ const Music = {
   setDuck(v) { if (v !== this.duck) { this.duck = v; this.vol(); } },
   vol() { if (this.node) this.node.g.gain.setTargetAtTime(this.level(), Snd.ac.currentTime, .08); },
   sync() {
-    if (!Snd.ac) return; if (!this.wait.title) for (const n of ['title', 'stage1', 'boss', 'stage2', 'boss2', 'mid']) this.prepare(n);
+    if (!Snd.ac) return; if (!this.wait.title) for (const n of ['title', 'stage1', 'boss', 'stage2', 'boss2', 'mid']) this.prepare(n); if (st.sky && G.state === 'play' && !this.wait.boss3) for (const n of ['stage3', 'boss3']) this.prepare(n);
     if (this.now === this.want) return; if (this.want && !this.bufs[this.want]) { this.prepare(this.want); if (this.node) this.fade(); this.now = null; return; }
     this.fade(); this.now = this.want; if (!this.want) return;
     const a = Snd.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = this.bufs[this.want]; s.loop = true; s.playbackRate.value = this.haste || 1; g.gain.value = this.level(); s.connect(g).connect(a.destination); s.start(); this.node = { s, g };

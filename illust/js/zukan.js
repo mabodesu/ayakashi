@@ -40,5 +40,5 @@ function zukanStep(k, hit) {
 }
 function zukanTap(x, y) {
   const u = G.zu; if (G.t < 15) return; if (y > 188) { if (x < 128) zukanGo(u.open ? -1 : 0); else if (x > 256) { if (u.open) zukanGo(1); } else if (u.open) { u.open = false; Snd.play('pick'); } else zukanClose(); return; }
-  if (u.open) return; const c = Math.floor((x - ZC.x) / ZC.w), r = Math.floor((y - ZC.y) / ZC.h); if (c >= 0 && c < ZC.n && r >= 0 && r < 4) { u.i = r * ZC.n + c; u.open = true; u.t = 0; Snd.play('pick'); }
+  if (u.open) return; const c = Math.floor((x - ZC.x) / ZC.w), r = Math.floor((y - ZC.y) / ZC.h); if (c >= 0 && c < ZC.n && r >= 0 && r * ZC.n + c < ZUKAN.length) { u.i = r * ZC.n + c; u.open = true; u.t = 0; Snd.play('pick'); }
 }
