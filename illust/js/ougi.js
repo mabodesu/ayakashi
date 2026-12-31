@@ -12,7 +12,7 @@ function kiUp(n) { if (G.ou || G.ki >= KI || G.pl.dead) return; G.ki = Math.min(
 // 奥義が当たる相手。樽や招き猫には当てない
 const foesIn = () => targets().filter(o => o.ref.type || o.ref === G.boss || o.ref.cage || o.ref.k === 'cart');
 function ougiGo(p) {
-  if (G.ki < KI || p.dead || G.boss && (G.boss.s === 'rise' || G.boss.dying)) return false;
+  if (G.ki < KI || p.dead || G.boss && (G.boss.s === 'rise' || G.boss.s === 'change' || G.boss.dying)) return false;
   if (!foesIn().length) { fx('msg', p.x, p.y - 60, { s: '妖怪がいない', vy: -.3, life: 40, size: 22 }); return false; }
   const near = foesIn().map(o => o.box.x + o.box.w / 2).sort((a, b) => Math.abs(a - p.x) - Math.abs(b - p.x))[0];
   G.ki = 0; G.ouN = (G.ouN || 0) + 1; G.ou = { who: p.who, t: 0, set: new Set(), n: new Map(), x: G.boss ? G.boss.x : clamp(near, G.cam + 70, G.cam + VW - 70), ghost: [] }; p.arm = 'none'; p.at = 0; Snd.play('ougi'); Snd.shout(p.who); return true;

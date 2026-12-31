@@ -45,7 +45,7 @@ const topAt = (x, lay) => { let y = GY + LO[lay]; for (const p of st.platforms) 
 
 // 幕の始め。町の猫と招き猫は、道ごとに同じ数だけ置く。同じ番(slot)の猫は、どれか1匹を助けると、ほかの道からは消える。だからどの道でも数は同じ
 function startMichi() {
-  Object.assign(G, { lay: 0, cy: 0, si: { up: 0, down: 0 }, bonus: 0, room: null, fade: 0, doorT: 0 }); G.caps.forEach((c, i) => { c.slot = i; }); G.neko.forEach((n, i) => { n.slot = i; }); G.nekoAll = G.neko.length;
+  Object.assign(G, { hk: 0, flashT: 0, henN: -1, henT: 0, zk: null, lay: 0, cy: 0, si: { up: 0, down: 0 }, bonus: 0, room: null, fade: 0, doorT: 0 }); G.caps.forEach((c, i) => { c.slot = i; }); G.neko.forEach((n, i) => { n.slot = i; }); G.nekoAll = G.neko.length;
   if (!st.up) return; for (const L of ['up', 'down']) { const S = st[L], ok = x => x > S.x0 + 20 && x < S.x1 - 20;
     st.captives.forEach(([x, , item, v, ori], i) => { if (ok(x)) G.caps.push({ cage: ori ? CAGE : 0, x, y: topAt(x, L), item, v, s: 0, t: 0, slot: i }); }); st.neko.forEach((x, i) => { if (ok(x)) G.neko.push({ x, y: topAt(x, L), s: 0, t: 0, slot: i }); });
     for (const [x, y] of S.coins) G.coins.push({ x, y }); }
@@ -75,7 +75,7 @@ function layStep() {
   const p = G.pl; if (G.room) return; if (st.up && !p.dead) { const y = p.y, o = G.lay; if (o === 'up') { if (y > 40) G.lay = 0; } else if (o === 'down') { if (y < GY + 8) G.lay = 0; } else if (y < 0) G.lay = 'up'; else if (y > GY + 26 && (p.well || p.climb || st.down.water)) G.lay = 'down';
     if (G.lay !== o) { G.en = G.en.filter(e => FOES[e.type].mid); for (const e of G.en) { e.y = RY(); e.vy = 0; e.x = p.x < G.cam + VW / 2 ? G.cam + VW + 40 : G.cam - 40; } G.es = []; if (G.lay) { p.safe = clamp(p.x, st[G.lay].x0 + 30, st[G.lay].x1 - 30); if (!(G.seenLay = G.seenLay || {})[G.stage + G.lay]) { G.seenLay[G.stage + G.lay] = 1; showCard(layName(G.lay)); } } }
     if (p.on && p.well) { p.well = null; fx('dust', p.x, p.y, { life: 16 }); } }
-  const T = p.climb ? clamp(p.y - 118, LO.up, LO.down) : layOff(), d = T - G.cy; G.cy = Math.abs(d) < 1 ? T : G.cy + clamp(d * .17, -10, 10);
+  const T = p.climb && st.up ? clamp(p.y - 118, LO.up, LO.down) : layOff(), d = T - G.cy; G.cy = Math.abs(d) < 1 ? T : G.cy + clamp(d * .17, -10, 10);
 }
 const layName = l => l === 'up' ? (st.sea ? '雲の道' : '屋根の空') : st.down.water ? '水の底' : '地下の水路';
 // 猫の動ける横の範囲。地下は岩の壁、水の中は岩の天井がある

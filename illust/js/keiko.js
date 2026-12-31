@@ -2,7 +2,7 @@
 // 傷はすぐ治り、点にも記録にも入らない。いつでも「稽古を飛ばす」で抜けられる
 // 場所は第一幕の町の左端を借りる。絵は第一幕のものをそのまま使う
 const KEIKO = STAGES.keiko = Object.create(STAGE1, Object.getOwnPropertyDescriptors({
-  name: '稽古', num: '', bgm: 'title', w: 742, bossX: 1e6, pits: [], tofu: [], coins: [], barrels: [], captives: [], gama: null, neko: [], far: 0, haz: [], up: null, down: null, climbs: [], door: 0, henka: null, spawns: [], waves: [],
+  name: '稽古', num: '', bgm: 'title', w: 742, bossX: 1e6, pits: [], tofu: [], coins: [], barrels: [], captives: [], gama: null, neko: [], far: 0, haz: [], up: null, down: null, climbs: [{ k: 'tsuta', x: 484, y0: GY - 60, y1: GY }], door: 0, henka: null, spawns: [], waves: [],
   get art() { return STAGE1.art; }
 }));
 let keikoSeen = false; try { keikoSeen = !!localStorage.getItem('ayakashi-il-keiko'); } catch (e) {}
@@ -43,13 +43,14 @@ const LESSON = [
   { t: '真上の凧をねらおう', k: ['↑', 'Z'], a: 'を同時に押すと、真上に投げる', b: '丸を上へ倒したまま「攻撃」を押す', lit: 'stick fire', d: 'up', m: 710, at: () => [656, GY - 96], init() { dummy('tako', 656); }, step: u => u.shot + u.cut > 0 },
   { t: 'しゃがんで、まりをよけよう', k: ['↓'], a: 'を押している間、しゃがむ', b: '丸を下へ倒している間、しゃがむ', lit: 'stick', d: 'down', m: 715, step(u, p) {
     if (u.mx > 712 && u.t % 130 === 60) { G.es.push({ k: 'mari', x: u.mx - 14, y: GY - 29, vx: -2.3, vy: 0, t: 0, keep: 1 }); u.ok2 = 0; Snd.play('throw'); } for (const s of G.es) if (s.k === 'mari' && Math.abs(s.x - p.x) < 9 && p.y > GY - 1) { if (p.crouch && !p.hurt) s.pass = 1; } return G.es.some(s => s.pass && s.x < p.x - 16) && !p.hurt; } },
-  { t: 'かたい的は、焙烙玉でこわそう', k: ['C'], a: 'で、爆発する玉を投げる', b: '丸い玉の絵のボタンで、玉を投げる', lit: 'bomb', m: 690, at: () => [598, GY - 50], init() { for (const x of [576, 598, 620]) dummy('wara', x, { guard: 1, hp: 8 }); }, step(u, p) { p.bombs = Math.max(p.bombs, 3); return !G.en.length; } },
+  { t: 'かたい的は、焙烙玉でこわそう', k: ['C'], a: 'で、少し離れて玉を投げる', b: '少し離れて、丸い玉の絵のボタンを押す', lit: 'bomb', m: 690, at: () => [598, GY - 50], init() { for (const x of [576, 598, 620]) dummy('wara', x, { guard: 1, hp: 8 }); }, step(u, p) { p.bombs = Math.max(p.bombs, 3); return !G.en.length; } },
   { t: '捕まった町の猫を助けよう', k: ['Z'], a: 'で檻をこわす。助けると品物をくれる', b: '「攻撃」で檻をこわす。お礼がもらえる', lit: 'fire', m: 690, at: () => G.caps.some(c => !c.s) ? [500, GY - 64] : null, init() { G.caps = [{ cage: CAGE, x: 500, y: GY, item: 'fish', v: 1, s: 0, t: 0 }]; }, step: () => G.held > 0 },
+  { t: '蔦を登ろう', k: ['↑'], a: 'を、蔦の前で押し続ける', b: '蔦の前で、丸を上へ倒し続ける', lit: 'stick', d: 'up', m: 560, at: () => G.pl.climb ? null : [484, GY - 70], step: (u, p) => p.on && p.y < GY - 58 && Math.abs(p.x - 484) < 40 },
   { t: '奥義で、妖怪をまとめて討とう', k: ['F'], a: 'で使う。妖怪を倒すと、帯がたまる', b: '「奥義」を押す。帯は倒すとたまる', lit: 'sp', m: 715, step(u) {
     if (G.ou || u.did) { u.did = 1; return !G.ou; } G.ki = KI; if (!G.en.length && u.t > 20) ['chochin', 'zori', 'zori', 'karakasa', 'zori'].forEach((n, i) => { const e = spawn(n, i % 2 ? -1 : 1); e.x = G.cam + (i % 2 ? -10 - i * 8 : VW + 10 + i * 8); }); return false; } }
 ];
 const MOVES = [ // 初めの「操作のしかた」の表。[光らせる場所, スマホの名, PCのキー, 説明]
-  ['stick', '左下の丸', ['←', '→', '↓'], '歩く、しゃがむ'], ['jump', '跳ぶ', ['X'], '跳ぶ。長く押すと高い'], ['fire', '攻撃', ['Z'], '手裏剣。近いと刀'], ['bomb', '玉の絵', ['C'], '焙烙玉。爆発する'], ['sp', '奥義', ['F'], '必殺技。帯が満ちたら'], ['start', '右上の印', ['Enter'], '一休み']
+  ['stick', '左下の丸', ['←→', '↑↓'], '歩く、登る、しゃがむ'], ['jump', '跳ぶ', ['X'], '跳ぶ。長く押すと高い'], ['fire', '攻撃', ['Z'], '手裏剣。近いと刀'], ['bomb', '玉の絵', ['C'], '焙烙玉。爆発する'], ['sp', '奥義', ['F'], '必殺技。帯が満ちたら'], ['start', '右上の印', ['Enter'], '一休み']
 ];
 function keikoStart(who, auto) { newGame(who, 'keiko'); G.intro = 0; G.ks = { n: -1, t: 0, ok: 0, mx: 290, face: -1, auto, shot: 0, cut: 0 }; }
 function keikoEnd() {

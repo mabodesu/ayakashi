@@ -40,7 +40,7 @@ function floorAt(x, y0, y1, drop, half = 5) {
   for (const p of st.platforms) { if (drop && !p.arc && !p.solid || p.sink >= 14) continue; const py = platY(p, x); if (x > p.x - (p.arc ? 0 : half) && x < p.x + p.w + (p.arc ? 0 : half) && y0 <= py + (p.arc ? 4 : p.boat || p.kite ? 3 : .01) && y1 >= py && (best === null || py < best)) best = py; }
   return best;
 }
-const boatY = p => Math.round(Math.sin(G.t / 34 + p.x) * 2.5) + (p.sink || 0);
+const boatY = p => Math.round(Math.sin(G.t / 34 + p.x) * (2.5 + (G.hk || 0) * (st.henka?.k === 'arashi' ? 2.5 : 0))) + (p.sink || 0);
 const platY = (p, x) => p.arc ? p.y - Math.sin(clamp((x - p.x) / p.w, 0, 1) * Math.PI) * p.arc : p.boat ? p.y + boatY(p) : p.kite ? p.y + Math.round(Math.sin(G.t / 40 + p.x) * 4) / 2 : p.y;
 
 // 落ちた後に戻る場所。画面の中で、掘割の上にならない所を探す
@@ -105,11 +105,11 @@ function targets() {
   for (const e of G.en) { const b = ebox(e); if (b.x + b.w > G.cam - 4 && b.x < G.cam + VW + 4) L.push({ ref: e, box: b, hit: (d, dir) => { if (e.guard && d < 8) { if (G.time - (e.gq ?? -9) > 5) { e.gq = G.time; Snd.play('clang'); for (let i = 0; i < 5; i++) fx('spark', e.x - dir * 16, e.y - 24, { vx: -dir * R0() * 4, vy: (R0() - .6) * 3, life: 16 }); } return; } e.hp -= d * (e.soft ? 2 : 1); e.flash = 5; if (!FOES[e.type].air && !FOES[e.type].heavy) e.x += dir * 2; if (e.hp <= 0) killE(e); else { Snd.play('hit'); voiceHit(e); } } }); }
   for (const b of G.barrels) L.push({ ref: b, box: { x: b.x - 9, y: GY - 26, w: 18, h: 26 }, hit: d => { b.hp -= d; Snd.play('hit'); if (b.hp <= 0) breakBarrel(b); } });
   L.push(...cartTargets(), ...nekoTargets(), ...cageTargets(), ...boxTargets());
-  const B = G.boss; if (B && B.s !== 'rise' && !B.dying) { const f = (d, m) => { kiUp(d * m * .4); B.hp -= d * m; B.flash = 5; Snd.play('hit'); if (B.hp <= 0) bossDie(); else voiceHit(B, bossName(B), 14); }; L.push({ ref: B, box: B.kind === 'umi' ? { x: B.x - 46, y: B.y - 48, w: 92, h: 92 } : { x: B.x - 34, y: B.y - 34, w: 68, h: 84 }, hit: d => f(d, 1) }); for (const h of B.h) if (h.y > 90) L.push({ ref: h, box: { x: h.x - 17, y: h.y - 4, w: 34, h: 44 }, hit: d => f(d, .6) }); }
+  const B = G.boss; if (B && B.s !== 'rise' && B.s !== 'change' && !B.dying) { const f = (d, m) => { kiUp(d * m * .4); B.hp -= d * m; if (!B.rage) B.hp = Math.max(1, B.hp); B.flash = 5; Snd.play('hit'); if (B.hp <= 0) bossDie(); else voiceHit(B, bossName(B), 14); }; L.push({ ref: B, box: B.kind === 'umi' ? { x: B.x - 46, y: B.y - 48, w: 92, h: 92 } : { x: B.x - 34, y: B.y - 34, w: 68, h: 84 }, hit: d => f(d, 1) }); for (const h of B.h) if (h.y > 90 && h.y < GY) L.push({ ref: h, box: { x: h.x - 17, y: h.y - 4, w: 34, h: 44 }, hit: d => f(d, .6) }); }
   return L;
 }
 function killE(e) {
-  if (e.gone) return; e.gone = true; G.en = G.en.filter(o => o !== e); const b = ebox(e); G.kills++; scoreKill(e); kiUp(FOES[e.type].mid ? 30 : e.type === 'zori' ? 3 : 6);
+  if (e.gone) return; e.gone = true; Zukan.add(FOES[e.type].book || e.type); G.en = G.en.filter(o => o !== e); const b = ebox(e); G.kills++; scoreKill(e); kiUp(FOES[e.type].mid ? 30 : e.type === 'zori' ? 3 : 6);
   if (FOES[e.type].mid) return midDie(e);
   fx('corpse', e.x, e.y, { e, vx: G.pl.dir * 1.8, vy: -3, life: 22 }); boom(e.x, b.y + b.h / 2); fx('wisp', e.x, b.y + 10, { life: 50, vy: -1 }); Snd.play('die'); Snd.play(e.type + 'Die', e.x);
 }
@@ -137,7 +137,7 @@ function stepShots() {
   G.es = G.es.filter(s => {
     s.t++; s.x += s.vx; s.y += s.vy; s.vy += s.g || 0;
     if (s.k === 'doku') return stepDoku(s, pb);
-    if (SPOUT[s.k]) return SPOUT[s.k](s, pb);
+    if (HENKA[s.k]) return HENKA[s.k](s, pb); if (SPOUT[s.k]) return SPOUT[s.k](s, pb);
     if (s.k === 'wave') { if (inPit(s.x) || s.t > 95) return false; if (hitBox(pb, { x: s.x - 8, y: RY() - 13, w: 16, h: 13 })) hurt(); return s.x > G.cam - 20 && s.x < G.cam + VW + 20; }
     if (s.x < G.cam - 30 || s.x > G.cam + VW + 40 || s.y > G.cy + VH + 10 || s.y < G.cy - 60) return false;
     if (s.g && s.y > RY() - 3 && !inPit(s.x)) { fx('dust', s.x, RY(), { life: 12 }); Snd.play(s.k + 'End', s.x); return false; }
@@ -180,11 +180,11 @@ function bossStep() {
   const B = G.boss, p = G.pl, cx = st.bossX + VW / 2; B.t++; if (B.flash) B.flash--; const [L, Rr] = B.h, q = B.rage ? .72 : 1, T = n => Math.round(n * q);
   const ease = (o, x, y, k = .08) => { o.x += (x - o.x) * k; o.y += (y - o.y) * k; };
   if (B.dying) { B.dying++; if (B.dying % 9 === 0 && B.dying < 170) { boom(B.x + (R0() - .5) * 110, B.y + (R0() - .5) * 90, 2); Snd.play('boom'); G.shake = 8; } B.y += B.dying > 60 ? .7 : 0; B.jaw = 8; for (const h of B.h) { h.y += 1.2; } if (B.dying === 200) stageClear(); return; }
-  const sway = Math.sin(G.t / 60) * 46, rest = () => { ease(B, cx + sway, 70 + Math.sin(G.t / 28) * 5, .05); ease(L, B.x - 92, 74 + Math.sin(G.t / 22) * 6); ease(Rr, B.x + 92, 74 + Math.cos(G.t / 22) * 6); L.p = Rr.p = 0; };
+  const sway = Math.sin(G.t / 60) * 46, rest = () => { ease(B, cx + sway, (B.rage ? 86 : 70) + Math.sin(G.t / 28) * 5, .05); ease(L, B.x - 92, 74 + Math.sin(G.t / 22) * 6); ease(Rr, B.x + 92, 74 + Math.cos(G.t / 22) * 6); L.p = Rr.p = 0; };
   if (B.s === 'rise') { ease(B, cx + 20, 70, .03); ease(L, cx - 80, 74, .03); ease(Rr, cx + 120, 74, .03); G.shake = Math.max(G.shake, B.t < 90 ? 2 : 0); B.jaw = B.t > 90 && B.t < 130 ? 9 : 0; if (B.t === 92) { Snd.play('gashaRoar'); G.shake = 10; } if (B.t === 100) showCard(st.bossName); if (B.t > 150) { B.s = 'idle'; B.t = 0; } return; }
-  if (!B.rage && B.hp < BOSS_HP / 2) { B.rage = 1; B.s = 'roar'; B.t = 0; Snd.play('gashaRoar'); }
+  if (!B.rage && B.hp < BOSS_HP / 2) kaeru(B); if (B.s === 'change') return kaeStep(B, rest); if (B.s === 'kami') return kamiStep(B, p); if (B.s === 'wano') { rest(); return wanoStep(B); }
   if (B.s === 'roar') { rest(); B.jaw = 9; G.shake = 4; if (B.t > 60) { B.s = 'idle'; B.t = 0; B.jaw = 0; } }
-  else if (B.s === 'idle') { rest(); B.jaw *= .8; if (B.t > T(62)) { const o = B.rage ? ['slam', 'fire', 'rain', 'sweep', 'slam', 'rain'] : ['slam', 'rain', 'sweep', 'slam', 'fire']; B.s = o[B.n++ % o.length]; B.t = 0; B.c = 0; B.a = p.x < B.x ? 0 : 1; if (B.s === 'rain') Snd.play('rattle'); } }
+  else if (B.s === 'idle') { rest(); B.jaw *= .8; if (B.t > T(62)) { const o = B.rage ? ['kami', 'wano', 'slam', 'rain', 'kami', 'sweep', 'wano', 'fire'] : ['slam', 'rain', 'sweep', 'slam', 'fire']; B.s = o[B.n++ % o.length]; B.t = 0; B.c = 0; B.a = p.x < B.x ? 0 : 1; if (B.s === 'rain') Snd.play('rattle'); } }
   else if (B.s === 'slam') { // 真上から叩きつける
     const h = B.h[B.a], o = B.h[1 - B.a], up = T(52), hold = up + 9 + T(58); ease(o, B.x + (B.a ? -92 : 92), 74); h.p = 1;
     if (B.t < up) { ease(h, p.x, 30, .13); if (B.t > up - 14) h.x += (R0() - .5) * 3; } else if (B.t < up + 9) { h.y += (GY - 38 - h.y) * .45; if (B.t === up + 8) { h.y = GY - 38; G.shake = 9; Snd.play('slam'); for (const d of [-1, 1]) G.es.push({ k: 'wave', x: h.x + d * 18, y: GY, vx: d * 2, vy: 0, t: 0 }); for (let i = 0; i < 8; i++) fx('spark', h.x, GY - 3, { vx: (R0() - .5) * 6, vy: -R0() * 4, life: 24 }); } if (!p.dead && hitBox(pbox(), { x: h.x - 15, y: h.y, w: 30, h: 34 })) hurt(); }
@@ -207,7 +207,7 @@ function stageClear() { G.state = 'clear'; G.t = 0; Snd.announce('clear'); G.pri
 // 倒した点は、武運(foes4.js)の倍率がかかって大きくなる。数え方を変えたので、前の数え方の記録とは置き場所を分けてある
 const PRIZE = [100000, 10000, 3000], PURE = 50000, CUT_MAX = 20;
 function stageBest(i = G.stage) { if (G.tops && G.tops[i]) return G.tops[i]; try { return +localStorage.getItem('ayakashi-il-best2-' + (i + 1)) || 0; } catch (e) { return 0; } }
-function bossDie() { const B = G.boss; if (B.dying) return; B.hp = 0; B.dying = 1; B.s = 'dead'; G.es = []; addScore(5000); G.stop = 14; G.shake = 14; Snd.play(bossName(B) + 'Die', B.x); }
+function bossDie() { const B = G.boss; if (B.dying) return; Zukan.add(bossName(B)); B.hp = 0; B.dying = 1; B.s = 'dead'; G.es = []; addScore(5000); G.stop = 14; G.shake = 14; Snd.play(bossName(B) + 'Die', B.x); }
 function saveBest() { G.best = Math.max(G.best, G.score); try { localStorage.setItem('ayakashi-il-best2', G.best); } catch (e) {} }
 
 function stepWorld() {
@@ -218,7 +218,7 @@ function stepWorld() {
   if (!G.wave && w && G.cam >= w.cam - .5) { G.wave = { cam: w.cam, t: 0, i: 0, list: w.list }; Snd.play('moan'); }
   if (G.wave) { const v = G.wave; v.t++; while (v.i < v.list.length && (v.list[v.i][0] <= v.t || (!G.en.length && v.t > 30))) { spawn(v.list[v.i][1], v.list[v.i][2]); v.i++; } if (v.i >= v.list.length && !G.en.length) { G.wave = null; G.waveI++; G.go = 200; Snd.play('go'); } }
   if (!G.boss && G.cam >= st.bossX - .5) { G.en = []; st.boss === 'umi' ? umiStart() : bossStart(); }
-  if (G.boss) G.boss.kind === 'umi' ? umiStep() : bossStep(); if (G.boss) voiceBoss(G.boss); stepBoats(); stepHaz();
+  if (G.boss) G.boss.kind === 'umi' ? umiStep() : bossStep(); if (G.boss) voiceBoss(G.boss); stepBoats(); stepHaz(); henkaStep();
   stepExtras();
   // 助けを待つ町の猫
   const pb = pbox();
@@ -228,7 +228,7 @@ function stepWorld() {
 function stepFx() { G.fx = G.fx.filter(f => { f.t++; if (f.t < 0) return true; f.x += f.vx; f.y += f.vy; if (f.type === 'spark' || f.type === 'wood' || f.type === 'corpse' || f.type === 'sumi') f.vy += .2; if (f.type === 'wisp') f.x += Math.sin(f.t / 5) * .7; return f.t < f.life; }); if (G.shake > 0) G.shake--; }
 
 // 場面に合わせて曲を選ぶ。ステージごとの曲は st.bgm に書く
-function chooseMusic() { const B = G.boss, s = G.state; Music.play(s === 'title' || s === 'select' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : midFoe() ? 'mid' : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
+function chooseMusic() { const B = G.boss, s = G.state; Music.play(s === 'title' || s === 'select' || s === 'zukan' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : midFoe() ? 'mid' : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
 function toMenu(s) { G.state = s; G.t = 0; G.boss = null; setStage(0); }
 function step(k) {
   const hit = n => k[n] && !prev[n]; G.t++;
@@ -247,7 +247,7 @@ function step(k) {
   } else if (G.state === 'pause') { if (hit('start') || hit('fire')) G.state = 'play'; if (hit('bomb')) toMenu('select'); }
   else if (G.state === 'over') { saveBest(); if (G.t > 40 && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: RY() - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); G.score = G.base; G.luck = 0; G.mul = 1; G.state = 'play'; catBack(p); } if (hit('bomb')) toMenu('select'); }
   else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) rankStart(); }
-  else if (G.state === 'name' || G.state === 'rank') rankStep(k, hit);
+  else if (G.state === 'zukan') zukanStep(k, hit); else if (G.state === 'name' || G.state === 'rank') rankStep(k, hit);
   prev = { ...k };
 }
 
@@ -381,14 +381,14 @@ async function boot() {
   cv.addEventListener('pointerdown', e => {
     Snd.unlock(); window.focus(); const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY), x = (lx - r.left) / r.width * VW, y = (ly - r.top) / r.height * VH;
     if (G.state === 'select') { const i = clamp(Math.floor(x / VW * 4), 0, 3); if (y > 170) tap('down'); else if (y > 142) tap('start'); else if (i === G.sel) tap('start'); else { G.sel = i; Snd.play('pick'); } }
-    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank') return; else if (G.state === 'pause') tap(y > 126 ? 'bomb' : 'start'); else if (G.state === 'over') tap(y > 140 ? 'bomb' : 'start'); else if (G.state !== 'play') tap('start');
+    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank' || G.state === 'zukan') return; else if (G.state === 'pause') tap(y > 126 ? 'bomb' : 'start'); else if (G.state === 'over') tap(y > 140 ? 'bomb' : 'start'); else if (G.state !== 'play') tap('start');
   });
-  cv.addEventListener('click', e => { if (G.state !== 'rank') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); rankClick((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });
-  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); Dlg.init(); rankLink(); keikoInit();
+  cv.addEventListener('click', e => { if (G.state !== 'rank' && G.state !== 'zukan') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); (G.state === 'zukan' ? zukanTap : rankClick)((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });
+  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); const zb = document.getElementById('zukan'); zb.addEventListener('click', () => { zb.blur(); Snd.unlock(); if (G.state === 'title' || G.state === 'select') zukanOpen(); }); Dlg.init(); rankLink(); keikoInit();
   // 読み込み直しのあとは、操作があるまでブラウザが音を止める。止まっている間だけ案内を出す
   const silent = document.getElementById('silent'); for (const n of ['pointerdown', 'click', 'keydown', 'touchend']) addEventListener(n, () => Snd.unlock(), true);
   let last = performance.now(), acc = 0, lastB = null; const DT = 1000 / 60;
-  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); document.body.classList.toggle('menu', G.state === 'title' || G.state === 'select'); document.getElementById('dojo').hidden = rk.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank'); ougiBtn(); keikoUi(); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - G.cy - 104, 0, m); View.cy = G.boss ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
+  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); document.body.classList.toggle('menu', G.state === 'title' || G.state === 'select'); document.getElementById('dojo').hidden = rk.hidden = zb.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank' || G.state === 'zukan'); ougiBtn(); keikoUi(); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - G.cy - 104, 0, m); View.cy = G.boss ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
     if (n) { lg.clearRect(0, 0, VW, VH); render(lg); g.imageSmoothingEnabled = false; g.drawImage(low, 0, Math.round(View.cy * D), VW * D, View.hv * D, 0, 0, cv.width, cv.height); } }; requestAnimationFrame(loop);
 }
 boot();

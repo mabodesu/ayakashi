@@ -69,7 +69,7 @@ function stepBoats() {
 
 /* ---------- 海坊主 ---------- */
 const UMI_HP = 170;
-function umiStart() { const cx = st.bossX + VW / 2; G.boss = { kind: 'umi', x: cx, y: 300, hp: UMI_HP, max: UMI_HP, s: 'rise', t: 0, n: 0, c: 0, flash: 0, rage: 0, h: [] }; Snd.play('umiRoar'); }
+function umiStart() { const cx = st.bossX + VW / 2; G.boss = { kind: 'umi', x: cx, y: 300, hp: UMI_HP, max: UMI_HP, s: 'rise', t: 0, n: 0, c: 0, flash: 0, rage: 0, h: [{ x: cx, y: -80, t: 0 }, { x: cx, y: -80, t: 0 }] }; Snd.play('umiRoar'); }
 const umiFront = B => B.s === 'press' && B.t > 0 && !B.dying;
 function umiStep() {
   const B = G.boss, p = G.pl, a0 = st.bossX, cx = a0 + VW / 2, q = B.rage ? .75 : 1, T = n => Math.round(n * q); B.t++; if (B.flash) B.flash--;
@@ -77,9 +77,9 @@ function umiStep() {
   if (B.dying) { B.dying++; if (B.dying % 10 === 0 && B.dying < 170) { boom(B.x + (R0() - .5) * 90, B.y + (R0() - .5) * 80, 2); sea(2); Snd.play('boom'); G.shake = 8; } if (B.dying > 50) B.y += 1.1; if (B.dying === 200) stageClear(); return; }
   const idle = () => ease(cx + Math.sin(G.t / 70) * 62, 78 + Math.sin(G.t / 30) * 5), done = () => { B.s = 'idle'; B.t = 0; B.c = 0; };
   if (B.s === 'rise') { ease(cx, B.t < 60 ? 190 : 78, .028); G.shake = Math.max(G.shake, B.t < 130 ? 2 : 0); if (B.t % 12 === 0 && B.t < 130) sea(2, 170); if (B.t === 118) { Snd.play('umiRoar'); G.shake = 10; } if (B.t === 126) showCard(st.bossName); if (B.t > 170) done(); return; }
-  if (!B.rage && B.hp < UMI_HP / 2) { B.rage = 1; B.s = 'roar'; B.t = 0; Snd.play('umiRoar'); }
+  if (!B.rage && B.hp < UMI_HP / 2) kaeru(B); if (B.s === 'change') return kaeStep(B, idle); teMove(B, p); if (B.s === 'te') return teStep(B, p, idle, done); if (B.s === 'sui') return suiStep(B, p, cx, done);
   if (B.s === 'roar') { idle(); G.shake = 4; if (B.t % 10 === 0) sea(2, 200); if (B.t > 60) done(); }
-  else if (B.s === 'idle') { idle(); if (B.t > T(66)) { const o = B.rage ? ['press', 'geyser', 'surge', 'spit', 'press', 'surge'] : ['spit', 'surge', 'press', 'geyser']; B.s = o[B.n++ % o.length]; B.t = 0; B.c = 0; B.a = p.x < cx ? 1 : -1; } }
+  else if (B.s === 'idle') { idle(); if (B.t > T(66)) { const o = B.rage ? ['te', 'press', 'sui', 'geyser', 'te', 'surge'] : ['spit', 'surge', 'press', 'geyser']; B.s = o[B.n++ % o.length]; B.t = 0; B.c = 0; B.a = p.x < cx ? 1 : -1; } }
   else if (B.s === 'spit') { // 水の玉を弓なりに吐く
     idle(); const N = B.rage ? 6 : 4; if (B.t >= 34 && (B.t - 34) % T(20) === 0 && B.c < N) { B.c++; const F = 58, x = B.x, y = B.y + 34, tx = p.x + (R0() - .5) * 40; G.es.push({ k: 'water', cut: 1, x, y, vx: (tx - x) / F, vy: (p.y - 14 - y - .04 * F * F) / F, g: .08, t: 0 }); Snd.play('umiSpit', B.x); } if (B.t > 34 + N * T(20) + 40) done(); }
   else if (B.s === 'surge') { // 片側へ寄って沈み、大波を起こす
