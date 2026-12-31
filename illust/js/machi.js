@@ -81,7 +81,7 @@ function machiStep() {
     if (o.y >= GY) { o.s = 3; Snd.play('slam'); Snd.play('cartBreak', o.x); G.shake = 8; for (let i = 0; i < 12; i++) fx('wood', o.x, GY - 12, { vx: (R0() - .5) * 6, vy: -1 - R0() * 4, life: 34 }); if (o.hit) { for (let i = 0; i < 6; i++) G.coins.push({ x: o.x + (i - 2.5) * 12, y: GY - 24, vy: -3 - R0() * 2, loose: 1 }); G.coinAll += 6; } } } }
   if (G.suzu && G.suzu.t > 0) G.suzu.t--;
   // お地蔵さま: 初めて前を通ると、体力が戻り、そこまでの道を覚える。閉じた後も、幕の始めに続きから選べる
-  if (st.jizo && p.on && !p.dead && Math.abs(p.y - RY()) < 2) st.jizo.forEach((x, i) => { if (G.jz[i] || Math.abs(p.x - x) > 12) return; for (let j = 0; j <= i; j++) G.jz[j] = 1; p.hp = Math.min(p.C.hp, p.hp + 2); Snd.play('suzu', x); fx('msg', x, p.y - 58, { s: 'お地蔵さまが見守る', vy: -.25, life: 90 }); for (let n = 0; n < 12; n++) fx('petal', x, p.y - 20, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, c: ['#ffe890', '#ffffff', '#ffb8d0'][n % 3], life: 40 }); Tsuzuki.put(i); });
+  if (st.jizo && p.on && !p.dead && Math.abs(p.y - RY()) < 2) st.jizo.forEach((x, i) => { if (G.jz[i] || Math.abs(p.x - x) > 12) return; for (let j = 0; j <= i; j++) G.jz[j] = 1; p.hp = p.C.hp; Snd.play('suzu', x); fx('msg', x, p.y - 58, { s: 'お地蔵さまが見守る', vy: -.25, life: 90 }); for (let n = 0; n < 12; n++) fx('petal', x, p.y - 20, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, c: ['#ffe890', '#ffffff', '#ffb8d0'][n % 3], life: 40 }); Tsuzuki.put(i); });
   // 場所の名を、初めて入った時に出す
   if (st.zones && !G.boss && !G.card && G.intro < 1) { let n = 0; st.zones.forEach((z, i) => { if (p.x > z[0] + 20) n = i; }); const k = n + ':' + (G.lay || 0), s = st.zones[n][G.lay === 'up' ? 2 : G.lay ? 3 : 1]; if (!G.zn[k]) { G.zn[k] = 1; if (s) G.zname = { s, t: 0 }; } }
 }

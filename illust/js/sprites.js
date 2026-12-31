@@ -8,10 +8,10 @@ const pt = (x, y, a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
 
 /* ---------- 猫侍 ---------- 原点は足元。who で4匹を描き分ける */
 const CATS = [
-  { id: 'zeami', name: '世阿弥', yomi: 'ぜあみ', trait: '剣の舞', note: '刀が強く、遠くまで届く', fur: ['#33241f', '#6b4a35', '#9a7050'], st: '#241a1c', eye: '#e8a92c', black: true, face: 3, sword: 4, reach: 10, hp: 3, bombs: 5, spd: 1.75, jump: 6.1 },
-  { id: 'sesshu', name: '雪舟', yomi: 'せっしゅう', trait: '墨の爆', note: '焙烙玉を多く持ち、爆発も大きい', fur: ['#666b76', '#a2a7b1', '#d3d7de'], st: '#40444f', mask: true, eye: '#c07a1e', black: false, face: 2, sword: 3, reach: 0, hp: 3, bombs: 10, spd: 1.75, jump: 6.1 },
-  { id: 'rikyu', name: '利休', yomi: 'りきゅう', trait: '一服の心', note: '体力が多く、打たれ強い', fur: ['#d39a6c', '#f0c79c', '#ffe6c8'], st: '#dca470', eye: '#e0a020', black: true, face: 5, sword: 3, reach: 0, hp: 5, bombs: 5, spd: 1.7, jump: 6.1 },
-  { id: 'basho', name: '芭蕉', yomi: 'ばしょう', trait: '旅の足', note: '足が速く、高く跳べる', fur: ['#b35f28', '#e08a3e', '#f8b468'], st: '#b9662c', eye: '#9ab88a', black: false, face: 4, sword: 3, reach: 0, hp: 3, bombs: 5, spd: 2.15, jump: 6.7 }
+  { id: 'zeami', name: '世阿弥', yomi: 'ぜあみ', trait: '剣の舞', note: '刀が強く、遠くまで届く', fur: ['#33241f', '#6b4a35', '#9a7050'], st: '#241a1c', eye: '#e8a92c', black: true, face: 3, sword: 4, reach: 10, hp: 5, bombs: 5, spd: 1.75, jump: 6.1 },
+  { id: 'sesshu', name: '雪舟', yomi: 'せっしゅう', trait: '墨の爆', note: '焙烙玉を多く持ち、爆発も大きい', fur: ['#666b76', '#a2a7b1', '#d3d7de'], st: '#40444f', mask: true, eye: '#c07a1e', black: false, face: 2, sword: 3, reach: 0, hp: 5, bombs: 10, spd: 1.75, jump: 6.1 },
+  { id: 'rikyu', name: '利休', yomi: 'りきゅう', trait: '一服の心', note: '体力が多く、打たれ強い', fur: ['#d39a6c', '#f0c79c', '#ffe6c8'], st: '#dca470', eye: '#e0a020', black: true, face: 5, sword: 3, reach: 0, hp: 8, bombs: 5, spd: 1.7, jump: 6.1 },
+  { id: 'basho', name: '芭蕉', yomi: 'ばしょう', trait: '旅の足', note: '足が速く、高く跳べる', fur: ['#b35f28', '#e08a3e', '#f8b468'], st: '#b9662c', eye: '#9ab88a', black: false, face: 4, sword: 3, reach: 0, hp: 5, bombs: 5, spd: 2.15, jump: 6.7 }
 ];
 const HAO = ['#173c86', '#2360bd', '#4a8ce6'], HAK = ['#26222f', '#3a3548', '#5d5672'], WHT = ['#b9b4c8', '#f2f0f4', '#ffffff'], FUR0 = ['#cfc0b4', '#f8f0e6', '#ffffff'];
 S.cat = (leg, f, arm, af, gun, who = 0) => cached('cat' + [leg, f, arm, af, gun ? 1 : 0, who], () => {
