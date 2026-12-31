@@ -125,6 +125,7 @@ const bossName = B => B.kind || 'gasha';
 function voiceBoss(B) {
   const T = B.t, x = B.x, c = s => came(B, s);
   if (B.dying) { if (B.dying % 12 === 0 && B.dying > 20 && B.dying < 180) cry(bossName(B) + 'Fall', x + (R0() - .5) * 160); }
+  else if (B.kind === 'nura') { if (B.s === 'cha' && T === 14) cry('nuraCha', x); }
   else if (B.kind === 'nue') { if (B.s === 'rise' && T % 40 === 10 && T < 80) cry('nueVoice', x); if (B.s === 'idle' && T === 20) cry('nueMove', x); }
   else if (B.kind === 'umi') {
     if (B.s === 'rise' && T < 110 && T % 34 === 8) cry('umiBub', x); if (B.s === 'idle' && T === 14) cry('umiMove', x); if (B.s === 'spit' && T === 4) cry('umiGulp', x); if (B.s === 'surge' && T === 8) cry('umiSink', x);

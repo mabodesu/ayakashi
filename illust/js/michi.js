@@ -56,7 +56,7 @@ const oneSlot = (list, c) => list.filter(o => o === c || o.slot !== c.slot);
 /* ---------- 自由に動ける地図 ---------- 画面は猫について左右へ動く。陣とボスの間だけ止まる */
 const LOOK_R = 150, LOOK_L = 232; // 画面の左端から猫までの幅。向かう先が広く見えるように、進む向きで変える
 function camStep(p, w) {
-  if (G.room) return; const v = p.dead || p.hurt ? 0 : p.vx; if (v > .3) G.lookT = Math.max(1, G.lookT + 1); else if (v < -.3) G.lookT = Math.min(-1, G.lookT - 1);
+  if (G.room || st.ya && yaCam()) return; const v = p.dead || p.hurt ? 0 : p.vx; if (v > .3) G.lookT = Math.max(1, G.lookT + 1); else if (v < -.3) G.lookT = Math.min(-1, G.lookT - 1);
   G.look += clamp((G.lookT < -14 ? LOOK_L : G.lookT > 0 ? LOOK_R : G.look) - G.look, -1.7, 1.7); if (G.wave || G.boss) { const c = G.boss ? st.bossX : G.wave.cam; G.cam += clamp(c - G.cam, -3.2, 3.2); return; }
   const lim = Math.min(w ? w.cam : st.bossX, st.w - VW), to = clamp(p.x - G.look, 0, lim); G.cam += clamp(to - G.cam, -3.4, 3.4);
 }
@@ -94,6 +94,7 @@ function layStep() {
 const layName = l => l === 'up' ? (st.sea ? '雲の道' : '屋根の空') : st.down.water ? '水の底' : '地下の水路';
 // 猫の動ける横の範囲。地下は岩の壁、水の中は岩の天井がある
 function wallStep(p) {
+  if (st.ya) return yaWall(p);
   if (G.room) { p.x = clamp(p.x, 16, VW - 16); if (G.room.water && p.y < 70) { p.y = 70; p.vy = Math.max(p.vy, 0); } return; }
   if (G.lay !== 'down') return; const L = st.down; p.x = clamp(p.x, Math.max(G.cam + 12, L.x0 + 12), L.x1 - 12);
   if (!L.water) return; const open = x => st.pits.some(([a, b]) => x > a + 8 && x < b - 8) || st.climbs.some(c => c.k === 'ido' && Math.abs(c.x - x) < 12);
