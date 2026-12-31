@@ -29,7 +29,9 @@ const Zukan = {
   add(id) { const z = ZUKAN.find(z => z.id === id); if (!z || G.ks || G.stage === 'keiko') return; const first = !this.has(id); this.got[id] = (this.got[id] || 0) + 1; try { localStorage.setItem('ayakashi-zukan', JSON.stringify(this.got)); } catch (e) {} if (first) G.zk = { z, t: 0, all: this.count() === ZUKAN.length }; }
 };
 Zukan.load();
-const ZC = { x: 14, y: 27, w: 71.2, h: 39, n: 5 }; // 一覧のます目
+const ZC = { x: 14, y: 27, w: 71.2, h: 39, n: 5, r: 4 }; // 一覧のます目
+const zkP = () => ZC.n * ZC.r, zkPage = () => G.zu.i / zkP() | 0, zkMax = () => Math.ceil(ZUKAN.length / zkP());
+const zukanPage = d => { const u = G.zu, n = zkMax(); u.i = (zkPage() + d + n) % n * zkP(); u.t = 0; Snd.play('pick'); }; // 一覧の頁をめくる
 function zukanOpen() { G.zu = { i: 0, open: false, back: G.state === 'select' ? 'select' : 'title', t: 0, e: null }; G.state = 'zukan'; G.t = 0; Snd.play('pick'); }
 function zukanClose() { G.state = G.zu.back; G.t = 0; Snd.play('pick'); }
 const zukanGo = d => { const u = G.zu; u.i = (u.i + d + ZUKAN.length) % ZUKAN.length; u.t = 0; Snd.play('pick'); };
@@ -39,6 +41,6 @@ function zukanStep(k, hit) {
   if (G.t > 10 && (hit('start') || hit('fire') || hit('jump'))) { u.open = !u.open; u.t = 0; Snd.play('pick'); }
 }
 function zukanTap(x, y) {
-  const u = G.zu; if (G.t < 15) return; if (y > 188) { if (x < 128) zukanGo(u.open ? -1 : 0); else if (x > 256) { if (u.open) zukanGo(1); } else if (u.open) { u.open = false; Snd.play('pick'); } else zukanClose(); return; }
-  if (u.open) return; const c = Math.floor((x - ZC.x) / ZC.w), r = Math.floor((y - ZC.y) / ZC.h); if (c >= 0 && c < ZC.n && r >= 0 && r * ZC.n + c < ZUKAN.length) { u.i = r * ZC.n + c; u.open = true; u.t = 0; Snd.play('pick'); }
+  const u = G.zu; if (G.t < 15) return; if (y > 188) { if (x < 128) u.open ? zukanGo(-1) : zukanPage(-1); else if (x > 256) u.open ? zukanGo(1) : zukanPage(1); else if (u.open) { u.open = false; Snd.play('pick'); } else zukanClose(); return; }
+  if (u.open) return; const c = Math.floor((x - ZC.x) / ZC.w), r = Math.floor((y - ZC.y) / ZC.h); if (c >= 0 && c < ZC.n && r >= 0 && r < ZC.r && zkPage() * zkP() + r * ZC.n + c < ZUKAN.length) { u.i = zkPage() * zkP() + r * ZC.n + c; u.open = true; u.t = 0; Snd.play('pick'); }
 }

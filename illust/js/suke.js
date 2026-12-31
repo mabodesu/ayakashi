@@ -43,8 +43,8 @@ function sukeStep() {
   if (o && !a.cd && gap < Q.reach && Math.abs(dy) < (Q.reach > 60 ? 130 : 46)) {
     a.dir = Math.sign(dx) || a.dir; a.cd = Q.cd;
     if (Q.reach < 60) { a.arm = 'slash'; a.at = 17; a.chain = (a.chain + 1) % 3; a.set = new Set(); Snd.play('slash', a.x); }
-    else if (a.who === 1) { a.arm = 'bomb'; a.at = 18; G.shots.push({ k: 'bomb', x: a.x + a.dir * 8, y: a.y - 30, vx: dx / 40, vy: clamp(-4 + dy / 40, -6.5, -1), t: 0 }); Snd.play('throw', a.x); }
-    else { const l = Math.hypot(dx, dy + 6) || 1; a.arm = 'throw'; a.at = 11; G.shots.push({ k: 'shu', t: 0, dmg: 1, set: new Set(), x: a.x + a.dir * 12, y: a.y - 22, vx: dx / l * 6, vy: (dy + 6) / l * 6 }); Snd.play('throw', a.x); }
+    else if (a.who === 1) { a.arm = 'bomb'; a.at = 18; G.shots.push({ k: 'bomb', x: a.x + a.dir * 8, y: a.y - 30, vx: dx / 40, vy: clamp(-4 + dy / 40, -6.5, -1), t: 0, al: 1 }); Snd.play('throw', a.x); }
+    else { const l = Math.hypot(dx, dy + 6) || 1; a.arm = 'throw'; a.at = 11; G.shots.push({ k: 'shu', t: 0, dmg: 1, set: new Set(), x: a.x + a.dir * 12, y: a.y - 22, vx: dx / l * 6, vy: (dy + 6) / l * 6, al: 1 }); Snd.play('throw', a.x); }
   }
   if (a.arm === 'slash' && a.at <= 14 && a.at >= 6) { const w = 38 + a.C.reach, b = { x: a.dir > 0 ? a.x - 4 : a.x + 4 - w, y: a.y - 48, w, h: 52 }; for (const q of foesIn()) if (!a.set.has(q.ref) && hitBox(b, q.box)) { a.set.add(q.ref); q.hit(a.C.sword, a.dir); } G.es = G.es.filter(s => { if (!s.cut || !hitBox(b, { x: s.x - 6, y: s.y - 6, w: 12, h: 12 })) return true; Snd.play('clang'); return false; }); }
 }

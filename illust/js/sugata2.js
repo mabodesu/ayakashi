@@ -1,6 +1,6 @@
 // ボスの第二形態。体力が半分を切ると、しばらく手出しできない「変わり目」をはさんで、姿と攻撃が変わる。絵は hd16_sugata2.js
 const KAE = 132, KAEP = 72; // 変わり目の長さと、姿が変わる瞬間
-function kaeru(B) { B.s = 'change'; B.t = 0; B.c = 0; B.hp = B.max / 2; G.es = []; for (const h of B.h) h.p = 0; Snd.play(B.kind === 'umi' ? 'umiMove' : B.kind ? 'nueMove' : 'rattle'); }
+function kaeru(B) { B.s = 'change'; B.t = 0; B.c = 0; B.hp = B.max / 2; G.es = []; for (const h of B.h) h.p = 0; Snd.play(B.kind === 'umi' ? 'umiMove' : B.kind ? B.kind + 'Move' : 'rattle'); }
 function kaeStep(B, home) { // home: いつもの居場所へ寄せる
   home(); if (B.t < KAEP) { B.x += (R0() - .5) * (1 + B.t / 16); G.shake = Math.max(G.shake, B.t / 18); if (B.jaw !== undefined) B.jaw = Math.abs(Math.sin(B.t / 3)) * 7; if (B.t % 14 === 6) { Snd.play('rattle'); fx('spark', B.x + (R0() - .5) * 90, B.y + (R0() - .5) * 70, { vx: (R0() - .5) * 5, vy: -R0() * 4, life: 24 }); } }
   if (B.t === KAEP) { B.rage = 1; G.shake = 15; Snd.play('boom'); Snd.play(B.kind ? B.kind + 'Roar' : 'gashaRoar'); for (let i = 0; i < 6; i++) boom(B.x + (R0() - .5) * 130, B.y + (R0() - .5) * 90, 2); drop(clamp(G.pl.x, st.bossX + 40, st.bossX + VW - 40), RY() - 90, 'fish'); }
