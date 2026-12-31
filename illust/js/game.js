@@ -238,7 +238,7 @@ function menuStep(k, hit) { // 一休みと無念の画面。キャラクター�
 function toMenu(s) { G.state = s; G.t = 0; G.boss = null; setStage(0); }
 function step(k) {
   const hit = n => k[n] && !prev[n]; G.t++; if (G.state !== G.menuS) { G.menuS = G.state; G.menuT = 0; G.holdC = 0; } G.menuT++;
-  if (G.state === 'title') { if (hit('start') || hit('fire') || hit('jump')) { G.state = 'select'; G.t = 0; Snd.play('pick'); } }
+  if (G.state === 'title') { if (hit('left') || hit('right')) { Lang.set(!Lang.en); Snd.play('pick'); } if (hit('start') || hit('fire') || hit('jump')) { G.state = 'select'; G.t = 0; Snd.play('pick'); } }
   else if (G.state === 'select') {
     if (hit('left')) { G.sel = (G.sel + 3) % 4; Snd.play('pick'); } if (hit('right')) { G.sel = (G.sel + 1) % 4; Snd.play('pick'); }
     if (hit('up') || hit('down')) { G.start = ((G.start || 0) + (k.up ? STAGES.length - 1 : 1)) % STAGES.length; Snd.play('pick'); }
@@ -382,16 +382,16 @@ async function boot() {
   const set = (e, v) => { const n = MAP[e.code]; if (!n) return; if (e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (v) Snd.unlock(); keys[n] = v; };
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button') && (e.code === 'Enter' || e.code === 'Space')) return; set(e, true); }); addEventListener('keyup', e => set(e, false));
   const release = () => { for (const n in keys) keys[n] = false; clearTouch(); if (G.state === 'play') G.state = 'pause'; if (document.hidden && Snd.ac) Snd.ac.suspend(); }; addEventListener('blur', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); else if (Snd.ac) Snd.ac.resume().catch(() => {}); });
-  const mb = document.getElementById('mute'), toggleMute = () => { Snd.mute = !Snd.mute; mb.textContent = Snd.mute ? '音を出す' : '音を消す'; Music.vol(); }, bb = document.getElementById('bgm'); bb.addEventListener('click', () => { Snd.unlock(); Music.on = !Music.on; bb.textContent = Music.on ? '音楽を消す' : '音楽を出す'; Music.vol(); bb.blur(); }); mb.addEventListener('click', () => { Snd.unlock(); toggleMute(); mb.blur(); });
+  const mb = document.getElementById('mute'), toggleMute = () => { Snd.mute = !Snd.mute; mb.textContent = tr(Snd.mute ? '音を出す' : '音を消す'); Music.vol(); }, bb = document.getElementById('bgm'); bb.addEventListener('click', () => { Snd.unlock(); Music.on = !Music.on; bb.textContent = tr(Music.on ? '音楽を消す' : '音楽を出す'); Music.vol(); bb.blur(); }); mb.addEventListener('click', () => { Snd.unlock(); toggleMute(); mb.blur(); });
   clearTouch = initTouch(touch, () => Snd.unlock());
   const tap = n => { touch[n] = true; setTimeout(() => touch[n] = false, 80); };
   cv.addEventListener('pointerdown', e => {
     Snd.unlock(); window.focus(); const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY), x = (lx - r.left) / r.width * VW, y = (ly - r.top) / r.height * VH;
     if (G.state === 'select') { if (G.menuS === 'select' && G.menuT < 20 || G.menuS === 'over' || G.menuS === 'pause') return; const i = clamp(Math.floor(x / VW * 4), 0, 3); if (y > 170) tap('down'); else if (y > 142) tap('start'); else if (i === G.sel) tap('start'); else { G.sel = i; Snd.play('pick'); } }
-    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank' || G.state === 'zukan') return; else if (G.state === 'jizo') { if (x > 56 && x < 328 && y > 78 && y < 181) tap(y < 112 ? 'start' : y < 146 ? 'jump' : 'bomb'); } else if (G.state === 'pause' || G.state === 'over') { if (!onKaeru(x, y)) tap('start'); else if (menuReady()) { Snd.play('pick'); toMenu('select'); } } else if (G.state !== 'play') tap('start');
+    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank' || G.state === 'zukan') return; else if (G.state === 'jizo') { if (x > 56 && x < 328 && y > 78 && y < 181) tap(y < 112 ? 'start' : y < 146 ? 'jump' : 'bomb'); } else if (G.state === 'pause' || G.state === 'over') { if (!onKaeru(x, y)) tap('start'); else if (menuReady()) { Snd.play('pick'); toMenu('select'); } } else if (G.state === 'title' && langTap(x, y)) return; else if (G.state !== 'play') tap('start');
   });
   cv.addEventListener('click', e => { if (G.state !== 'rank' && G.state !== 'zukan') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); (G.state === 'zukan' ? zukanTap : rankClick)((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });
-  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); const zb = document.getElementById('zukan'); zb.addEventListener('click', () => { zb.blur(); Snd.unlock(); if (G.state === 'title' || G.state === 'select') zukanOpen(); }); Dlg.init(); rankLink(); keikoInit();
+  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); const zb = document.getElementById('zukan'); zb.addEventListener('click', () => { zb.blur(); Snd.unlock(); if (G.state === 'title' || G.state === 'select') zukanOpen(); }); Dlg.init(); Lang.dom(); rankLink(); keikoInit();
   // 読み込み直しのあとは、操作があるまでブラウザが音を止める。止まっている間だけ案内を出す
   const silent = document.getElementById('silent'); for (const n of ['pointerdown', 'click', 'keydown', 'touchend']) addEventListener(n, () => Snd.unlock(), true);
   let last = performance.now(), acc = 0, lastB = null; const DT = 1000 / 60;

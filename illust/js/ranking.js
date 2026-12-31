@@ -39,15 +39,15 @@ const Dlg = {
   init() {
     const $ = id => document.getElementById(id), d = this.el = $('dlg'); for (const n of ['keydown', 'keyup', 'contextmenu', 'selectstart', 'touchmove', 'pointerdown']) d.addEventListener(n, e => { e.stopPropagation(); if (n === 'keydown' && e.key === 'Escape') this.close(); });
     $('dlgno').addEventListener('click', () => this.close());
-    $('dlgcopy').addEventListener('click', async () => { const t = $('dlgtext'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch (x) {} } $('dlgmsg').textContent = ok ? 'コピーしました。LINEなどに貼って送ってください。' : '文を長押しして、コピーしてください。'; });
-    $('dlgok').addEventListener('click', async () => { const t = $('dlgtext'); if (!t.value.trim()) { try { t.value = await navigator.clipboard.readText(); } catch (e) {} } if (!t.value.trim()) { $('dlgmsg').textContent = '下の枠に、LINEで届いた文を貼り付けてください。'; return t.focus(); } const r = Pass.add(t.value); if (r) { this.done(r); Snd.play('save'); } else $('dlgmsg').textContent = '点数が見つかりませんでした。届いた文を、まるごとコピーして貼ってください。'; });
+    $('dlgcopy').addEventListener('click', async () => { const t = $('dlgtext'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch (x) {} } $('dlgmsg').textContent = tr(ok ? 'コピーしました。LINEなどに貼って送ってください。' : '文を長押しして、コピーしてください。'); });
+    $('dlgok').addEventListener('click', async () => { const t = $('dlgtext'); if (!t.value.trim()) { try { t.value = await navigator.clipboard.readText(); } catch (e) {} } if (!t.value.trim()) { $('dlgmsg').textContent = tr('下の枠に、LINEで届いた文を貼り付けてください。'); return t.focus(); } const r = Pass.add(t.value); if (r) { this.done(r); Snd.play('save'); } else $('dlgmsg').textContent = tr('点数が見つかりませんでした。届いた文を、まるごとコピーして貼ってください。'); });
   },
-  open(mode, msg, text = '') { const $ = id => document.getElementById(id); $('dlgmsg').textContent = msg; $('dlgtext').value = text; $('dlgtext').hidden = mode === 'done'; $('dlgtext').readOnly = mode === 'send'; $('dlgcopy').hidden = $('dlgline').hidden = mode !== 'send'; $('dlgok').hidden = mode !== 'add'; $('dlgline').href = 'https://line.me/R/share?text=' + encodeURIComponent(text); this.el.hidden = false; },
+  open(mode, msg, text = '') { const $ = id => document.getElementById(id); $('dlgmsg').textContent = tr(msg); $('dlgtext').value = text; $('dlgtext').hidden = mode === 'done'; $('dlgtext').readOnly = mode === 'send'; $('dlgcopy').hidden = $('dlgline').hidden = mode !== 'send'; $('dlgok').hidden = mode !== 'add'; $('dlgline').href = 'https://line.me/R/share?text=' + encodeURIComponent(text); this.el.hidden = false; },
   done(r) { this.open('done', r.join('\n')); if (G.state === 'rank') Board.load(G.rank.stage, L => { const me = G.rank.at >= 0 && G.rank.list[G.rank.at]; G.rank.list = L; if (me) G.rank.at = L.indexOf(me); }); },
   close() { this.el.hidden = true; document.activeElement && document.activeElement.blur(); window.focus(); }
 };
 async function rankSend() {
-  const e = mine(); if (!e) return; const t = Pass.letter(G.rank.stage, e);
+  const e = mine(); if (!e) return; const t = tr(Pass.letter(G.rank.stage, e));
   if (navigator.share && isTouch()) { try { await navigator.share({ text: t }); return; } catch (x) { if (x.name === 'AbortError') return; } } // iPhone では、送る先を選ぶ画面に LINE が出る
   Dlg.open('send', 'この文をLINEで送ってください。', t);
 }
@@ -63,7 +63,7 @@ function rankNext() { if (G.rank.view) return rankView(G.rank.stage + 1); if (ST
 function rankClick(x, y) { if (G.t < 25 || y < 176) return; const i = clamp(Math.floor((x - 9) / 122), 0, 2), b = RB()[i]; if (b) { Snd.play('pick'); b[1](); } }
 
 function rankStart() { // クリア画面の次。上位に入る点なら名前を聞く
-  const s = G.score - G.base; Board.load(G.stage, L => { const at = Board.place(L, s); G.rank = { list: L, at: -1, s, stage: G.stage, sel: 2 }; G.t = 0; if (s > 0 && at < Board.MAX) { G.state = 'name'; G.nm = { txt: [...lastName], cx: lastName ? 9 : 0, cy: lastName ? 5 : 0, abc: 0, pos: at, rep: 0 }; Snd.play('save'); } else G.state = 'rank'; });
+  const s = G.score - G.base; Board.load(G.stage, L => { const at = Board.place(L, s); G.rank = { list: L, at: -1, s, stage: G.stage, sel: 2 }; G.t = 0; if (s > 0 && at < Board.MAX) { G.state = 'name'; G.nm = { txt: [...lastName], cx: lastName ? 9 : 0, cy: lastName ? 5 : 0, abc: Lang.en ? 1 : 0, pos: at, rep: 0 }; Snd.play('save'); } else G.state = 'rank'; });
 }
 function nameKey(cx, cy) {
   const m = G.nm, full = () => m.txt.length >= NAME.len; m.cx = cx; m.cy = cy;

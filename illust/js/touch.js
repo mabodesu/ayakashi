@@ -9,8 +9,8 @@ function layout() { // 変わっていたら true
   const tall = t && H > W; View.rot = tall && (View.want ?? W < 600); b.classList.toggle('port', tall && !View.rot); b.classList.toggle('land', t && (!tall || View.rot)); b.classList.toggle('rot', View.rot);
   Object.assign(b.style, View.rot ? { width: H + 'px', height: W + 'px', transform: `translateX(${W}px) rotate(90deg)` } : { width: '', height: '', transform: '' });
   // 専用ページを iPhone の Safari で開いた時は、全画面で遊ぶ方法を題名の画面で知らせる
-  if (self === top && navigator.standalone === false && !/ Line\//.test(navigator.userAgent)) { b.classList.add('hs'); document.getElementById('tip').textContent = '共有ボタンの「ホーム画面に追加」で、画面いっぱいに遊べます'; }
-  document.getElementById('turn').innerHTML = View.rot ? '縦向きに<wbr>戻す' : '横向きの大きな画面で遊ぶ<small>押したら、スマホを横に持ってください</small>'; b.classList.toggle('low', t && !tall && W > H * 2.1); return true; // low: ブラウザの帯で背が低くなった横画面
+  if (self === top && navigator.standalone === false && !/ Line\//.test(navigator.userAgent)) { b.classList.add('hs'); document.getElementById('tip').textContent = Lang.en ? 'Use Share, then Add to Home Screen, to play in full screen' : '共有ボタンの「ホーム画面に追加」で、画面いっぱいに遊べます'; }
+  document.getElementById('turn').innerHTML = Lang.en ? View.rot ? 'Upright' : 'Play on a big sideways screen<small>Tap, then turn your phone sideways</small>' : View.rot ? '縦向きに<wbr>戻す' : '横向きの大きな画面で遊ぶ<small>押したら、スマホを横に持ってください</small>'; b.classList.toggle('low', t && !tall && W > H * 2.1); return true; // low: ブラウザの帯で背が低くなった横画面
 }
 // 指の位置を、回した画面の中の座標に直す
 const toLocal = (x, y) => View.rot ? [y, View.W - x] : [x, y];
@@ -40,6 +40,6 @@ function initTouch(touch, onUse) {
   });
   const up = e => { if (stick && e.pointerId === stick.id) { stick = null; place(null); update(); } else if (ptr.delete(e.pointerId)) update(); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   for (const n of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-  const fs = $('full'), root = document.documentElement; if (document.fullscreenEnabled && root.requestFullscreen) { fs.hidden = false; fs.addEventListener('click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await root.requestFullscreen(); await screen.orientation?.lock?.('landscape'); } } catch (e) {} fs.blur(); }); document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? '元に戻す' : '全画面'; }); }
+  const fs = $('full'), root = document.documentElement; if (document.fullscreenEnabled && root.requestFullscreen) { fs.hidden = false; fs.addEventListener('click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await root.requestFullscreen(); await screen.orientation?.lock?.('landscape'); } } catch (e) {} fs.blur(); }); document.addEventListener('fullscreenchange', () => { fs.textContent = tr(document.fullscreenElement ? '元に戻す' : '全画面'); }); }
   return clear;
 }

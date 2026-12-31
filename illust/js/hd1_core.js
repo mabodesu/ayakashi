@@ -38,4 +38,10 @@ let htN = 0, htMemo = {};
 function htImg(s, size, c, o, font) { const k = [s, size, c, o, font].join('|'); if (htMemo[k]) return htMemo[k]; if (++htN > 260) { htN = 0; htMemo = {}; }
   const m = mk(1, 1).getContext('2d'); m.font = `100px ${HF(font)}`; const w = m.measureText(s).width * size / 100 + size * .5;
   return htMemo[k] = hs(w, size * 1.5, g => { g.font = `${size}px ${HF(font)}`; g.textBaseline = 'alphabetic'; const y = size * 1.08; if (o) { g.strokeStyle = o; g.lineWidth = Math.max(1.3, size * .13); g.strokeText(s, size * .25, y); } g.fillStyle = Array.isArray(c) ? grad(g, 0, size * .2, 0, size * 1.2, ...c) : c; g.fillText(s, size * .25, y); }); }
-function ht(g, s, x, y, { size = 11, c = '#fff', o = '#1a1330', a = 0, font = 'EdoMoji' } = {}) { const t = htImg(String(s), size, c, o, font); di(g, t, x - size * .25 - (t.w - size * .5) * a, y); }
+function ht(g, s, x, y, { size = 11, c = '#fff', o = '#1a1330', a = 0, font = 'EdoMoji', mw = 0 } = {}) {
+  s = String(s); const q = tr(s); if (Lang.en && font === 'EdoFude' && q.charCodeAt(0) < 256 && /[A-Za-z]/.test(q)) font = 'EdoMoji'; /* 筆の字は英字が読みにくい */ let t = htImg(q, size, c, o, font);
+  if (Lang.en && q !== s) { // 英語は長くなりやすいので、枠と画面に収まるよう縮め、端からはみ出す時は寄せる
+    const m = g.getTransform(), k = m.a * VW / g.canvas.width, w = t.w - size * .5, max = Math.min(mw || 1e9, (VW - 10) / Math.abs(k || 1)); if (w > max) { const z = size * max / w; y += (size - z) * .72; size = z; t = htImg(q, size, c, o, font); }
+    if (g.canvas.id === 'hd' && m.b === 0 && k > 0) { const L = k * (x - (t.w - size * .5) * a) + m.e * VW / g.canvas.width, W = (t.w - size * .5) * k; if (L + W / 2 > 0 && L + W / 2 < VW) x += (clamp(L, 3, Math.max(3, VW - 3 - W)) - L) / k; }
+  }
+  di(g, t, x - size * .25 - (t.w - size * .5) * a, y); }
