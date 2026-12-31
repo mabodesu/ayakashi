@@ -35,9 +35,10 @@ STAGE2.down = { water: true, x0: 400, x1: 2990, door: 1290, pits: [],
     [1420, 'kurage', 1], [1480, 'oyogi', 1], [1540, 'kurage', 1], [1546, 'kurage', 1], [1600, 'sazae', 1], [1660, 'oyogi', 1], [1720, 'kurage', 1], [1790, 'kappa', 1], [1850, 'oyogi', 1], [1910, 'nure', 1], [1980, 'kurage', 1], [2050, 'oyogi', 1], [2110, 'kurage', 1], [2180, 'sazae', 1], [2250, 'oyogi', 1]],
   waves: [{ cam: 1150, list: [[0, 'oyogi', 1], [40, 'kurage', -1], [90, 'kurage', 1], [150, 'kappa', 1], [210, 'oyogi', -1], [270, 'sazae', 1], [330, 'kurage', 1], [360, 'oyogi', 1]] },
     { cam: 2530, list: [[0, 'kurage', 1], [30, 'kurage', -1], [100, 'oyogi', 1], [160, 'nure', -1], [230, 'oyogi', -1], [290, 'sazae', 1], [340, 'kurage', 1], [9999, 'ushi', 1]] }] };
+hiroMichi(); // 第一幕を広げた分(machi.js)
 const cutBy = (x0, x1, pits) => { const L = []; let a = x0; for (const [b, c] of pits) { L.push([a, b - a]); a = c; } L.push([a, x1 - a]); return L; };
 for (const s of [STAGE1, STAGE2]) for (const n of ['up', 'down']) { const L = s[n], y = GY + LO[n]; L.spawns.sort((a, b) => a[0] - b[0]); L.floors = cutBy(L.x0, L.x1, L.pits);
-  for (const [x, w] of L.floors) s.platforms.push({ x, y, w, solid: 1, lay: n }); for (const [x, w, h, k] of L.high) s.platforms.push({ x, y: y - h, w, lay: n, kite: k === 'tako' });
+  for (const [x, w] of L.floors) s.platforms.push({ x, y, w, solid: 1, lay: n }); for (const [x, w, h, k] of L.high) s.platforms.push({ x, y: y - h, w, lay: n, kite: k === 'tako', lift: k === 'lift' ? 34 : 0 });
   // 小判: 切れ目の上に山なり、高い足場の上に並べる
   L.coins = []; for (const [a, b] of L.pits) for (let i = 0; i < 5; i++) L.coins.push([a + (b - a) * (i + .5) / 5, y - 40 - Math.sin((i + .5) / 5 * Math.PI) * 14]); L.high.forEach(([x, w, h], i) => { const m = i % 3 === 2 ? 3 : 5; for (let j = 0; j < m; j++) L.coins.push([x + w / 2 + (j - (m - 1) / 2) * 11, y - h - 10]); });
 }
@@ -45,7 +46,7 @@ const topAt = (x, lay) => { let y = GY + LO[lay]; for (const p of st.platforms) 
 
 // 幕の始め。町の猫と招き猫は、道ごとに同じ数だけ置く。同じ番(slot)の猫は、どれか1匹を助けると、ほかの道からは消える。だからどの道でも数は同じ
 function startMichi() {
-  Object.assign(G, { sd: new Set(), pc: -1, look: LOOK_R, lookT: 0, went: {}, hk: 0, flashT: 0, henN: -1, henT: 0, zk: null, lay: 0, cy: 0, si: { up: 0, down: 0 }, bonus: 0, room: null, fade: 0, doorT: 0 }); G.caps.forEach((c, i) => { c.slot = i; }); G.neko.forEach((n, i) => { n.slot = i; }); G.nekoAll = G.neko.length;
+  startMachi(); Object.assign(G, { sd: new Set(), pc: -1, look: LOOK_R, lookT: 0, went: {}, hk: 0, flashT: 0, henN: -1, henT: 0, zk: null, lay: 0, cy: 0, si: { up: 0, down: 0 }, bonus: 0, room: null, fade: 0, doorT: 0 }); G.caps.forEach((c, i) => { c.slot = i; }); G.neko.forEach((n, i) => { n.slot = i; }); G.nekoAll = G.neko.length;
   if (!st.up) return; for (const L of ['up', 'down']) { const S = st[L], ok = x => x > S.x0 + 20 && x < S.x1 - 20;
     st.captives.forEach(([x, , item, v, ori], i) => { if (ok(x)) G.caps.push({ cage: ori ? CAGE : 0, x, y: topAt(x, L), item, v, s: 0, t: 0, slot: i }); }); st.neko.forEach((x, i) => { if (ok(x)) G.neko.push({ x, y: topAt(x, L), s: 0, t: 0, slot: i }); });
     for (const [x, y] of S.coins) G.coins.push({ x, y }); }
@@ -100,21 +101,21 @@ function wallStep(p) {
 }
 const fell = p => !G.room && (G.lay === 'up' ? false : G.lay === 'down' ? p.y > RY() + 56 : !(p.well || st.down?.water) && p.y > VH + 24);
 
-/* ---------- ひみつの戸とボーナス部屋 ---------- 敵のいない、小判と品物だけの部屋。1つの幕で1回だけ入れる */
-const doorX = () => G.lay ? st[G.lay].door : st.door;
+/* ---------- ひみつの戸とボーナス部屋 ---------- 敵のいない、小判と品物だけの部屋 */
+const doorNo = () => { const L = [].concat((G.lay ? st[G.lay].door : st.door) || []); let b = -1; L.forEach((x, i) => { if (!G.bonusD[i] && (b < 0 || Math.abs(x - G.pl.x) < Math.abs(L[b] - G.pl.x))) b = i; }); return b; }, doorX = () => { const i = doorNo(); return i < 0 ? 0 : [].concat(G.lay ? st[G.lay].door : st.door)[i]; }; // 戸は場所ごとに1回ずつ。同じ番の戸は、どの道から入っても1回
 const ROOMS = {
-  kura: { name: 'ひみつの蔵', floors: [[24, 336, 0]], high: [[60, 70, 44], [254, 70, 44], [152, 80, 84]] }, kumo: { name: '月見の茶屋', floors: [[24, 336, 0]], high: [[50, 80, 46], [254, 80, 46], [150, 84, 88]] }, ryugu: { name: '竜宮の間', water: true, floors: [[0, 384, 0]], high: [[70, 60, 40], [254, 60, 40], [152, 80, 76]] }
+  kura: { name: 'ひみつの蔵', floors: [[24, 336, 0]], high: [[60, 70, 44], [254, 70, 44], [152, 80, 84]] }, kumo: { name: '月見の茶屋', floors: [[24, 336, 0]], high: [[50, 80, 46], [254, 80, 46], [150, 84, 88]] }, butai: { name: '楽屋裏の舞台', floors: [[24, 336, 0]], high: [[46, 74, 46], [264, 74, 46], [146, 92, 86]] }, inari: { name: '狐の嫁入りの間', floors: [[24, 336, 0]], high: [[56, 66, 42], [262, 66, 42], [152, 80, 84]] }, ryugu: { name: '竜宮の間', water: true, floors: [[0, 384, 0]], high: [[70, 60, 40], [254, 60, 40], [152, 80, 76]] }
 };
-const roomOf = () => G.lay === 'up' ? 'kumo' : G.lay && st.down.water ? 'ryugu' : 'kura';
+const roomOf = () => st.rooms?.[doorNo()] || (G.lay === 'up' ? 'kumo' : G.lay && st.down.water ? 'ryugu' : 'kura');
 const STASH = ['en', 'caps', 'items', 'coins', 'gama', 'neko', 'tofu', 'barrels', 'hz', 'es', 'shots', 'cam', 'cy', 'lay', 'pc'];
 function doorStep(p, k) { // 戸の前で上を押し続ける
   if (G.fade) { G.fade++; if (G.fade === 16) G.room ? roomOut(p) : roomIn(p); if (G.fade > 32) G.fade = 0; return true; }
-  const x = G.room ? 192 : !G.bonus && !G.wave && !G.boss && st.up && doorX(), near = x && p.on && !p.hurt && Math.abs(p.x - x) < 13 && Math.abs(p.y - (G.room ? GY : RY())) < 2;
+  const x = G.room ? 192 : !G.wave && !G.boss && st.up && doorX(), near = x && p.on && !p.hurt && Math.abs(p.x - x) < 13 && Math.abs(p.y - (G.room ? GY : RY())) < 2;
   if (near && k.up && !k.fire && !k.left && !k.right) { if (++G.doorT > 14) { G.doorT = 0; G.fade = 1; Snd.play('fusuma', p.x); return true; } } else G.doorT = 0; return false;
 }
 function roomIn(p) {
-  const id = roomOf(), T = ROOMS[id], s = {}; for (const n of STASH) s[n] = G[n]; G.bonus = 1; G.room = { ...T, id, s, st, ride: p.ride, x: p.x, y: p.y, safe: p.safe, t: 0, box: [{ x: 104, big: 0 }, { x: 288, big: 1 }] };
-  const pl = T.high.map(([x, w, h]) => ({ x, y: GY - h, w })); st = Object.create(st, Object.getOwnPropertyDescriptors({ platforms: pl, pits: [], waves: [], spawns: [], haz: [], climbs: [], houses: undefined, sea: null, up: null, down: null, far: 0, w: VW, bossX: 1e6, rain: false, henka: null }));
+  const id = roomOf(), T = ROOMS[id], s = {}; G.bonusD[doorNo()] = 1; for (const n of STASH) s[n] = G[n]; G.bonus = 1; G.room = { ...T, id, s, st, ride: p.ride, x: p.x, y: p.y, safe: p.safe, t: 0, box: [{ x: 104, big: 0 }, { x: 288, big: 1 }] };
+  const pl = T.high.map(([x, w, h]) => ({ x, y: GY - h, w })); st = Object.create(st, Object.getOwnPropertyDescriptors({ platforms: pl, pits: [], waves: [], spawns: [], haz: [], climbs: [], houses: undefined, sea: null, up: null, down: null, jizo: null, zones: null, rooms: null, far: 0, w: VW, bossX: 1e6, rain: false, henka: null }));
   Object.assign(G, { en: [], caps: [], items: [], gama: null, neko: [], tofu: [], barrels: [], hz: [], es: [], shots: [], cam: 0, pc: 0, cy: 0, lay: 0, coins: [] }); for (const [x, w, h] of T.high) for (let i = 0; i < 5; i++) for (const j of [0, 1]) G.coins.push({ x: x + w / 2 + (i - 2) * 13, y: GY - h - 10 - j * 13 });
   Object.assign(p, { x: 192, y: GY, vx: 0, vy: 0, on: true, safe: 192, climb: null, ride: null }); showCard(T.name); Snd.play('save');
 }
