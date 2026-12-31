@@ -10,7 +10,7 @@ function layout() { // 変わっていたら true
   Object.assign(b.style, View.rot ? { width: H + 'px', height: W + 'px', transform: `translateX(${W}px) rotate(90deg)` } : { width: '', height: '', transform: '' });
   // 専用ページを iPhone の Safari で開いた時は、全画面で遊ぶ方法を題名の画面で知らせる
   if (self === top && navigator.standalone === false && !/ Line\//.test(navigator.userAgent)) { b.classList.add('hs'); document.getElementById('tip').textContent = '共有ボタンの「ホーム画面に追加」で、画面いっぱいに遊べます'; }
-  document.getElementById('turn').innerHTML = View.rot ? '縦向きに戻す' : '横向きの大きな画面で遊ぶ<small>押したら、スマホを横に持ってください</small>'; b.classList.toggle('low', t && !tall && W > H * 2.1); return true; // low: ブラウザの帯で背が低くなった横画面
+  document.getElementById('turn').innerHTML = View.rot ? '縦向きに<wbr>戻す' : '横向きの大きな画面で遊ぶ<small>押したら、スマホを横に持ってください</small>'; b.classList.toggle('low', t && !tall && W > H * 2.1); return true; // low: ブラウザの帯で背が低くなった横画面
 }
 // 指の位置を、回した画面の中の座標に直す
 const toLocal = (x, y) => View.rot ? [y, View.W - x] : [x, y];

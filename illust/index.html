@@ -53,8 +53,14 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highli
 #swap{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(6px + var(--st,0px));min-height:32px;padding:0 14px;border-radius:16px;font-size:13px;white-space:nowrap;background:#2c2768d9;border:1px solid #ffffff40}
 .port #swap{top:calc(8px + var(--st,0px))}.port footer{top:auto;bottom:calc(8px + var(--sb))}.touch #tip{display:none!important}
 .touch:not(.port) #swap{left:calc(50% + 20px)}
-/* 題名の画面: 左右の余白が狭い時は、縦書きの題字にボタンが重ならないよう、絵の上のほうに横一列で並べる */
-@media (orientation:portrait) and (min-aspect-ratio:1/2),(orientation:landscape) and (max-aspect-ratio:2/1){.touch.title:not(.port) footer{top:calc(46px + var(--st));bottom:auto;left:39%;right:auto;transform:translateX(-50%);flex-direction:row;gap:6px}.touch.title:not(.port) footer button{min-width:0;min-height:32px;padding:0 9px;font-size:12px}}
+/* 題名と猫を選ぶ画面(横長): 右端にボタンの列の場所を空け、絵はその左に収める。絵とボタンは重ならない */
+.land.menu{--col:78px}.land.menu #stage{padding-right:calc(var(--col) + var(--sr))}
+.touch.land.menu footer button,.touch.land.menu #turn,.touch.land.menu #swap{width:70px;min-width:0;min-height:36px;padding:2px 3px;font-size:12px;line-height:1.2;white-space:normal;word-break:keep-all;text-align:center}
+.touch.land.menu footer{right:calc(4px + var(--sr))}.touch.land.menu #swap{left:auto;right:calc(4px + var(--sr));transform:none;top:calc(3px + var(--st))}.touch.rot.menu #turn{left:auto;right:calc(4px + var(--sr));bottom:auto;top:calc(45px + var(--st))}
+.low.menu #tip{width:calc((100vw - 100vh*16/9 - var(--col))/2 - 16px - var(--sl))}.land.menu.title.hs:not(.low) #tip{left:calc(50% - var(--col)/2);bottom:0}.land.low.hs.title #tip{left:calc(8px + var(--sl));transform:none;bottom:10px;white-space:normal;padding:0;background:none}
+.touch.land.low.menu footer{gap:5px;bottom:calc(4px + var(--sb))}.touch.land.low.menu footer button{min-height:32px}@media(max-height:240px){.touch.land.low.menu #swap{right:calc(var(--col) + 4px + var(--sr))}}
+@media(max-aspect-ratio:13/5){.low #tip{display:none!important}} /* 横の余白が細くて文が入らない時は出さない */
+footer #swap{position:static;transform:none;min-height:0;padding:6px 14px;border-radius:4px;border:0;font:inherit;background:#2360bd}
 </style></head><body>
 <main id="stage"><canvas id="screen" width="384" height="216" aria-label="新撰組にゃんずの「あやかし討伐」のゲーム画面"></canvas><canvas id="hd" width="384" height="216" aria-hidden="true"></canvas><button id="swap">ドット絵にする</button></main>
 <div id="ctl"><div id="stick"><div id="knob"></div></div>

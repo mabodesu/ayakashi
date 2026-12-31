@@ -4,8 +4,6 @@
 
 遊ぶ: https://mabodesu.github.io/ayakashi/
 
-イラスト風の版: https://mabodesu.github.io/ayakashi/illust/ (`illust/` に入っています)
-
 絵、音楽、効果音は、すべて `js/` のコードがその場で描き、鳴らしています。書体の利用条件は `FONT-LICENSE.txt` にあります。
 
 ## 声
