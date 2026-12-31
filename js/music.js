@@ -1,0 +1,141 @@
+// 背景音楽。楽譜(文字列)から、三味線・尺八・太鼓・低音・歪んだ弦の音を計算で作り、切れ目なく繰り返す。
+// 音の書き方: 「d5:3」= 高さ:長さ(16分音符いくつ分)。「r」は休み。1小節は16。
+function MusicLib() {
+  const SR = 32000, N = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  const freq = s => { const m = /^([a-g])([b#]?)(\d)$/.exec(s); return 440 * 2 ** ((N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12 - 9) / 12); };
+  const MIX = { shami: 1.55, koto: 1.3, flute: .72, bass: .85, gtr: 1.45, pad: 1 }; // 楽器ごとの音量の釣り合い
+  let seed = 1; const rnd = () => { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x9E3779B9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2147483648 - 1; };
+  function render(song) {
+    seed = 7; const st16 = 60 / song.bpm / 4, len = Math.round(song.bars * 16 * st16 * SR), L = new Float32Array(len), R = new Float32Array(len), WL = new Float32Array(len);
+    // 曲の長さで折り返して書くので、余韻も含めて継ぎ目が出ない
+    const put = (t0, buf, v, pan = 0, wet = .2) => { const s0 = Math.round(t0 * SR), l = v * Math.cos((pan + 1) * Math.PI / 4), r = v * Math.sin((pan + 1) * Math.PI / 4); for (let i = 0; i < buf.length; i++) { const k = (s0 + i) % len; L[k] += buf[i] * l; R[k] += buf[i] * r; WL[k] += buf[i] * v * wet; } };
+    const memo = {}, once = (k, f) => memo[k] || (memo[k] = f());
+    const I = {
+      // 弦をはじく音 (Karplus-Strong)。三味線は短く明るく、琴は長く柔らかく
+      pluck(f, d, bright, damp, buzz) { const n = Math.round(Math.min(d, 2.6) * SR), b = new Float32Array(n), P = SR / f, M = Math.ceil(P) + 2, q = new Float32Array(M); let lp = 0; for (let i = 0; i < M; i++) { lp += (rnd() - lp) * bright; q[i] = lp; } let w = 0, prev = 0; const rd = P - .5; for (let i = 0; i < n; i++) { let p = w - rd; if (p < 0) p += M; const a = p | 0, fr = p - a, x = q[a] * (1 - fr) + q[(a + 1) % M] * fr, y = (x + prev) * .5 * damp; prev = x; q[w] = y; w = (w + 1) % M; b[i] = buzz ? Math.tanh(x * 2.6 + .25 * Math.sin(x * 9)) * .7 : x; } const rel = Math.min(n, 500); for (let i = 0; i < rel; i++) b[n - 1 - i] *= i / rel; return b; },
+      shami(f, d) { const b = I.pluck(f, Math.max(.16, Math.min(d * 1.15, .7)), .85, .986, true); let p = 0; for (let i = 0; i < 700; i++) { p += (rnd() - p) * .35; b[i] += p * (1 - i / 700) * .8; } return b; },
+      koto(f, d) { return I.pluck(f, 2.4, .5, .9965, false); },
+      flute(f, d) { const n = Math.round((d + .12) * SR), b = new Float32Array(n); let ph = 0, lp = 0, hp = 0; for (let i = 0; i < n; i++) { const t = i / SR, scoop = 1 - .035 * Math.exp(-t * 22), vib = 1 + .009 * Math.min(1, Math.max(0, t - .18) * 4) * Math.sin(t * 34.5); ph += f * scoop * vib / SR * 6.28318; const e = Math.min(1, t / .045) * Math.min(1, Math.max(0, (d + .1 - t) / .09)), x = rnd(); lp += (x - lp) * .28; hp += (lp - hp) * .06; b[i] = e * (Math.sin(ph) + .34 * Math.sin(2 * ph) + .2 * Math.sin(3 * ph) + .06 * Math.sin(5 * ph) + (lp - hp) * (.3 + 1.1 * Math.exp(-t * 26))) * .62; } return b; },
+      bass(f, d) { const n = Math.round(d * SR), b = new Float32Array(n); let a = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const t = i / SR; a = (a + f / SR) % 1; const s = (a * 2 - 1) * .7 + (a < .5 ? .4 : -.4), c = .05 + .22 * Math.exp(-t * 13); y1 += (s - y1) * c; y2 += (y1 - y2) * c; b[i] = Math.tanh(y2 * 2.2) * Math.min(1, t * 400) * Math.min(1, (d - t) * 90); } return b; },
+      // 歪んだ弦(5度の和音)。mute で刻み
+      gtr(f, d, mute) { const n = Math.round(d * SR), b = new Float32Array(n), F = [f, f * 1.4983, f * 2, f * 1.004, f * 2.991], a = [0, .3, .6, .5, .1]; let y = 0, z = 0, h = 0; for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; for (let k = 0; k < 5; k++) { a[k] = (a[k] + F[k] / SR) % 1; s += (a[k] * 2 - 1) * (k === 4 ? .25 : 1); } const e = mute ? Math.exp(-t * 17) : Math.min(1, (d - t) * 30) * (.8 + .2 * Math.exp(-t * 4)); s = Math.tanh(s * 1.5 * (mute ? .4 + e : 1)); const c = mute ? .2 : .36; y += (s - y) * c; z += (y - z) * c; h += (z - h) * .022; b[i] = (z - h) * e * Math.min(1, t * 500); } return b; },
+      taiko(f, dec) { const n = Math.round(dec * 5 * SR), b = new Float32Array(n); let ph = 0, lp = 0; for (let i = 0; i < n; i++) { const t = i / SR; ph += f * (1 + 1.3 * Math.exp(-t * 38)) / SR * 6.28318; lp += (rnd() - lp) * .22; b[i] = Math.tanh((Math.sin(ph) + .3 * Math.sin(ph * 1.59)) * Math.exp(-t / dec) * 1.6 + lp * 2 * Math.exp(-t * 60)); } return b; },
+      snare() { const n = .19 * SR | 0, b = new Float32Array(n); let p = 0; for (let i = 0; i < n; i++) { const t = i / SR, x = rnd(); b[i] = (x - p) * .5 * Math.exp(-t * 22) + Math.sin(t * 6.283 * (190 + 90 * Math.exp(-t * 60))) * .7 * Math.exp(-t * 26); p = x * .6; } return b; },
+      hat(o) { const n = (o ? .22 : .05) * SR | 0, b = new Float32Array(n); let p = 0, q = 0; for (let i = 0; i < n; i++) { const x = rnd(), h = x - p; p = x; b[i] = (h - q) * .35 * Math.exp(-i / SR * (o ? 16 : 75)); q = h; } return b; },
+      bell(f, dec) { const n = dec * 5 * SR | 0, b = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; for (const [m, a] of [[1, 1], [1.51, .6], [2.32, .5], [2.98, .3], [4.1, .2]]) s += Math.sin(6.283 * f * m * t) * a * Math.exp(-t * m / dec); b[i] = s * .4; } return b; },
+      wood() { const n = .12 * SR | 0, b = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / SR; b[i] = (Math.sin(6.283 * 1180 * t) + .6 * Math.sin(6.283 * 1810 * t)) * Math.exp(-t * 48); } return b; },
+      pad(f, d) { const n = Math.round((d + .5) * SR), b = new Float32Array(n), a = [0, .3, .6]; let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; [1, 1.006, .994].forEach((m, k) => { a[k] = (a[k] + f * m / SR) % 1; s += a[k] * 2 - 1; }); y += (s - y) * .06; z += (y - z) * .06; b[i] = z * .5 * Math.min(1, t * 3) * Math.min(1, (d + .5 - t) * 2); } return b; }
+    };
+    const DR = { K: ['taiko', [58, .13], .55, 0, .08], O: ['taiko', [74, .34], .5, -.15, .4], o: ['taiko', [105, .2], .42, .3, .35], t: ['taiko', [330, .05], .42, .35, .2], S: ['snare', [], .62, 0, .22], h: ['hat', [0], .3, .3, .02], H: ['hat', [1], .32, .3, .05], k: ['bell', [2150, .07], .26, -.5, .2], W: ['wood', [], .5, .1, .5], G: ['bell', [196, .9], .5, 0, .6] };
+    for (const tr of song.tracks) {
+      let pos = tr.at * 16;
+      if (tr.drums) { for (const bar of tr.drums) { for (const lane of bar.split('|')) [...lane].forEach((c, i) => { const q = DR[c]; if (q) { const v = i % 4 === 0 ? 1 : .82; put((pos + i) * st16, once(c, () => I[q[0]](...q[1])), q[2] * v * (tr.v || 1), q[3], q[4]); } }); pos += 16; } continue; }
+      for (const tok of tr.notes.trim().split(/\s+/)) { const [n, l] = tok.split(':'), d = +l; if (n !== 'r') { const mute = n.endsWith('!'), nm = mute ? n.slice(0, -1) : n; put(pos * st16 + (tr.lag || 0), once(tr.i + n + d, () => I[tr.i](freq(nm), d * st16 * (tr.gate || 1), mute)), tr.v * MIX[tr.i], tr.pan || 0, tr.wet ?? .25); } pos += d; }
+      if (pos % 16) throw new Error('小節の長さが合いません: ' + tr.i + ' ' + tr.at + ' → ' + pos);
+    }
+    // 響き。2周して余韻も輪にする
+    const combs = [1187, 1423, 1601, 1867].map(m => ({ b: new Float32Array(m), i: 0, z: 0 })), ap = [241, 83].map(m => ({ b: new Float32Array(m), i: 0 })), off = 420;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < len; i++) { let s = 0; for (const c of combs) { const y = c.b[c.i]; c.z += (y - c.z) * .55; c.b[c.i] = WL[i] + c.z * .8; c.i = (c.i + 1) % c.b.length; s += y; } for (const a of ap) { const y = a.b[a.i], x = s + y * .5; a.b[a.i] = x; s = y - x * .5; a.i = (a.i + 1) % a.b.length; } if (pass) { L[i] += s * .3; R[(i + off) % len] += s * .3; } }
+    if (song.raw) return { L, R, sr: SR };
+    let pk = 0; for (let i = 0; i < len; i++) { L[i] = Math.tanh(L[i] * .7); R[i] = Math.tanh(R[i] * .7); pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); } for (let i = 0; i < len; i++) { L[i] *= .9 / pk; R[i] *= .9 / pk; }
+    return { L, R, sr: SR };
+  }
+  const rep = (s, n) => Array(n).fill(s).join(' '), RB = {}; // 根音の刻み
+  const gal = n => `${n}:2 ${n}:1 ${n}:1 ${n}:2 ${n}:1 ${n}:1 ${n}:2 ${n}:1 ${n}:1 ${n}:2 ${n}:2`, chug = (n, u) => `${n}!:2 ${n}!:1 ${n}!:1 ${n}!:2 ${u}:2 ${n}!:2 ${n}!:1 ${n}!:1 ${u}:4`;
+  const SONGS = {
+    // 第一幕 夜の江戸の町: 都節の三味線と太鼓を、疾走する低音と歪んだ弦に乗せる
+    stage1: (() => {
+      const A = `d5:3 eb5:3 d5:2 a4:2 bb4:2 a4:2 g4:2  a4:3 a4:3 g4:2 a4:4 d4:2 g4:2  bb4:3 a4:3 bb4:2 d5:4 eb5:2 d5:2  c5:3 bb4:3 g4:2 c5:2 d5:2 eb5:2 c5:2
+        d5:3 eb5:3 g5:2 a5:4 g5:2 eb5:2  d5:3 eb5:1 d5:2 bb4:2 a4:8  bb4:2 d5:2 eb5:2 d5:2 bb4:2 a4:2 g4:2 bb4:2  a4:6 bb4:2 a4:2 a4:1 a4:1 a4:4`;
+      const B = `g5:6 a5:2 bb5:8  a5:4 g5:4 eb5:4 g5:4  d5:12 eb5:2 g5:2  a5:6 g5:2 eb5:4 d5:4  eb5:6 g5:2 bb5:8  c6:4 bb5:4 g5:4 bb5:4  a5:16  a5:4 bb5:4 a5:4 g5:4`;
+      const ra = ['d', 'd', 'bb', 'c', 'd', 'd', 'bb', 'a'], rb = ['g', 'g', 'd', 'd', 'eb', 'eb', 'a', 'a'], bs = r => r.map(n => gal(n + (n === 'a' || n === 'bb' ? 1 : 2))).join(' '), gt = r => r.map(n => { const o = n === 'a' || n === 'bb' || n === 'g' ? 2 : 3; return chug(n + o, n + o); }).join(' '), long = r => r.filter((_, i) => i % 2 === 0).map(n => `${n + (n === 'a' || n === 'g' ? 2 : 3)}:16 ${n + (n === 'a' || n === 'g' ? 2 : 3)}:16`).join(' ');
+      const d1 = 'K.....K.K.......|....S.......S...|h.h.h.h.h.h.h.h.|..k...k...k...k.', d2 = 'K..K..K.K..K....|....S.......S..S|h.h.h.h.h.h.h.H.|O...........o.o.', fill = 'O..O..O.O.o.o.o.|....S...S.S.SSSS|t.tt.tt.t.t.tttt', intro = 'O.....O...O.....|t..t..t.t..t..t.|............W...', d3 = 'K...K...K...K...|....S.......S...|h.hhh.hhh.hhh.hh|O.......O.....o.';
+      const riff = 'd4:2 d4:1 d4:1 eb4:2 d4:2 a3:2 d4:2 g4:2 eb4:2';
+      return { bpm: 150, bars: 36, tracks: [
+        { at: 0, drums: [intro, intro, intro, fill, d1, d1, d1, d2, d1, d1, d1, fill, d1, d2, d1, d2, d1, d2, d1, fill, d3, d3, d3, d2, d3, d3, d3, fill, intro, intro, 'O.o.O.o.O.o.O.o.|t.t.t.t.tttttttt', fill, d2, d2, d2, fill], v: 1 },
+        { at: 0, i: 'shami', v: .62, pan: -.2, wet: .3, notes: rep(riff, 4) + ' ' + A }, { at: 12, i: 'shami', v: .58, pan: -.3, wet: .3, notes: A }, { at: 28, i: 'shami', v: .62, pan: -.2, wet: .3, notes: rep(riff, 8) },
+        { at: 12, i: 'flute', v: .42, pan: .15, wet: .55, notes: 'd5:8 eb5:4 d5:4 a4:16 bb4:8 d5:8 c5:8 eb5:8 d5:4 g5:4 a5:8 d5:16 bb4:8 g4:8 a4:16' }, { at: 20, i: 'flute', v: .55, pan: 0, wet: .6, notes: B }, { at: 28, i: 'flute', v: .42, pan: .2, wet: .7, notes: 'r:32 a5:6 bb5:2 a5:8 g5:4 eb5:4 d5:8  r:16 a4:4 bb4:4 d5:4 eb5:4 g5:8 eb5:8 d5:16' },
+        { at: 20, i: 'shami', v: .4, pan: -.5, wet: .2, notes: ['g4', 'g4', 'd4', 'd4', 'eb4', 'eb4', 'a4', 'a4'].map(n => `${n}:2 d5:1 d5:1 ${n}:2 d5:2 ${n}:2 d5:1 d5:1 ${n}:2 eb5:2`).join(' ') },
+        { at: 2, i: 'bass', v: .5, wet: 0, gate: .92, notes: gal('d2') + ' ' + gal('d2') + ' ' + bs(ra) + ' ' + bs(ra) + ' ' + bs(rb) + ' ' + rep(gal('d2'), 4) + ' ' + rep(gal('d2'), 2) + ' ' + gal('bb1') + ' ' + gal('a1') },
+        { at: 4, i: 'gtr', v: .3, pan: .5, wet: .1, notes: gt(ra) + ' ' + gt(ra) }, { at: 12, i: 'gtr', v: .28, pan: -.6, lag: .012, wet: .1, notes: gt(ra) }, { at: 20, i: 'gtr', v: .27, pan: .55, wet: .15, notes: long(rb) }, { at: 20, i: 'gtr', v: .27, pan: -.55, lag: .014, wet: .15, notes: long(rb) }, { at: 32, i: 'gtr', v: .3, pan: .3, wet: .1, notes: gt(['d', 'd', 'bb', 'a']) },
+        { at: 20, i: 'koto', v: .3, pan: .45, wet: .5, notes: ['g4 bb4 d5 g5', 'g4 bb4 eb5 g5', 'd4 a4 d5 a5', 'd4 g4 a4 d5', 'eb4 bb4 eb5 g5', 'eb4 g4 bb4 eb5', 'a4 d5 eb5 a5', 'a4 bb4 d5 eb5'].map(b => { const q = b.split(' '); return [...q, q[2], q[1], q[2], q[3]].map(n => n + ':2').join(' '); }).join(' ') }
+      ] };
+    })(),
+    // がしゃどくろ: 半音でにじり寄る低音と、地鳴りの大太鼓
+    boss: (() => {
+      const g1 = 'e2!:1 e2!:1 e2!:2 f2:2 e2!:1 e2!:1 e2!:2 bb2:2 a2:2 f2:2', g2 = 'e2!:1 e2!:1 e2!:2 g2:2 e2!:1 e2!:1 e2!:2 f2:2 d2:2 f2:2', r1 = `${g1} ${g1} ${g1} ${g2}`, up = r1.replace(/([a-g]b?)2/g, '$13'), lo = r1.replace(/!/g, '').replace(/([a-g]b?)2/g, (m, n) => n + (n === 'a' || n === 'bb' ? 1 : 2));
+      const m1 = `e5:4 f5:4 e5:4 b4:4  c5:6 b4:2 a4:8  e5:4 f5:4 a5:4 b5:4  c6:6 b5:2 a5:4 f5:4  e5:4 f5:4 e5:4 b4:4  a4:4 b4:4 c5:4 e5:4  f5:8 e5:4 c5:4  b4:16`;
+      const d1 = 'K.K...K.K.K...K.|....S.......S...|hhhhhhhhhhhhhhhh|O.......O.......', d2 = 'KKK.KKK.KKK.K.K.|....S.......S..S|h.h.h.h.h.h.h.H.|O..O..O.O..O..O.', f1 = 'O.O.OOO.o.o.oooo|....S...S.S.SSSS|k...k...k.k.kkkk', i1 = 'O...........O.O.|........t.......|G...............';
+      return { bpm: 172, bars: 32, tracks: [
+        { at: 0, drums: [i1, i1, i1, f1, d1, d1, d1, d2, d1, d1, d1, f1, d2, d2, d2, d2, d2, d2, d2, f1, i1, 'O..O..O.O..O..O.|t.t.t.t.t.t.t.t.', i1, f1, d1, d1, d1, d2, d1, d1, d1, f1] },
+        { at: 0, i: 'gtr', v: .34, pan: -.5, wet: .1, notes: rep(up, 8) }, { at: 4, i: 'gtr', v: .3, pan: .5, lag: .013, wet: .1, notes: rep(up, 7) }, { at: 0, i: 'bass', v: .5, wet: 0, gate: .95, notes: rep(lo, 8) },
+        { at: 12, i: 'flute', v: .55, pan: .1, wet: .6, notes: m1 }, { at: 24, i: 'flute', v: .5, pan: .1, wet: .6, notes: m1 }, { at: 24, i: 'flute', v: .3, pan: -.4, wet: .6, notes: m1.replace(/(\w+?)(\d):/g, (m, n, o) => n + (o - 1) + ':') },
+        { at: 4, i: 'shami', v: .55, pan: -.15, wet: .3, notes: rep('e5:1 e5:1 f5:1 e5:1 b4:2 e5:2 f5:2 e5:2 c5:2 b4:2  a4:1 a4:1 b4:1 a4:1 f4:2 a4:2 b4:2 c5:2 b4:4  e5:1 e5:1 f5:1 e5:1 b4:2 e5:2 a5:2 f5:2 e5:2 c5:2  b4:1 b4:1 c5:1 b4:1 a4:2 f4:2 e4:8', 2) },
+        { at: 0, i: 'pad', v: .5, pan: .2, wet: .8, notes: 'e3:64' }, { at: 0, i: 'pad', v: .4, pan: -.3, wet: .8, notes: 'e4:32 f4:32' }, { at: 12, i: 'pad', v: .3, pan: -.2, wet: .7, notes: 'e4:32 a4:32 e4:16 a4:16 f4:16 b4:16' }, { at: 20, i: 'pad', v: .5, pan: -.2, wet: .8, notes: 'e4:16 f4:16 bb4:16 b4:16' },
+        { at: 20, i: 'shami', v: .5, pan: .1, wet: .5, notes: 'e4:4 f4:4 e4:8 e4:4 bb4:4 a4:8 e5:2 e5:2 f5:2 e5:2 e5:1 e5:1 e5:1 e5:1 e5:4 b4:1 b4:1 b4:1 b4:1 c5:1 c5:1 c5:1 c5:1 e5:1 e5:1 e5:1 e5:1 f5:1 f5:1 f5:1 f5:1' }
+      ] };
+    })(),
+    // 第二幕 川と海辺: 寄せては返す3・3・2の拍に、琴のさざ波と三味線の船唄
+    stage2: (() => {
+      const tre = n => `${n}:3 ${n}:3 ${n}:2 ${n}:3 ${n}:3 ${n}:2`, ch = n => `${n}!:1 ${n}!:1 ${n}!:1 ${n}:3 ${n}!:1 ${n}!:1 ${n}!:1 ${n}!:1 ${n}!:1 ${n}:3 ${n}!:1 ${n}!:1`, map = (a, f) => a.map(f).join(' ');
+      const ra = ['c', 'c', 'ab', 'ab', 'f', 'f', 'g', 'g'], rb = ['ab', 'c', 'f', 'c', 'c', 'f', 'g', 'g'], bo = n => n + (n === 'c' || n === 'f' ? 2 : 1), go = n => n + (n === 'c' ? 3 : 2);
+      const A = `c5:3 d5:3 eb5:2 g5:4 eb5:2 d5:2  c5:4 g4:2 ab4:2 g4:8  ab4:3 c5:3 d5:2 eb5:4 d5:2 c5:2  d5:6 eb5:2 c5:8  f5:3 eb5:3 d5:2 c5:4 ab4:2 c5:2  eb5:4 d5:4 c5:4 ab4:4  g4:2 ab4:2 c5:2 d5:2 eb5:4 d5:4  g5:6 ab5:2 g5:8`;
+      const B = `c6:6 g5:2 ab5:8  g5:4 ab5:4 g5:4 eb5:4  f5:12 g5:2 ab5:2  g5:16  eb5:6 f5:2 g5:8  ab5:4 g5:4 f5:4 eb5:4  d5:8 eb5:4 f5:4  g5:16`, wv = { c: 'c4 eb4 g4 c5', ab: 'ab3 c4 eb4 ab4', f: 'f3 ab3 c4 f4', g: 'g3 c4 d4 g4' }, rip = n => { const q = wv[n].split(' '); return [q[0], q[1], q[2], q[3], q[2], q[3], q[2], q[1]].map(x => x + ':2').join(' '); };
+      const i1 = 'O.....O.....o...|....t.....t.....', d1 = 'K.....K.K.....K.|....S.......S...|h.hhh.hhh.hhh.hh|...k..k....k..k.', d2 = 'K..K..K.K..K..K.|....S.......S..S|h.hhh.hhh.hhh.hH|O.....O.....o.o.', f1 = 'O..O..O.o.o.oooo|....S..SS.S.SSSS|t.tt.tt.ttt.tttt', d3 = 'K..K..K.K..K..K.|....S.......S...|hhhhhhhhhhhhhhhh|O.......O..O....', sf = 'O..O..O.O..O..O.|........W.....W.|h..h..h.h..h..h.';
+      return { bpm: 138, bars: 36, tracks: [
+        { at: 0, drums: [i1, i1, sf, f1, d1, d1, d1, d2, d1, d1, d1, f1, d2, d1, d2, d1, d2, d1, d2, f1, d3, d3, d3, d2, d3, d3, d3, f1, i1, i1, sf, sf, d2, d2, d2, f1] }, { at: 0, i: 'koto', v: .5, pan: -.35, wet: .5, notes: map(['c', 'c', 'ab', 'g'], rip) + ' ' + map(ra, rip) + ' ' + map(ra, rip) + ' ' + map(rb, rip) + ' ' + map(['c', 'ab', 'f', 'g', 'c', 'ab', 'f', 'g'], rip) },
+        { at: 4, i: 'shami', v: .64, pan: .15, wet: .3, notes: A }, { at: 12, i: 'shami', v: .62, pan: .15, wet: .3, notes: A }, { at: 28, i: 'shami', v: .6, pan: .1, wet: .35, notes: 'c5:1 c5:1 d5:1 c5:1 g4:2 c5:2 eb5:2 d5:2 c5:2 g4:2  ab4:1 ab4:1 c5:1 ab4:1 g4:2 ab4:2 c5:2 d5:2 eb5:4  f5:1 f5:1 g5:1 f5:1 eb5:2 d5:2 c5:2 ab4:2 c5:4  d5:2 eb5:2 d5:2 c5:2 g4:8 ' + A.split('  ').slice(0, 2).join(' ') + ' f5:3 eb5:3 d5:2 c5:4 ab4:2 c5:2 g4:2 c5:2 d5:2 eb5:2 g5:8' },
+        { at: 12, i: 'flute', v: .42, pan: -.1, wet: .6, notes: 'g5:16 eb5:8 d5:8 c5:16 ab4:8 c5:8 f5:12 g5:4 ab5:8 f5:8 d5:8 eb5:8 g5:16' }, { at: 20, i: 'flute', v: .56, pan: 0, wet: .6, notes: B }, { at: 28, i: 'flute', v: .4, pan: .2, wet: .7, notes: 'g5:12 ab5:4 g5:16 r:16 g4:4 c5:4 d5:4 eb5:4 g5:16 c6:16 ab5:8 f5:8 g5:16' },
+        { at: 2, i: 'bass', v: .5, wet: 0, gate: .92, notes: map(['ab', 'g', ...ra, ...ra, ...rb, 'c', 'ab', 'f', 'g', 'c', 'ab', 'f', 'g'], n => tre(bo(n))) }, { at: 4, i: 'gtr', v: .26, pan: .55, wet: .1, notes: map([...ra, ...ra], n => ch(go(n))) }, { at: 12, i: 'gtr', v: .25, pan: -.6, lag: .013, wet: .1, notes: map(ra, n => ch(go(n))) }, { at: 20, i: 'gtr', v: .26, pan: .55, wet: .15, notes: map(rb, n => go(n) + ':16') }, { at: 20, i: 'gtr', v: .26, pan: -.55, lag: .014, wet: .15, notes: map(rb, n => go(n) + ':16') }, { at: 32, i: 'gtr', v: .28, pan: .3, wet: .1, notes: map(['c', 'ab', 'f', 'g'], n => ch(go(n))) },
+        { at: 20, i: 'shami', v: .38, pan: .5, wet: .2, notes: map(rb, n => { const q = wv[n].split(' '); return `${q[3]}:1 ${q[3]}:1 ${q[2]}:1 ${q[3]}:3 ${q[2]}:2 ${q[3]}:1 ${q[3]}:1 ${q[2]}:1 ${q[3]}:3 ${q[1]}:2`; }) }
+      ] };
+    })(),
+    // 海坊主: うねる低い波と、半音でぶつかる唄
+    boss2: (() => {
+      const r1 = 'd2!:2 d2!:1 d2!:1 eb2:2 d2!:2 ab2:2 g2:2 eb2:4', r2 = 'd2!:2 d2!:1 d2!:1 f2:2 d2!:2 eb2:2 c2:2 eb2:4', rr = `${r1} ${r1} ${r1} ${r2}`, up = rr.replace(/([a-g]b?)2/g, '$13'), lo = rr.replace(/!/g, '').replace(/ab2/g, 'ab1').replace(/g2/g, 'g1');
+      const m = `d5:6 eb5:2 d5:4 a4:4  bb4:8 a4:8  d5:6 eb5:2 g5:4 a5:4  bb5:12 a5:4  d6:8 bb5:4 a5:4  g5:4 a5:4 eb5:8  f5:4 eb5:4 d5:4 c5:4  d5:16`, sh = 'd5:1 d5:1 eb5:1 d5:1 a4:2 d5:2 eb5:2 d5:2 c5:2 a4:2  g4:1 g4:1 a4:1 g4:1 eb4:2 g4:2 a4:2 bb4:2 a4:4  d5:1 d5:1 eb5:1 d5:1 g5:2 eb5:2 d5:2 c5:2 bb4:2 a4:2  bb4:1 a4:1 bb4:1 a4:1 g4:2 eb4:2 d4:8';
+      const w1 = 'O.......O.......|G...............|............o.o.', w2 = 'O..O..O.O..O..O.|t.t.t.t.tttttttt', d1 = 'K.K.K.K.K.K.K.K.|....S.......S...|hhhhhhhhhhhhhhhh|O..O..O.........', d2 = 'KK.KKK.KKK.KKK.K|....S.......S..S|h.hHh.hHh.hHh.hH|O.....O...O.....', f = 'O.OOO.OOo.ooo.oo|....S.S.S.S.SSSS|kkkkkkkkkkkkkkkk';
+      return { bpm: 164, bars: 32, tracks: [
+        { at: 0, drums: [w1, w1, w2, f, d1, d1, d1, d2, d1, d1, d1, f, d2, d2, d2, d2, d2, d2, d2, f, w1, w1, w1, w2, d1, d1, d1, d2, d2, d2, d2, f] }, { at: 0, i: 'gtr', v: .33, pan: -.5, wet: .1, notes: rep(up, 8) }, { at: 4, i: 'gtr', v: .3, pan: .5, lag: .013, wet: .1, notes: rep(up, 7) }, { at: 0, i: 'bass', v: .5, wet: 0, gate: .95, notes: rep(lo, 8) },
+        { at: 4, i: 'shami', v: .55, pan: -.15, wet: .3, notes: rep(sh, 2) }, { at: 12, i: 'flute', v: .55, pan: .1, wet: .6, notes: m }, { at: 24, i: 'flute', v: .52, pan: .1, wet: .6, notes: m }, { at: 24, i: 'shami', v: .42, pan: -.3, wet: .3, notes: rep(sh, 2) },
+        { at: 0, i: 'pad', v: .45, pan: .2, wet: .8, notes: 'd3:32 eb3:32' }, { at: 12, i: 'pad', v: .3, pan: -.2, wet: .7, notes: 'd4:32 g4:32 bb4:16 eb4:16 f4:16 d4:16' }, { at: 20, i: 'pad', v: .5, pan: -.1, wet: .8, notes: 'd4:16 eb4:16 ab4:16 a4:16' }, { at: 20, i: 'koto', v: .5, pan: .3, wet: .7, notes: 'd4:2 eb4:2 a4:2 bb4:2 d5:2 bb4:2 a4:2 eb4:2 '.repeat(2) + 'ab4:2 bb4:2 d5:2 eb5:2 ab5:2 eb5:2 d5:2 bb4:2 a4:1 bb4:1 d5:1 eb5:1 a4:1 bb4:1 d5:1 eb5:1 g5:4 a5:4' }
+      ] };
+    })(),
+    // 題名と猫選び: 月夜の琴と尺八
+    title: (() => {
+      const ar = b => { const q = b.split(' '); return [q[0], q[1], q[2], q[3], q[4], q[3], q[2], q[1]].map(n => n + ':2').join(' '); }, bars = ['d3 a3 d4 eb4 a4', 'd3 a3 d4 g4 a4', 'bb2 g3 d4 eb4 bb4', 'a2 a3 d4 eb4 a4', 'g2 g3 bb3 d4 g4', 'bb2 g3 bb3 d4 g4', 'a2 a3 bb3 d4 a4', 'd3 a3 d4 eb4 d5'], d = 'O...........o...|................', e = 'O.......o.....o.|t...t...t.t.t...', w = 'O...............|............W.WW';
+      return { bpm: 88, bars: 16, tracks: [
+        { at: 0, i: 'koto', v: .6, pan: -.2, wet: .5, notes: [...bars, ...bars].map(ar).join(' ') },
+        { at: 2, i: 'flute', v: .5, pan: .15, wet: .8, notes: 'a4:8 bb4:4 a4:4 d5:12 eb5:4  d5:6 bb4:2 a4:8 g4:16  bb4:8 a4:4 g4:4 a4:12 bb4:4 a4:16' }, { at: 9, i: 'flute', v: .55, pan: .1, wet: .8, notes: 'a5:12 g5:4 eb5:8 d5:8  bb4:4 d5:4 eb5:8 d5:16 g5:6 eb5:2 d5:4 bb4:4  a4:16 d5:16' },
+        { at: 0, drums: [w, d, d, d, d, d, d, e, w, e, e, e, e, e, e, e], v: .7 }, { at: 8, i: 'bass', v: .34, wet: .1, notes: 'd2:16 d2:16 bb1:16 a1:16 g1:16 bb1:16 a1:16 d2:16' }, { at: 0, i: 'pad', v: .3, wet: .7, notes: 'd3:32 g3:16 a3:16 g3:32 a3:16 d3:16 d3:32 bb3:16 a3:16 g3:32 a3:16 d3:16' }
+      ] };
+    })()
+  };
+  return { SONGS, render };
+}
+if (typeof module !== 'undefined') module.exports = MusicLib;
+
+const Music = {
+  want: null, now: null, bufs: {}, wait: {}, on: true, node: null, duck: 1,
+  // 計算は裏で行い、画面を止めない
+  prepare(n) {
+    if (this.bufs[n] || this.wait[n] || !Snd.ac) return; this.wait[n] = 1;
+    const done = r => { const b = Snd.ac.createBuffer(2, r.L.length, r.sr); b.copyToChannel(r.L, 0); b.copyToChannel(r.R, 1); this.bufs[n] = b; this.sync(); };
+    const slow = () => setTimeout(() => { const m = MusicLib(); done(m.render(m.SONGS[n])); }, 50);
+    try {
+      if (!this.wk) { this.wk = new Worker(URL.createObjectURL(new Blob([`const M=(${MusicLib.toString()})();onmessage=e=>{const r=M.render(M.SONGS[e.data]);postMessage({n:e.data,...r},[r.L.buffer,r.R.buffer])}`], { type: 'text/javascript' }))); this.cb = {}; this.wk.onmessage = e => { const f = this.cb[e.data.n]; delete this.cb[e.data.n]; f && f[0](e.data); }; this.wk.onerror = () => { const c = this.cb; this.cb = {}; for (const k in c) c[k][1](); }; }
+      this.cb[n] = [done, slow]; this.wk.postMessage(n);
+    } catch (e) { slow(); }
+  },
+  play(n) { this.want = n; this.sync(); },
+  level() { return this.on && !Snd.mute ? .5 * this.duck : 0; },
+  setDuck(v) { if (v !== this.duck) { this.duck = v; this.vol(); } },
+  vol() { if (this.node) this.node.g.gain.setTargetAtTime(this.level(), Snd.ac.currentTime, .08); },
+  sync() {
+    if (!Snd.ac) return; if (!this.wait.title) for (const n of ['title', 'stage1', 'boss', 'stage2', 'boss2']) this.prepare(n);
+    if (this.now === this.want) return; if (this.want && !this.bufs[this.want]) { this.prepare(this.want); if (this.node) this.fade(); this.now = null; return; }
+    this.fade(); this.now = this.want; if (!this.want) return;
+    const a = Snd.ac, s = a.createBufferSource(), g = a.createGain(); s.buffer = this.bufs[this.want]; s.loop = true; g.gain.value = this.level(); s.connect(g).connect(a.destination); s.start(); this.node = { s, g };
+  },
+  fade() { if (!this.node) return; const { s, g } = this.node, t = Snd.ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .25); s.stop(t + 1.5); this.node = null; }
+};
