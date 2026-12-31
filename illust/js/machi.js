@@ -95,11 +95,13 @@ function machiTargets() {
 // お地蔵さまの記録。1つだけ覚える
 const Tsuzuki = {
   get(s) { try { const v = JSON.parse(localStorage.getItem('ayakashi-jizo') || '{}'); return v[s] === undefined ? null : v[s]; } catch (e) { return null; } },
-  set(s, i) { try { const v = JSON.parse(localStorage.getItem('ayakashi-jizo') || '{}'); if (i === null) delete v[s]; else v[s] = i; localStorage.setItem('ayakashi-jizo', JSON.stringify(v)); } catch (e) {} },
+  set(s, i) { try { const v = JSON.parse(localStorage.getItem('ayakashi-jizo') || '{}'); if (i === null) delete v[s]; else v[s] = i; localStorage.setItem('ayakashi-jizo', JSON.stringify(v)); const n = this.cats(); if (i === null) delete n[s]; else n[s] = G.got; localStorage.setItem('ayakashi-jizo-neko', JSON.stringify(n)); } catch (e) {} },
+  cats() { try { return JSON.parse(localStorage.getItem('ayakashi-jizo-neko') || '{}') || {}; } catch (e) { return {}; } }, // それまでに助けた町の猫の番号
   put(i) { if (typeof G.stage === 'number' && !G.auto) this.set(G.stage, i); }, name(s, i) { const S = STAGES[s], x = S.jizo[i]; let n = S.name; for (const z of S.zones) if (x > z[0] - 60 && z[1]) n = z[1]; return n; }
 };
 // お地蔵さまから始める。途中からなので、「倒れずに」「傷なし」の褒美は付かない
-function fromJizo(who, stage, i) {
+function fromJizo(who, stage, i) { const got = Tsuzuki.cats()[stage]; jizoGo(who, stage, i); if (Array.isArray(got)) { G.got = got.filter((n, k) => n >= 0 && n < st.captives.length && got.indexOf(n) === k); G.held = G.got.length; G.caps = G.caps.filter(c => !G.got.includes(c.slot)); } }
+function jizoGo(who, stage, i) {
   newGame(who, stage); if (st.mt) return fesFrom(i + 1); if (st.si) return siFrom(i + 1); if (st.yu) return yuFrom(i + 1); if (st.bk) return bkFrom(i + 1); const x = st.jizo[i], p = G.pl; Object.assign(p, { x, safe: x }); G.cam = clamp(x - 150, 0, st.bossX - VW); G.pc = G.cam; G.falls = 1; G.hurts = 1; for (let j = 0; j <= i; j++) G.jz[j] = 1; G.waveI = st.waves.filter(w => w.cam < G.cam).length; G.hzI = st.haz.filter(h => h[0] < G.cam).length; for (const s of st.spawns) if ((s[3] || s[0] + VW) < G.cam) G.sd.add(s);
   if (st.ya) for (const R of G.yr) if (R.x < x) { R.st = 2; R.op = 1; R.open = true; G.solved++; }
 }
