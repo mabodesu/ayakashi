@@ -99,7 +99,7 @@ function drawToro(g, cam) {
 }
 
 /* ---------- 猫の声 ---------- 倒れた時の悲しい「にゃー」と、復活した時の「復活にゃあー」 */
-function catDown(p) { Snd.meow('down', p.who); fx('msg', p.x, Math.min(p.y, GY) - 46, { s: 'にゃー…', vy: -.25, life: 80, size: 30 }); }
+function catDown(p) { loseCats(p); Snd.meow('down', p.who); fx('msg', p.x, Math.min(p.y, GY) - 46, { s: 'にゃー…', vy: -.25, life: 80, size: 30 }); }
 function catBack(p) {
   Snd.meow('revive', p.who); fx('msg', p.x, GY - 74, { s: '復活にゃあー', vy: -.16, life: 105, size: 34 });
   for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, v = i % 2 ? 2.2 : 1.3; fx('petal', p.x, p.y - 18, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - .5, c: ['#ffb8d0', '#fff0c0', '#ffffff'][i % 3], life: 34 }); }
