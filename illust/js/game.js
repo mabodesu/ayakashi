@@ -167,7 +167,7 @@ function stepEnemies() {
     }
     voiceStep(e, on);
     // 陣が張られた時、画面の外の水に残った妖怪は去る(倒せずに進めなくなるのを防ぐ)
-    if (e.y > G.cy + VH + 50 && !FOES[e.type].mid || G.wave && (e.type === 'funa' || e.type === 'isonade') && e.x < G.cam - 10 || !FOES[e.type].mid && (e.x < G.cam - 130 || e.x > G.cam + VW + 260)) { G.en = G.en.filter(o => o !== e); continue; }
+    if (e.y > G.cy + VH + 50 && !FOES[e.type].mid || G.wave && (e.type === 'funa' || e.type === 'isonade') && e.x < G.cam - 10 || !FOES[e.type].mid && (e.x < G.cam - 150 || e.x > G.cam + VW + 260)) { if (e.src && e.y < G.cy + VH + 50) G.sd.delete(e.src); G.en = G.en.filter(o => o !== e); continue; }
     if (!p.dead && p.inv <= 0) { const F = FOES[e.type], b = ebox(e); if (F.touch ? F.touch(e).some(q => hitBox(pb, q)) : hitBox(pb, { x: b.x + 4, y: b.y + 4, w: b.w - 8, h: b.h - 6 })) hurt(); }
   }
 }
@@ -213,8 +213,7 @@ function saveBest() { G.best = Math.max(G.best, G.score); try { localStorage.set
 function stepWorld() {
   const p = G.pl;
   // カメラと敵の出現
-  const w = (G.lay ? st[G.lay].waves : st.waves)[G.waveI], lim = G.wave ? G.wave.cam : w ? w.cam : st.bossX, tgt = Math.min(p.x - 150, lim, st.w - VW); if (tgt > G.cam) G.cam = Math.min(tgt, G.cam + 3.2);
-  while (G.spI < st.spawns.length && st.spawns[G.spI][0] <= G.cam) { const s = st.spawns[G.spI++]; if (!G.lay) spawn(s[1], s[2], 0, s[3]); } if (st.up) for (const L of ['up', 'down']) { const Q = st[L].spawns; while (G.si[L] < Q.length && Q[G.si[L]][0] <= G.cam) { const s = Q[G.si[L]++]; if (G.lay === L && !p.climb && G.cam - s[0] < 40) spawn(s[1], s[2]); } }
+  const w = (G.lay ? st[G.lay].waves : st.waves)[G.waveI]; camStep(p, w); spawnStep();
   if (!G.wave && w && G.cam >= w.cam - .5) { G.wave = { cam: w.cam, t: 0, i: 0, list: w.list }; Snd.play('moan'); }
   if (G.wave) { const v = G.wave; v.t++; while (v.i < v.list.length && (v.list[v.i][0] <= v.t || (!G.en.length && v.t > 30))) { spawn(v.list[v.i][1], v.list[v.i][2]); v.i++; } if (v.i >= v.list.length && !G.en.length) { G.wave = null; G.waveI++; G.go = 200; Snd.play('go'); } }
   if (!G.boss && G.cam >= st.bossX - .5) { G.en = []; st.boss === 'umi' ? umiStart() : bossStart(); }
@@ -222,8 +221,8 @@ function stepWorld() {
   stepExtras();
   // 助けを待つ町の猫
   const pb = pbox();
-  G.caps = G.caps.filter(c => { c.t++; if (!c.s) { if (c.hitT) c.hitT--; if (!c.cage && !p.dead && (hitBox(pb, { x: c.x - 10, y: c.y - 28, w: 20, h: 28 }) || p.arm === 'slash' && p.at < 14 && hitBox(slashBox(), { x: c.x - 8, y: c.y - 28, w: 16, h: 28 }))) saveCat(c); } else if (c.t === 26) { const inset = [...st.platforms].find(f => Math.abs(f.y - c.y) < 1 && c.x > f.x && c.x < f.x + f.w); drop(inset ? clamp(c.x + 24, inset.x + 14, inset.x + inset.w - 14) : c.x + 24, c.y - 20, c.item); } else if (c.t > 40) { c.x -= 1.9; c.vy = (c.vy || 0) + .25; const f = floorAt(c.x, c.y, c.y + c.vy); if (f !== null) { c.y = f; c.vy = 0; } else c.y += c.vy; } return c.x > G.cam - 30 && c.y < 480; });
-  G.items = G.items.filter(i => { i.t++; i.vy = Math.min(i.vy + .2, 5); const f = i.vy > 0 ? floorAt(i.x, i.y, i.y + i.vy) : null; if (f !== null) { i.y = f; i.vy = 0; } else i.y += i.vy; if (!p.dead && i.t > 14 && hitBox(pb, { x: i.x - 14, y: i.y - 24, w: 28, h: 24 })) { Snd.play('item'); let s; if (i.k === 'gun' || i.k === 'hana') { p.gun = Math.min((p.gk === i.k ? p.gun : 0) + (i.k === 'gun' ? 20 : 15), 60); p.gk = i.k; s = i.k === 'gun' ? '火縄銃' : '花火筒'; } else if (i.k === 'tofu') { p.hp = p.C.hp; s = '紅葉豆腐で体力満タン'; } else if (i.k === 'maki') { s = '奥義の巻物'; kiUp(50); } else if (i.k === 'bomb') { p.bombs += 5; s = '焙烙玉+5'; } else { p.hp = Math.min(p.C.hp, p.hp + 2); s = '体力回復'; } fx('msg', i.x, i.y - 40, { s, vy: -.4, life: 60 }); addScore(100); return false; } return i.x > G.cam - 20 && i.y < 440; });
+  G.caps = G.caps.filter(c => { c.t++; if (!c.s) { if (c.hitT) c.hitT--; if (!c.cage && !p.dead && (hitBox(pb, { x: c.x - 10, y: c.y - 28, w: 20, h: 28 }) || p.arm === 'slash' && p.at < 14 && hitBox(slashBox(), { x: c.x - 8, y: c.y - 28, w: 16, h: 28 }))) saveCat(c); } else if (c.t === 26) { const inset = [...st.platforms].find(f => Math.abs(f.y - c.y) < 1 && c.x > f.x && c.x < f.x + f.w); drop(inset ? clamp(c.x + 24, inset.x + 14, inset.x + inset.w - 14) : c.x + 24, c.y - 20, c.item); } else if (c.t > 40) { c.x -= 1.9; c.vy = (c.vy || 0) + .25; const f = floorAt(c.x, c.y, c.y + c.vy); if (f !== null) { c.y = f; c.vy = 0; } else c.y += c.vy; } return !(c.s && c.x < G.cam - 30) && c.y < 480; });
+  G.items = G.items.filter(i => { i.t++; i.vy = Math.min(i.vy + .2, 5); const f = i.vy > 0 ? floorAt(i.x, i.y, i.y + i.vy) : null; if (f !== null) { i.y = f; i.vy = 0; } else i.y += i.vy; if (!p.dead && i.t > 14 && hitBox(pb, { x: i.x - 14, y: i.y - 24, w: 28, h: 24 })) { Snd.play('item'); let s; if (i.k === 'gun' || i.k === 'hana') { p.gun = Math.min((p.gk === i.k ? p.gun : 0) + (i.k === 'gun' ? 20 : 15), 60); p.gk = i.k; s = i.k === 'gun' ? '火縄銃' : '花火筒'; } else if (i.k === 'tofu') { p.hp = p.C.hp; s = '紅葉豆腐で体力満タン'; } else if (i.k === 'maki') { s = '奥義の巻物'; kiUp(50); } else if (i.k === 'bomb') { p.bombs += 5; s = '焙烙玉+5'; } else { p.hp = Math.min(p.C.hp, p.hp + 2); s = '体力回復'; } fx('msg', i.x, i.y - 40, { s, vy: -.4, life: 60 }); addScore(100); return false; } return i.y < 440; });
 }
 function stepFx() { G.fx = G.fx.filter(f => { f.t++; if (f.t < 0) return true; f.x += f.vx; f.y += f.vy; if (f.type === 'spark' || f.type === 'wood' || f.type === 'corpse' || f.type === 'sumi') f.vy += .2; if (f.type === 'wisp') f.x += Math.sin(f.t / 5) * .7; return f.t < f.life; }); if (G.shake > 0) G.shake--; }
 

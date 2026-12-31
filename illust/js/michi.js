@@ -7,8 +7,8 @@ const REST = 20; // 蔦や井戸の前で、上か下を押し続けて入るま
    up / down: x0, x1 床の端、pits 床の切れ目、high [x, 幅, 床からの高さ, 種類]、spawns、waves(地上と同じカメラの位置で止まる)、door ひみつの戸
    climbs: x と、上の端 y0、下の端 y1。k は tsuta(蔦)か ido(井戸の縄) */
 const vine = x => ({ x, y0: GY + LO.up, y1: GY, k: 'tsuta' }), well = x => ({ x, y0: GY, y1: GY + LO.down, k: 'ido' });
-STAGE1.climbs = [vine(452), vine(1440), vine(2446), well(654), well(1636), well(2846)]; STAGE1.door = 1504;
-STAGE1.barrels = [180, 345, 1060, 1395, 1900, 2100, 2256, 2560];
+STAGE1.climbs = [vine(452), vine(856), vine(1070), vine(1440), vine(2446), vine(2764), well(654), well(1636), well(1900), well(2846)]; STAGE1.door = 1504;
+STAGE1.barrels = [180, 345, 1130, 1395, 1965, 2100, 2256, 2560];
 STAGE1.up = { x0: 420, x1: 2816, door: 1520, pits: [[640, 690], [1290, 1340], [1600, 1645], [2380, 2422]],
   high: [[520, 70, 46], [600, 54, 84, 'tako'], [730, 80, 50], [840, 54, 92, 'tako'], [930, 90, 48], [1060, 60, 92], [1160, 70, 48], [1240, 54, 88, 'tako'], [1370, 60, 46], [1470, 54, 90, 'tako'], [1540, 60, 48], [1690, 54, 70, 'tako'], [1780, 90, 48], [1880, 54, 92, 'tako'], [1980, 80, 48], [2100, 60, 90], [2190, 70, 46], [2320, 54, 72, 'tako'], [2460, 80, 48], [2560, 54, 92, 'tako'], [2640, 80, 46]],
   spawns: [[300, 'chochin', 1], [360, 'zori', 1], [366, 'zori', 1], [430, 'itsumade', 1], [500, 'karakasa', 1], [560, 'itsumade', 1], [620, 'zori', 1], [626, 'zori', -1], [690, 'kozo', 1], [780, 'chochin', 1],
@@ -21,10 +21,10 @@ STAGE1.down = { x0: 600, x1: 2890, door: 1540, pits: [[770, 816], [1400, 1450], 
     [1200, 'zori', 1], [1240, 'akaname', 1], [1300, 'karakasa', 1], [1370, 'chochin', 1], [1430, 'akaname', 1], [1500, 'zori', 1], [1506, 'zori', 1], [1512, 'zori', -1], [1570, 'akaname', 1], [1640, 'kozo', 1], [1700, 'akaname', -1], [1750, 'karakasa', 1], [2170, 'akaname', 1], [2220, 'zori', 1], [2226, 'zori', -1], [2280, 'chochin', 1], [2330, 'akaname', 1], [2390, 'karakasa', 1], [2430, 'akaname', 1]],
   waves: [{ cam: 880, list: [[0, 'akaname', 1], [40, 'zori', -1], [48, 'zori', 1], [110, 'akaname', -1], [170, 'karakasa', 1], [230, 'zori', 1], [238, 'zori', -1], [300, 'akaname', 1], [340, 'kozo', -1]] },
     { cam: 1900, list: [[0, 'akaname', 1], [30, 'akaname', -1], [100, 'chochin', 1], [150, 'zori', 1], [156, 'zori', -1], [220, 'karakasa', 1], [290, 'akaname', 1], [330, 'kozo', -1], [9999, 'oboro', 1]] }] };
-STAGE2.climbs = [vine(284), vine(1556), vine(2386), well(2936)]; STAGE2.door = 1256;
-STAGE2.barrels = [240, 610, 925, 1360, 1530, 2010, 2340, 2560]; STAGE2.gama = [1480, 2280];
+STAGE2.climbs = [vine(284), vine(590), vine(1145), vine(1556), vine(2135), vine(2386), vine(2546), well(2936)]; STAGE2.door = 1256;
+STAGE2.barrels = [240, 625, 925, 1360, 1530, 2010, 2340, 2574]; STAGE2.gama = [1480, 2280];
 STAGE2.up = { x0: 250, x1: 2950, door: 1330, pits: [[470, 520], [820, 868], [1040, 1100], [1610, 1662], [1800, 1856], [2150, 2196], [2436, 2486]],
-  high: [[360, 80, 46], [450, 54, 88, 'tako'], [560, 80, 48], [660, 54, 92, 'tako'], [740, 60, 46], [900, 80, 48], [990, 54, 84, 'tako'], [1160, 90, 46], [1270, 54, 92, 'tako'], [1400, 90, 48], [1500, 54, 88, 'tako'], [1590, 54, 56, 'tako'], [1700, 80, 48], [1780, 54, 92, 'tako'], [1900, 90, 46], [2040, 54, 88, 'tako'], [2100, 60, 46], [2240, 80, 48], [2350, 54, 90, 'tako'], [2540, 80, 46], [2660, 54, 92, 'tako'], [2760, 90, 48], [2860, 54, 88, 'tako']],
+  high: [[360, 80, 46], [450, 54, 88, 'tako'], [612, 70, 48], [690, 54, 92, 'tako'], [752, 56, 46], [900, 80, 48], [990, 54, 84, 'tako'], [1176, 80, 46], [1270, 54, 92, 'tako'], [1400, 90, 48], [1500, 54, 88, 'tako'], [1590, 54, 56, 'tako'], [1700, 80, 48], [1780, 54, 92, 'tako'], [1900, 90, 46], [2040, 54, 88, 'tako'], [2056, 58, 46], [2240, 80, 48], [2350, 54, 90, 'tako'], [2574, 66, 46], [2660, 54, 92, 'tako'], [2760, 90, 48], [2860, 54, 88, 'tako']],
   spawns: [[140, 'chochin', 1], [200, 'itsumade', 1], [270, 'azuki', 1], [340, 'itsumade', 1], [400, 'karakasa', 1], [470, 'sazae', 1], [540, 'itsumade', 1], [600, 'chochin', 1], [660, 'azuki', 1], [730, 'itsumade', 1], [800, 'karakasa', 1], [870, 'nure', 1], [940, 'itsumade', 1],
     [1420, 'itsumade', 1], [1470, 'azuki', 1], [1540, 'karakasa', 1], [1600, 'itsumade', 1], [1680, 'sazae', 1], [1740, 'chochin', 1], [1800, 'itsumade', 1], [1880, 'azuki', 1], [1950, 'nure', 1], [2030, 'itsumade', 1], [2110, 'karakasa', 1], [2200, 'itsumade', 1], [2260, 'chochin', 1]],
   waves: [{ cam: 1150, list: [[0, 'itsumade', 1], [40, 'karakasa', -1], [110, 'azuki', 1], [170, 'sazae', 1], [240, 'itsumade', -1], [300, 'chochin', 1], [340, 'itsumade', 1], [390, 'karakasa', 1]] },
@@ -45,12 +45,25 @@ const topAt = (x, lay) => { let y = GY + LO[lay]; for (const p of st.platforms) 
 
 // 幕の始め。町の猫と招き猫は、道ごとに同じ数だけ置く。同じ番(slot)の猫は、どれか1匹を助けると、ほかの道からは消える。だからどの道でも数は同じ
 function startMichi() {
-  Object.assign(G, { hk: 0, flashT: 0, henN: -1, henT: 0, zk: null, lay: 0, cy: 0, si: { up: 0, down: 0 }, bonus: 0, room: null, fade: 0, doorT: 0 }); G.caps.forEach((c, i) => { c.slot = i; }); G.neko.forEach((n, i) => { n.slot = i; }); G.nekoAll = G.neko.length;
+  Object.assign(G, { sd: new Set(), pc: -1, look: LOOK_R, lookT: 0, went: {}, hk: 0, flashT: 0, henN: -1, henT: 0, zk: null, lay: 0, cy: 0, si: { up: 0, down: 0 }, bonus: 0, room: null, fade: 0, doorT: 0 }); G.caps.forEach((c, i) => { c.slot = i; }); G.neko.forEach((n, i) => { n.slot = i; }); G.nekoAll = G.neko.length;
   if (!st.up) return; for (const L of ['up', 'down']) { const S = st[L], ok = x => x > S.x0 + 20 && x < S.x1 - 20;
     st.captives.forEach(([x, , item, v, ori], i) => { if (ok(x)) G.caps.push({ cage: ori ? CAGE : 0, x, y: topAt(x, L), item, v, s: 0, t: 0, slot: i }); }); st.neko.forEach((x, i) => { if (ok(x)) G.neko.push({ x, y: topAt(x, L), s: 0, t: 0, slot: i }); });
     for (const [x, y] of S.coins) G.coins.push({ x, y }); }
 }
 const oneSlot = (list, c) => list.filter(o => o === c || o.slot !== c.slot);
+
+/* ---------- 自由に動ける地図 ---------- 画面は猫について左右へ動く。陣とボスの間だけ止まる */
+const LOOK_R = 150, LOOK_L = 232; // 画面の左端から猫までの幅。向かう先が広く見えるように、進む向きで変える
+function camStep(p, w) {
+  if (G.room) return; const v = p.dead || p.hurt ? 0 : p.vx; if (v > .3) G.lookT = Math.max(1, G.lookT + 1); else if (v < -.3) G.lookT = Math.min(-1, G.lookT - 1);
+  G.look += clamp((G.lookT < -14 ? LOOK_L : G.lookT > 0 ? LOOK_R : G.look) - G.look, -1.7, 1.7); if (G.wave || G.boss) { const c = G.boss ? st.bossX : G.wave.cam; G.cam += clamp(c - G.cam, -3.2, 3.2); return; }
+  const lim = Math.min(w ? w.cam : st.bossX, st.w - VW), to = clamp(p.x - G.look, 0, lim); G.cam += clamp(to - G.cam, -3.4, 3.4);
+}
+// 妖怪は、それぞれの持ち場が画面の端に来た時に出る。討ったものは戻っても出ない。討たずに離れたものは、また持ち場に戻る
+function spawnStep() {
+  const c = G.cam, o = G.pc, L = G.lay ? st[G.lay].spawns : st.spawns, p = G.pl; G.pc = c; if (c === o || Math.abs(c - o) > 9 || G.wave || G.boss || p.climb || p.well) return;
+  for (const s of L) { if (G.sd.has(s)) continue; let e; if (c > o) { if (s[0] > o && s[0] <= c) e = spawn(s[1], s[2], 0, s[3]); } else { const x = s[3] || (s[2] > 0 ? s[0] + VW + 20 : s[0] - 20); if (x >= c - 20 && x < o - 20) e = spawn(s[1], -1, 0, s[3]); } if (e) { e.src = s; G.sd.add(s); } }
+}
 
 /* ---------- 登る、落ちる ---------- */
 const climbAt = (p, top) => (st.climbs || []).find(c => Math.abs(c.x - p.x) < 11 && (top ? Math.abs(p.y - c.y0) < 2 : p.y > c.y0 + 3 && p.y <= c.y1 + 2));
@@ -73,7 +86,7 @@ function climbStep(p, k, hit) {
 // 今いる道と、画面の縦の位置
 function layStep() {
   const p = G.pl; if (G.room) return; if (st.up && !p.dead) { const y = p.y, o = G.lay; if (o === 'up') { if (y > 40) G.lay = 0; } else if (o === 'down') { if (y < GY + 8) G.lay = 0; } else if (y < 0) G.lay = 'up'; else if (y > GY + 26 && (p.well || p.climb || st.down.water)) G.lay = 'down';
-    if (G.lay !== o) { G.en = G.en.filter(e => FOES[e.type].mid); for (const e of G.en) { e.y = RY(); e.vy = 0; e.x = p.x < G.cam + VW / 2 ? G.cam + VW + 40 : G.cam - 40; } G.es = []; if (G.lay) { p.safe = clamp(p.x, st[G.lay].x0 + 30, st[G.lay].x1 - 30); if (!(G.seenLay = G.seenLay || {})[G.stage + G.lay]) { G.seenLay[G.stage + G.lay] = 1; showCard(layName(G.lay)); } } }
+    if (G.lay !== o) { for (const e of G.en) if (e.src) G.sd.delete(e.src); G.en = G.en.filter(e => FOES[e.type].mid); for (const e of G.en) { e.y = RY(); e.vy = 0; e.x = p.x < G.cam + VW / 2 ? G.cam + VW + 40 : G.cam - 40; } G.es = []; if (G.lay) { p.safe = clamp(p.x, st[G.lay].x0 + 30, st[G.lay].x1 - 30); if (!(G.seenLay = G.seenLay || {})[G.stage + G.lay]) { G.seenLay[G.stage + G.lay] = 1; showCard(layName(G.lay)); } } }
     if (p.on && p.well) { p.well = null; fx('dust', p.x, p.y, { life: 16 }); } }
   const T = p.climb && st.up ? clamp(p.y - 118, LO.up, LO.down) : layOff(), d = T - G.cy; G.cy = Math.abs(d) < 1 ? T : G.cy + clamp(d * .17, -10, 10);
 }
@@ -93,7 +106,7 @@ const ROOMS = {
   kura: { name: 'ひみつの蔵', floors: [[24, 336, 0]], high: [[60, 70, 44], [254, 70, 44], [152, 80, 84]] }, kumo: { name: '月見の茶屋', floors: [[24, 336, 0]], high: [[50, 80, 46], [254, 80, 46], [150, 84, 88]] }, ryugu: { name: '竜宮の間', water: true, floors: [[0, 384, 0]], high: [[70, 60, 40], [254, 60, 40], [152, 80, 76]] }
 };
 const roomOf = () => G.lay === 'up' ? 'kumo' : G.lay && st.down.water ? 'ryugu' : 'kura';
-const STASH = ['en', 'caps', 'items', 'coins', 'gama', 'neko', 'tofu', 'barrels', 'hz', 'es', 'shots', 'cam', 'cy', 'lay'];
+const STASH = ['en', 'caps', 'items', 'coins', 'gama', 'neko', 'tofu', 'barrels', 'hz', 'es', 'shots', 'cam', 'cy', 'lay', 'pc'];
 function doorStep(p, k) { // 戸の前で上を押し続ける
   if (G.fade) { G.fade++; if (G.fade === 16) G.room ? roomOut(p) : roomIn(p); if (G.fade > 32) G.fade = 0; return true; }
   const x = G.room ? 192 : !G.bonus && !G.wave && !G.boss && st.up && doorX(), near = x && p.on && !p.hurt && Math.abs(p.x - x) < 13 && Math.abs(p.y - (G.room ? GY : RY())) < 2;
@@ -102,7 +115,7 @@ function doorStep(p, k) { // 戸の前で上を押し続ける
 function roomIn(p) {
   const id = roomOf(), T = ROOMS[id], s = {}; for (const n of STASH) s[n] = G[n]; G.bonus = 1; G.room = { ...T, id, s, st, ride: p.ride, x: p.x, y: p.y, safe: p.safe, t: 0, box: [{ x: 104, big: 0 }, { x: 288, big: 1 }] };
   const pl = T.high.map(([x, w, h]) => ({ x, y: GY - h, w })); st = Object.create(st, Object.getOwnPropertyDescriptors({ platforms: pl, pits: [], waves: [], spawns: [], haz: [], climbs: [], houses: undefined, sea: null, up: null, down: null, far: 0, w: VW, bossX: 1e6, rain: false, henka: null }));
-  Object.assign(G, { en: [], caps: [], items: [], gama: null, neko: [], tofu: [], barrels: [], hz: [], es: [], shots: [], cam: 0, cy: 0, lay: 0, coins: [] }); for (const [x, w, h] of T.high) for (let i = 0; i < 5; i++) for (const j of [0, 1]) G.coins.push({ x: x + w / 2 + (i - 2) * 13, y: GY - h - 10 - j * 13 });
+  Object.assign(G, { en: [], caps: [], items: [], gama: null, neko: [], tofu: [], barrels: [], hz: [], es: [], shots: [], cam: 0, pc: 0, cy: 0, lay: 0, coins: [] }); for (const [x, w, h] of T.high) for (let i = 0; i < 5; i++) for (const j of [0, 1]) G.coins.push({ x: x + w / 2 + (i - 2) * 13, y: GY - h - 10 - j * 13 });
   Object.assign(p, { x: 192, y: GY, vx: 0, vy: 0, on: true, safe: 192, climb: null, ride: null }); showCard(T.name); Snd.play('save');
 }
 function roomOut(p) { const R = G.room; st = R.st; Object.assign(G, R.s); G.room = null; Object.assign(p, { x: R.x, y: R.y, vx: 0, vy: 0, on: true, safe: R.safe, ride: R.ride, inv: Math.max(p.inv, 60) }); }
