@@ -23,7 +23,7 @@ FOES.zori = {
   hp: 1, score: 100, box: e => ({ x: e.x - 9, y: e.y - 27, w: 18, h: 27 }),
   step(e, dx, on, p) {
     if (!e.met) { e.met = 1; e.sp = 1.35 + R0() * .5; e.hc = 20 + R0() * 40; e.dir = Math.sign(dx) || 1; } if (dx * e.dir < -70) e.dir = -e.dir;
-    const nx = e.x + e.dir * e.sp * (e.big && !e.on ? 1.5 : 1); if (e.on && inPit(nx + e.dir * 8) && on) { const z = st.pits.find(([a, b]) => nx + e.dir * 8 > a && nx + e.dir * 8 < b); if (z && z[1] - z[0] < 70) { e.vy = -4.6; e.on = false; e.big = 1; e.x = nx; } else e.dir = -e.dir; }
+    const nx = e.x + e.dir * e.sp * (e.big && !e.on ? 1.5 : 1); if (e.on && inPit(nx + e.dir * 8) && on) { const z = pitsNow().find(([a, b]) => nx + e.dir * 8 > a && nx + e.dir * 8 < b); if (z && z[1] - z[0] < 70) { e.vy = -4.6; e.on = false; e.big = 1; e.x = nx; } else e.dir = -e.dir; }
     else { e.x = nx; if (e.on) { e.big = 0; if (--e.hc < 0) { e.hc = 36 + R0() * 50; e.vy = -3.4; e.on = false; } } } grav(e);
   },
   draw(g, e, w) { spr(g, S.zori(e.on ? (e.t >> 2) % 4 : 4), e.x, e.y, e.dir < 0, w); }
@@ -60,8 +60,8 @@ const DRAWS = { awa: (g, s) => spr(g, S.awa((s.t >> 3) % 2), s.x, s.y) };
 /* ---------- 仕掛け ---------- st.haz = [[カメラの位置, 'cart' か 'tide']]。先に知らせてから来る */
 const WARN = 84;
 function stepHaz() {
-  const p = G.pl; while (G.hzI < st.haz.length && st.haz[G.hzI][0] <= G.cam) { if (G.wave || G.boss) break; G.hz.push({ k: st.haz[G.hzI++][1], t: 0 }); }
-  for (const h of [...G.hz]) { h.t++;
+  const p = G.pl; while (G.hzI < st.haz.length && st.haz[G.hzI][0] <= G.cam) { if (G.wave || G.boss) break; if (G.lay || G.cy) { G.hzI++; continue; } G.hz.push({ k: st.haz[G.hzI++][1], t: 0 }); }
+  if (G.lay) G.hz = []; for (const h of [...G.hz]) { h.t++;
     if (h.t < WARN) { if (h.t % 20 === 4) Snd.play(h.k === 'cart' ? 'cartWarn' : 'tideWarn', G.cam + VW); if (h.t % 6 === 0) G.shake = Math.max(G.shake, 2); continue; }
     if (h.k === 'tide') { G.hz = G.hz.filter(o => o !== h); G.es.push({ k: 'surge', keep: 1, x: G.cam + VW + 20, y: GY, vx: -2.4, vy: 0, t: 0 }); Snd.play('wave'); continue; }
     if (h.t === WARN) Object.assign(h, { x: G.cam + VW + 50, y: GY, vy: 0, hp: 9, flash: 0 }); if (h.flash) h.flash--; h.x -= 3.1; if (h.t % 9 === 0) Snd.play('cartRoll', h.x); if (h.t % 5 === 0 && h.y === GY) fx('dust', h.x + 14, GY, { life: 14 }); if (inPit(h.x) || h.y > GY) { h.vy += .3; h.y += h.vy; if (h.y > GY + 30) { fx('splash', h.x, GY + 14, { life: 24 }); h.hp = -1; } }
@@ -101,6 +101,6 @@ function drawToro(g, cam) {
 /* ---------- 猫の声 ---------- 倒れた時の悲しい「にゃー」と、復活した時の「復活にゃあー」 */
 function catDown(p) { loseCats(p); Snd.meow('down', p.who); fx('msg', p.x, Math.min(p.y, GY) - 46, { s: 'にゃー…', vy: -.25, life: 80, size: 30 }); }
 function catBack(p) {
-  Snd.meow('revive', p.who); fx('msg', p.x, GY - 74, { s: '復活にゃあー', vy: -.16, life: 105, size: 34 });
+  Snd.meow('revive', p.who); fx('msg', p.x, RY() - 74, { s: '復活にゃあー', vy: -.16, life: 105, size: 34 });
   for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, v = i % 2 ? 2.2 : 1.3; fx('petal', p.x, p.y - 18, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - .5, c: ['#ffb8d0', '#fff0c0', '#ffffff'][i % 3], life: 34 }); }
 }

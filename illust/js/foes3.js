@@ -24,20 +24,20 @@ FOES.ushi = {
     const F = FOES.ushi, rage = e.hp < F.hp / 2, W = 50; if (!e.met) { e.met = 1; e.s = 0; e.k = 0; e.n = 0; showCard(F.name); Snd.play('ushiIn', e.x); } e.k++; e.soft = e.s === 3;
     if (e.s === 0) { e.dir = Math.sign(dx) || 1; const inside = e.x > G.cam + W && e.x < G.cam + VW - W; if (!inside || Math.abs(dx) > 74) { e.x += e.dir * (inside ? rage ? 1.1 : .8 : 1.5); } if (inside && e.k > (rage ? 50 : 80)) { e.k = 0; e.s = e.n++ % 3 === 1 ? 4 : 1; if (e.s === 4) Snd.play('ushiBreath', e.x); } }
     else if (e.s === 1) { e.dir = Math.sign(dx) || 1; if (e.k === 7) Snd.play('ushiLow', e.x); if (e.k > (rage ? 32 : 44)) { const T = 50; e.tx = clamp(p.x, G.cam + W, G.cam + VW - W); e.vx = (e.tx - e.x) / T; e.vy = -6; e.on = false; e.s = 2; e.k = 0; Snd.play('ushiJump', e.x); } }
-    else if (e.s === 2) { e.x += e.vx; if (e.on && e.k > 6) { G.shake = 11; Snd.play('slam'); for (const d of [-1, 1]) { G.es.push({ k: 'wave', x: e.x + d * 34, y: GY, vx: d * 2, vy: 0, t: 0 }); for (let i = 0; i < 5; i++) fx('spark', e.x + d * 20, GY - 3, { vx: d * R0() * 5, vy: -R0() * 4, life: 24 }); } if (rage && !e.c) { e.c = 1; e.s = 1; e.k = 6; } else { e.c = 0; e.s = 3; e.k = 0; } } }
+    else if (e.s === 2) { e.x += e.vx; if (e.on && e.k > 6) { G.shake = 11; Snd.play('slam'); for (const d of [-1, 1]) { G.es.push({ k: 'wave', x: e.x + d * 34, y: RY(), vx: d * 2, vy: 0, t: 0 }); for (let i = 0; i < 5; i++) fx('spark', e.x + d * 20, RY() - 3, { vx: d * R0() * 5, vy: -R0() * 4, life: 24 }); } if (rage && !e.c) { e.c = 1; e.s = 1; e.k = 6; } else { e.c = 0; e.s = 3; e.k = 0; } } }
     else if (e.s === 3) { if (e.k > 74) { e.s = 0; e.k = 0; } }
     else { if (e.k >= 24 && e.k % 12 === 0 && e.k < (rage ? 100 : 74)) G.es.push({ k: 'doku', keep: 1, x: e.x + e.dir * 52, y: e.y - 26, vx: e.dir * (1.5 + (e.k % 36) / 40), vy: .22, t: 0 }); if (e.k === 24) Snd.play('ushiDoku', e.x); if (e.k > 130) { e.s = 0; e.k = 0; } }
     grav(e);
   },
-  draw(g, e, w) { if (e.s === 2 && !w) { g.fillStyle = 'rgba(12,8,20,.5)'; g.fillRect(snap(e.x - 34), GY + 1, 68, 3); g.fillStyle = '#ff5040'; g.fillRect(snap(e.tx - 26), GY + .5, 52, 1); } spr(g, S.ushi(e.s === 0 ? (e.k >> 3) % 4 : 0, e.s === 1 ? 1 : e.s === 3 ? 3 : e.s === 4 && e.k > 18 || e.s === 2 ? 2 : 0), e.x, e.y, e.dir < 0, w); if (e.s === 3) stars(g, e.x + e.dir * 29, e.y - 66); }
+  draw(g, e, w) { if (e.s === 2 && !w) { g.fillStyle = 'rgba(12,8,20,.5)'; g.fillRect(snap(e.x - 34), RY() + 1, 68, 3); g.fillStyle = '#ff5040'; g.fillRect(snap(e.tx - 26), RY() + .5, 52, 1); } spr(g, S.ushi(e.s === 0 ? (e.k >> 3) % 4 : 0, e.s === 1 ? 1 : e.s === 3 ? 3 : e.s === 4 && e.k > 18 || e.s === 2 ? 2 : 0), e.x, e.y, e.dir < 0, w); if (e.s === 3) stars(g, e.x + e.dir * 29, e.y - 66); }
 };
 function stars(g, x, y) { const R = pen(g); for (let i = 0; i < 4; i++) { const a = G.t / 10 + i * 1.57, X = x + Math.cos(a) * 15, Y = y + Math.sin(a) * 4; R(X - 1.5, Y, 3.5, H, '#ffe070'); R(X, Y - 1.5, H, 3.5, '#ffe070'); R(X - .5, Y - .5, 1.5, 1.5, '#fffbe0'); } }
 const midFoe = () => G.en.find(e => FOES[e.type].mid && e.met);
 function midDie(e) {
   G.stop = 12; G.shake = 14; Snd.play(e.type + 'Die', e.x); Snd.play('boom'); G.es = []; fx('corpse', e.x, e.y, { e: { ...e, s: 3, k: 0 }, vx: 0, vy: -1.6, life: 34 }); for (let i = 0; i < 6; i++) boom(e.x + (R0() - .5) * 80, e.y - 10 - R0() * 50, 1.6); for (let i = 0; i < 5; i++) fx('wisp', e.x + (R0() - .5) * 60, e.y - 20, { life: 60, vy: -.7 - R0() });
-  const at = v => clamp(e.x + v, G.cam + 30, G.cam + VW - 30); drop(at(-24), GY - 40, 'hana'); drop(at(24), GY - 40, 'fish'); for (let i = 0; i < 8; i++) G.coins.push({ x: at((i - 3.5) * 11), y: GY - 40, vy: -3 - R0() * 2, loose: 1 }); G.coinAll += 8;
+  const at = v => clamp(e.x + v, G.cam + 30, G.cam + VW - 30); drop(at(-24), RY() - 40, 'hana'); drop(at(24), RY() - 40, 'fish'); for (let i = 0; i < 8; i++) G.coins.push({ x: at((i - 3.5) * 11), y: RY() - 40, vy: -3 - R0() * 2, loose: 1 }); G.coinAll += 8;
 }
-function stepDoku(s, pb) { if (s.y > GY - 10) { s.y = GY - 10; s.vy = 0; } s.vx *= .975; if (s.t > 14 && s.t < 120 && hitBox(pb, { x: s.x - 8, y: s.y - 6, w: 16, h: 14 })) hurt(); return s.t < 140; }
+function stepDoku(s, pb) { if (s.y > RY() - 10) { s.y = RY() - 10; s.vy = 0; } s.vx *= .975; if (s.t > 14 && s.t < 120 && hitBox(pb, { x: s.x - 8, y: s.y - 6, w: 16, h: 14 })) hurt(); return s.t < 140; }
 function drawDoku(g, s) { g.globalAlpha = Math.min(1, s.t / 8, (140 - s.t) / 24) * .85; spr(g, S.doku((s.t >> 4) % 4), s.x, s.y + Math.sin(s.t / 12 + s.x) * 1.5); g.globalAlpha = 1; }
 
 /* ---------- 花火筒、連斬、名乗り ---------- */
@@ -61,7 +61,7 @@ function startExtras(roof, keep) {
 function stepExtras() {
   stepTomo(); const p = G.pl, pb = pbox(); if (G.comboT > 0) G.comboT--; if (G.card && ++G.card.t > 130) G.card = null;
   G.coins = G.coins.filter(c => {
-    if (c.loose) { c.vy = Math.min(c.vy + .2, 5); c.y += c.vy; if (c.y > GY - 6) { c.y = GY - 6; c.vy = 0; } }
+    if (c.loose) { c.vy = Math.min(c.vy + .2, 5); c.y += c.vy; if (c.y > RY() - 6) { c.y = RY() - 6; c.vy = 0; } }
     if (!p.dead && hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) { G.coinGot++; addScore(100); Snd.play('coin'); for (let i = 0; i < 4; i++) fx('spark', c.x, c.y, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, life: 12 }); if (++G.purse % 50 === 0) { p.lives++; Snd.play('save'); fx('msg', p.x, p.y - 48, { s: '小判50枚で残り+1', vy: -.3, life: 90 }); } return false; }
     return c.x > G.cam - 30;
   });
