@@ -5,7 +5,7 @@ const NYAN = [
   { base: ['#c08e64', '#91624a', '#50332a'], crown: '#2e1e1b', st: '#2a1a18', sa: .95, ear: ['#5a3a2b', '#96694a'], white: ['#fffaf2', '#fffdf8', '#eadcd2'], eye: ['#f4cf72', '#c98f2a', '#7a4c14'], pup: [.76, .8], nose: ['#f2b0a2', '#c4766c'], black: true, tail: ['#b5845c', '#6e4836', '#2f1d1a'] },
   { base: ['#e2d1ae', '#bca684', '#87725a'], crown: '#5a4a3c', st: '#4d3f34', sa: .7, ear: ['#8a7860', '#c0ae90'], white: ['#f8f0e0', '#f6eedf', '#dccdb6'], eye: ['#eccb72', '#b98f34', '#6c4a18'], pup: [.78, .82], nose: ['#6a4a40', '#2f1e1c'], black: false, bridge: true, tail: ['#dcc9a6', '#a08a6c', '#5e4c3e'] },
   { base: ['#fdebd2', '#f3cda8', '#deac88'], crown: '#e0a878', st: '#c98d5c', sa: .6, ear: ['#e8b489', '#fbe0c0'], white: ['#fffdf8', '#ffffff', '#f3e4da'], eye: ['#f2bc48', '#c98416', '#85500c'], pup: [.34, .66], nose: ['#f4b29c', '#cf7f6e'], black: true, bigWhite: true, tail: ['#fbe3c4', '#e2ac80', '#cf9564'] },
-  { base: ['#f8bb76', '#e39448', '#ad6430'], crown: '#c87434', st: '#b05e28', sa: .8, ear: ['#d88c4c', '#f6c08a'], white: ['#fffdf8', '#ffffff', '#f3e2d6'], eye: ['#dfe6cc', '#a5b394', '#5f6e58'], pup: [.5, .62], nose: ['#f6adb0', '#cf7880'], black: false, bigWhite: true, lip: true, tail: ['#f4b06a', '#c97836', '#a4561f'] }
+  { base: ['#f8bb76', '#e39448', '#ad6430'], crown: '#c87434', st: '#b05e28', sa: .8, ear: ['#d88c4c', '#f6c08a'], white: ['#fffdf8', '#ffffff', '#f3e2d6'], eye: ['#dfe6cc', '#a5b394', '#5f6e58'], pup: [.5, .62], nose: ['#f6adb0', '#cf7880'], black: false, bigWhite: true, tongue: true, tail: ['#f4b06a', '#c97836', '#a4561f'] }
 ];
 // 表情: 0 ふつう 1 まばたき 2 戦う 3 やられた
 const catHead = (ex, who = 0, K = HA * 1.7) => hc(['head', ex, who, K].join(), () => hs(50, 44, g => {
@@ -44,17 +44,19 @@ const catHead = (ex, who = 0, K = HA * 1.7) => hc(['head', ex, who, K].join(), (
   // 鼻と、きゅっと結んだ口
   curve(g, [[3.1, 3.2], [4.6, 2.95], [6.1, 3.2], [5.4, 4.3], [4.6, 4.85], [3.8, 4.3]], true); fs(g, grad(g, 0, 3, 0, 4.9, ...N.nose), N.bridge ? '#1f1210' : '#8a4a46', .3); g.fillStyle = 'rgba(255,255,255,.5)'; ell(g, 4.1, 3.5, .5, .2); g.fill(); const mo = '#5a3230';
   fude(g, [[4.6, 4.8], [4.6, 6.1]], .4, mo, 1, 1); if (ex >= 2) { curve(g, [[2.9, 6.6], [4.6, 6], [6.3, 6.6], [5.8, 8.2], [4.6, 8.8], [3.4, 8.2]], true); fs(g, '#5a1c26', mo, .45); ell(g, 4.6, 8.1, .9, .5); fs(g, '#e4747a'); for (const x of [3.4, 5.1]) { polyP(g, [[x, 6.4], [x + .7, 6.3], [x + .36, 7.2]]); fs(g, '#fff'); } }
-  else { if (N.lip) { curve(g, [[3.3, 6.5], [4.6, 6.1], [5.9, 6.5], [4.6, 7.4]], true); fs(g, '#d98088', mo, .3); } fude(g, [[4.6, 6.05], [3.3, 6.75], [1.5, 6.9]], .5, mo, .8, .15); fude(g, [[4.6, 6.05], [5.9, 6.75], [7.7, 6.9]], .5, mo, .8, .15); }
+  else { fude(g, [[4.6, 6.05], [3.3, 6.75], [1.5, 6.9]], .5, mo, .8, .15); fude(g, [[4.6, 6.05], [5.9, 6.75], [7.7, 6.9]], .5, mo, .8, .15); }
   for (const s of [-1, 1]) fude(g, [[4.6 + s * 1.6, 7.9], [4.6 + s * 4, 8.3], [4.6 + s * 6, 6.6]], .9, rgba(mix(N.white[2], N.base[2], .35), .5), .1, .05); // ふくらんだ口元の影
   fude(g, [[3.2, 8.6], [4.6, 9], [6, 8.6]], .5, rgba(mix(N.white[2], N.base[2], .5), .5));
+  if (N.tongue) { const y = ex >= 2 ? 7.7 : 6.3, h = ex >= 2 ? 2.7 : 2.3; g.beginPath(); g.moveTo(3.45, y); g.bezierCurveTo(3.2, y + h * .8, 3.7, y + h, 4.6, y + h); g.bezierCurveTo(5.5, y + h, 6, y + h * .8, 5.75, y); g.quadraticCurveTo(4.6, y - .5, 3.45, y); g.closePath(); fs(g, grad(g, 0, y, 0, y + h, '#d9606e', '#ff9ca4'), '#8a3a46', .36); fude(g, [[4.6, y + .2], [4.65, y + h * .7]], .28, '#b8485a', 1, .2, 2); } // 芭蕉は、いつも舌を少し出している
   for (const [x, y] of [[1.6, 5.3], [.8, 6.2], [2.4, 6.1], [7.6, 5.3], [8.4, 6.2], [6.9, 6.1]]) { ell(g, x, y, .16, .16); fs(g, 'rgba(90,60,60,.55)'); }
   for (const [a, b, c, d, e, f] of [[.6, 5.4, -8, 3.6, -19.4, 4.6], [.4, 6, -8, 6, -20, 8.4], [.8, 6.6, -7, 8.4, -17.6, 12.4], [8.6, 5.4, 14, 3.6, 21.4, 4.6], [8.8, 6, 14, 6, 21.8, 8.4], [8.4, 6.6, 13, 8.4, 20, 12.2]]) { fude(g, [[a, b + .14], [c, d + .14], [e, f + .14]], .3, 'rgba(60,34,40,.4)', 1, .1); fude(g, [[a, b], [c, d], [e, f]], .26, '#fffdf8', 1, .1); }
   // 「誠」の鉢巻き
   const by = x => -9.4 + (x - 1) * (x - 1) / 100, B = [], T = []; for (let x = -15; x <= 16.4; x += .7) { T.push([x, by(x)]); B.push([x, by(x) + 5.5 - Math.abs(x - 1) * .06]); } polyP(g, T.concat(B.slice().reverse())); fs(g, grad(g, -15, 0, 17, 0, '#c9c8dc', '#ffffff', [.6, '#f6f2ec'], [1, '#bab3c8']), I, .7);
   if (N.black) { const mid = x => x > -1.7 && x < 10.4; polyP(g, T.filter(p => mid(p[0])).concat(B.filter(p => mid(p[0])).reverse())); fs(g, grad(g, 0, -10, 0, -3, '#3a3246', '#15101c')); } for (const x of N.black ? [-10.6, -6, 13] : [-11.4, -7, -2.4, 11.4, 14]) fude(g, [[x, by(x) + .4], [x - .7, by(x) + 2.8], [x, by(x) + 4.8]], .36, 'rgba(90,84,120,.45)');
-  g.font = `5.4px ${HF('EdoMoji')}`; g.textAlign = 'center'; g.fillStyle = N.black ? '#fff' : '#17121d'; g.fillText('誠', 4.4, -4.6);
 }, K));
 
+// 鉢巻きの字。左を向いても裏返らないように、頭とは別に置く
+const catMark = (who, K = HA * 1.7) => hc(['mark', who, K].join(), () => hs(8, 8, g => { g.font = `5.4px ${HF('EdoMoji')}`; g.textAlign = 'center'; g.fillStyle = NYAN[who].black ? '#fff' : '#17121d'; g.fillText('誠', 4, 6); }, K));
 function catTail(g, x, y, wag, C = NYAN[0].tail) { const P = [[x, y], [x - 6, y + 2], [x - 12, y - 1 + wag], [x - 14.5, y - 7 + wag * 1.6], [x - 12.6 + wag * .7, y - 13 + wag * 2]], Q = spline(P, false, 8), n = Q.length - 1, L = [], R = [], r = rng(3);
   Q.forEach((p, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = i / n, w = (1.9 + 2.5 * Math.sin(Math.min(1, t * 1.15) * 2.3)) * (t > .93 ? .72 : 1) + (i % 2 ? .55 : 0), nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; L.push([p[0] + nx, p[1] + ny]); R.push([p[0] - nx, p[1] - ny]); });
   const tip = [Q[n][0] + .6, Q[n][1] - 3]; polyP(g, L.concat([tip], R.slice().reverse())); fs(g, grad(g, x - 18, 0, x, 0, C[0], C[1]), CATC.ink, .75);
@@ -96,7 +98,7 @@ function catPose(o) {
   P.sy = P.hy - 10 + P.bob; const s = [P.lean + 2, P.sy + 3], b = [P.lean - 3, P.sy + 3]; P.h2 = [b[0] - 3, b[1] + 8]; P.a = 0; P.back = 0;
   if (arm === 'slash') { const u = (17 - at) / 17, q = u < .16 ? 0 : ease(clamp((u - .16) / .42, 0, 1)); P.a = lerp(-2.45, .95, q); const c = lerp(-2.2, .62, q); P.h1 = [s[0] + Math.cos(c) * 11.5, s[1] + Math.sin(c) * 10.5]; P.h2 = [P.h1[0] - 3, P.h1[1] + 1.6]; P.back = 1; P.lean += lerp(-1, 1.6, q); P.tilt += lerp(-.1, .08, q); }
   else if (arm === 'up') P.h1 = at > 8 ? [s[0] + 5, s[1] - 1] : [s[0] + 6, s[1] - 13]; else if (arm === 'down') P.h1 = [s[0] + 5, s[1] + 9];
-  else if (arm === 'hurt') { P.h1 = [s[0] + 9, s[1] - 6]; P.h2 = [b[0] - 9, b[1] - 5]; P.back = 1; P.tilt = -.2; }
+  else if (arm === 'hurt') { P.h1 = [s[0] + 11, s[1] + 1]; P.h2 = [b[0] - 9, b[1] - 5]; P.back = 1; P.tilt = -.2; }
   else if (arm === 'bomb') P.h1 = at > 14 ? [s[0] - 6, s[1] - 9] : at > 9 ? [s[0] + 7, s[1] - 10] : [s[0] + 12, s[1]]; else if (arm === 'throw') P.h1 = at > 8 ? [s[0] - 5, s[1]] : at > 3 ? [s[0] + 13, s[1] - 1] : [s[0] + 11, s[1] + 2];
   else if (leg === 'run') { const w = -Math.cos(ph); P.h1 = [s[0] + w * 6.4 + 1, s[1] + 8 - Math.abs(w)]; P.h2 = [b[0] - w * 6.4, b[1] + 8]; P.back = 1; } else if (leg === 'jump' || leg === 'fall') { P.h1 = [s[0] + 9, s[1] - 1]; P.h2 = [b[0] - 8, b[1] + 1]; P.back = 1; } else P.h1 = [s[0] + 5, s[1] + 8];
   return P;
@@ -113,8 +115,8 @@ function drawCatHD(g, o) {
   g.save(); g.translate(5, q.hy - 3.4); g.rotate(-.33 + wag * .03); g.beginPath(); g.moveTo(1, -1.2); g.quadraticCurveTo(-12, -1.8, -23, 1.2); g.lineTo(-22.8, 3); g.quadraticCurveTo(-12, .6, 1, 1.3); g.closePath(); fs(g, grad(g, 0, -1.4, 0, 2, '#6b5f8c', '#1d1729'), CATC.ink, .6); g.restore();
   catBody(g, S0, HP, wag, q.sway * .8 + Math.sin(T / 6) * .3 * w);
   if (o.arm !== 'slash') { g.save(); g.translate(7, q.hy - 4.2); g.rotate(-.5 + wag * .03); polyP(g, [[0, -1], [9.6, -1], [9.6, 1], [0, 1]]); fs(g, '#241d33', CATC.ink, .5); for (let i = 0; i < 4; i++) { polyP(g, [[1.2 + i * 2.1, 0], [2.1 + i * 2.1, -.7], [3 + i * 2.1, 0], [2.1 + i * 2.1, .7]]); fs(g, '#d9cda2'); } ell(g, 0, 0, .9, 2.6); fs(g, grad(g, 0, -2, 0, 2, '#ffe39a', '#a8721c'), CATC.ink, .45); g.restore(); }
-  const ex = o.arm === 'hurt' ? 3 : o.arm && o.arm !== 'none' ? 2 : T % 190 < 7 ? 1 : 0, H = catHead(ex, o.who || 0, o.K); g.save(); g.translate(...hd); g.rotate(q.tilt); di(g, H, -24, -23); g.restore();
-  const h = [q.x1, q.y1], s = [q.lean + 1.6, q.sy + 3.2]; if (o.arm === 'slash') katana(g, ...h, q.a, 31);
+  const ex = o.arm === 'hurt' ? 3 : o.arm && o.arm !== 'none' ? 2 : T % 190 < 7 ? 1 : 0, H = catHead(ex, o.who || 0, o.K); g.save(); g.translate(...hd); g.rotate(q.tilt); di(g, H, -24, -23); const M = catMark(o.who || 0, o.K); g.translate(4.4, -6.6); g.scale(o.flip ? -1 : 1, 1); di(g, M, -4, -4); g.restore();
+  const h = [q.x1, q.y1], s = [q.lean + 1.6, q.sy + 3.2]; if (o.arm === 'slash') katana(g, ...h, q.a, 27 + CATS[o.who || 0].reach * .4);
   catSleeve(g, s, h, false); pawAt(g, ...h, Math.atan2(h[1] - s[1], h[0] - s[0]), false);
 }
 // 刀の軌跡
