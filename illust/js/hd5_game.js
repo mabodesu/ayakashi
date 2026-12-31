@@ -64,7 +64,7 @@
       else if (f.type === 'corpse') { g.globalAlpha = 1 - q; const mid = !!FOES[f.e.type].mid, u = ['chochin', 'funa', 'isonade'].includes(f.e.type) ? 0 : 24; g.translate(x, y - u); g.rotate(mid ? Math.sin(f.t) * .03 : q * .9 * Math.sign(f.vx || 1)); g.scale(1 - q * .25, 1 - q * .25); g.translate(0, u); foe({ ...f.e, ref: f.e }, f.t < 4, f.t); }
       else if (f.type === 'splash') { for (let i = -4; i <= 4; i++) { const h = Math.sin(q * 3.1) * (28 - Math.abs(i) * 5), X = x + i * 5 * (q + .35); const Y = f.y < GY ? f.y + 6 : GY + 15; fude(g, [[X, Y], [X + i * .4, Y - 1 - h]], 2.4 * (1 - q * .6), kawa() ? i % 2 ? '#e6f6f0' : '#94c8c0' : i % 2 ? '#cfe6ff' : '#82b0f0', 1, .1, 2); } }
       else if (f.type === 'petal') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = q < .7 ? 1 : (1 - q) / .3; const l = Math.hypot(f.vx, f.vy) || 1; fude(g, [[x, y], [x - f.vx / l * 4, y - f.vy / l * 4]], 2.2 * (1 - q * .6), f.c, 1, .05, 2); ell(g, x, y, .8 * (1 - q), .8 * (1 - q)); fs(g, '#fff'); }
-      else if (f.type === 'msg') { g.globalAlpha = Math.min(1, (1 - q) * 3); ht(g, f.s, x, y, { a: .5, c: ['#fffbe0', '#ffd45c'], size: (f.size || 26) / 2 }); } g.restore(); }
+      else if (f.type === 'msg') { g.globalAlpha = Math.min(1, (1 - q) * 3); const up = G.fx.filter(h => h.type === 'msg' && h !== f && h.t < f.t && Math.abs(h.x - f.x) < 110 && Math.abs(h.y - f.y) < 14).length; f.up = lerp(f.up || 0, up * 14, .25); ht(g, f.s, x, y - f.up, { a: .5, c: ['#fffbe0', '#ffd45c'], size: (f.size || 26) / 2 }); } g.restore(); }
   }
   // 敵。打たれた時は、別の画布に写して白く光らせる
   const tmp = mk(190 * HA, 140 * HA), tg = tmp.getContext('2d');
