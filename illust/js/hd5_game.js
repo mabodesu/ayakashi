@@ -158,7 +158,7 @@
   }
   function title() { // 絵は title.js
     const t = G.t; Title.draw(g, t, HA, false, (w, x, y, z, flip, at) => { g.save(); g.translate(x, y); g.scale(flip ? -z : z, z); drawCatHD(g, { leg: 'idle', anim: 0, arm: w ? 'none' : 'slash', at: w ? 0 : clamp(at, 0, 17), t: t + w * 47, who: w, flip, K: TK[w], key: 'title' + w }); g.restore(); }, () => {
-      g.globalAlpha = .85 + Math.sin(t / 16) * .15; ht(g, say_('Enter で はじめる', 'タップで はじめる'), 138, 191.4, { a: .5, c: '#fff4d8', o: null, size: 12 }); g.globalAlpha = 1; ht(g, G.best ? '最高 ' + G.best : 'イラスト風 試作', 325, 191, { a: .5, c: '#3a2a26', o: null, size: 11.5 });
+      g.globalAlpha = .85 + Math.sin(t / 16) * .15; ht(g, say_('Enter で はじめる', 'タップで はじめる'), 138, 191.4, { a: .5, c: '#fff4d8', o: null, size: 12 }); g.globalAlpha = 1; ht(g, G.best ? '最高 ' + G.best : 'イラスト風', 325, 191, { a: .5, c: '#3a2a26', o: null, size: 11.5 });
     });
   }
 })();
