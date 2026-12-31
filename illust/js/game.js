@@ -233,7 +233,7 @@ function stepWorld() {
 function stepFx() { G.fx = G.fx.filter(f => { f.t++; if (f.t < 0) return true; f.x += f.vx; f.y += f.vy; if (f.type === 'spark' || f.type === 'wood' || f.type === 'corpse' || f.type === 'sumi') f.vy += .2; if (f.type === 'wisp') f.x += Math.sin(f.t / 5) * .7; return f.t < f.life; }); if (G.shake > 0) G.shake--; }
 
 // 場面に合わせて曲を選ぶ。ステージごとの曲は st.bgm に書く
-function chooseMusic() { const B = G.boss, s = G.state; if (st.mt) { Mz.tick(); if (['play', 'pause', 'over', 'clear'].includes(s)) { Music.play(null); return; } } Music.play(G.ry && s === 'play' ? null : s === 'roll' ? 'roll' : G.yo && (s === 'play' || s === 'clear') ? 'asa8' : s === 'title' || s === 'select' || s === 'jizo' || s === 'zukan' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : midFoe() ? 'mid' : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
+function chooseMusic() { const B = G.boss, s = G.state; if (st.mt) { Mz.tick(); if (['play', 'pause', 'over', 'clear'].includes(s)) { Music.play(null); return; } } Music.play(G.ry && s === 'play' ? null : s === 'roll' ? 'roll' : G.yo && (s === 'play' || s === 'clear') ? 'asa8' : s === 'select' || s === 'jizo' ? 'erabu' : s === 'title' || s === 'zukan' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : midFoe() ? 'mid' : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
 // キャラクター選択へ戻るボタン。連打している指が当たらないよう、操作ボタンから一番遠い左上に置き、画面が出てすぐは受け付けない。
 // キーは C を押し続けた時だけ(押したまま倒れた時は、一度離してから)
 const KAERU = { x: 8, y: 8, w: 128, h: 28, WAIT: 60, HOLD: 45 }, menuReady = () => G.menuT > KAERU.WAIT, onKaeru = (x, y) => x < KAERU.x + KAERU.w + 6 && y < KAERU.y + KAERU.h + 6;
@@ -246,9 +246,9 @@ function step(k) {
   const hit = n => k[n] && !prev[n]; G.t++; if (G.state !== G.menuS) { G.menuS = G.state; G.menuT = 0; G.holdC = 0; } G.menuT++;
   if (G.state === 'title') { if (hit('left') || hit('right')) { Lang.set(!Lang.en); Snd.play('pick'); } if (hit('start') || hit('fire') || hit('jump')) { G.state = 'select'; G.t = 0; Snd.play('pick'); } }
   else if (G.state === 'select') {
-    if (hit('left')) { G.sel = (G.sel + 3) % 4; Snd.play('pick'); } if (hit('right')) { G.sel = (G.sel + 1) % 4; Snd.play('pick'); }
+    if (hit('left')) { G.sel = (G.sel + 3) % 4; Snd.play('pick'); Snd.nanori(G.sel); } if (hit('right')) { G.sel = (G.sel + 1) % 4; Snd.play('pick'); Snd.nanori(G.sel); }
     if (hit('up') || hit('down')) { G.start = ((G.start || 0) + (k.up ? STAGES.length - 1 : 1)) % STAGES.length; Snd.play('pick'); }
-    if (G.t > 10 && (hit('start') || hit('fire') || hit('jump'))) keikoSeen ? (Tsuzuki.get(G.start || 0) !== null ? (G.state = 'jizo', G.t = 0) : newGame(G.sel)) : keikoStart(G.sel, true);
+    if (G.t > 10 && (hit('start') || hit('fire') || hit('jump'))) Snd.nanori(G.sel, 1), keikoSeen ? (Tsuzuki.get(G.start || 0) !== null ? (G.state = 'jizo', G.t = 0) : newGame(G.sel)) : keikoStart(G.sel, true);
   } else if (G.state === 'jizo') { if (G.t > 12 && (hit('start') || hit('fire'))) fromJizo(G.sel, G.start || 0, Tsuzuki.get(G.start || 0)); else if (G.t > 12 && hit('jump')) newGame(G.sel); else if (hit('bomb')) toMenu('select');
   } else if (G.state === 'play') {
     if (G.ks && keikoStep(k, hit)) { prev = { ...k }; return; }
@@ -395,7 +395,7 @@ async function boot() {
   const tap = n => { touch[n] = true; setTimeout(() => touch[n] = false, 80); };
   cv.addEventListener('pointerdown', e => {
     Snd.unlock(); window.focus(); const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY), x = (lx - r.left) / r.width * VW, y = (ly - r.top) / r.height * VH;
-    if (G.state === 'select') { if (G.menuS === 'select' && G.menuT < 20 || G.menuS === 'over' || G.menuS === 'pause') return; const i = clamp(Math.floor(x / VW * 4), 0, 3); if (y > 170) tap('down'); else if (y > 142) tap('start'); else if (i === G.sel) tap('start'); else { G.sel = i; Snd.play('pick'); } }
+    if (G.state === 'select') { if (G.menuS === 'select' && G.menuT < 20 || G.menuS === 'over' || G.menuS === 'pause') return; const i = clamp(Math.floor(x / VW * 4), 0, 3); if (y > 170) tap('down'); else if (y > 142) tap('start'); else if (i === G.sel) tap('start'); else { G.sel = i; Snd.play('pick'); Snd.nanori(i); } }
     else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank' || G.state === 'zukan') return; else if (G.state === 'jizo') { if (x > 56 && x < 328 && y > 78 && y < 181) tap(y < 112 ? 'start' : y < 146 ? 'jump' : 'bomb'); } else if (G.state === 'pause' && st.mt && x > 236 && y < 44) tap('up'); else if (G.state === 'pause' || G.state === 'over') { if (!onKaeru(x, y)) tap('start'); else if (menuReady()) { Snd.play('pick'); toMenu('select'); } } else if (G.state === 'title' && langTap(x, y)) return; else if (G.state !== 'play' || G.ry || G.yo) tap('start');
   });
   cv.addEventListener('click', e => { if (G.state !== 'rank' && G.state !== 'zukan') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); (G.state === 'zukan' ? zukanTap : rankClick)((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });

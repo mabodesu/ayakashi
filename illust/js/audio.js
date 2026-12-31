@@ -9,7 +9,10 @@ const Snd = {
   // 「討伐開始」「討伐完了」の声。鳴っている間は音楽を下げる(talk)
   voice: {}, talk: 0,
   load() { const V = { ...ANNOUNCE, ...NYA }; for (const k in V) { const s = atob(V[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const p = this.ac.decodeAudioData(u.buffer, b => { this.voice[k] = b; }, () => {}); p && p.catch && p.catch(() => {}); } },
-  announce(k) { const a = this.ac; if (!a || this.mute || a.state !== 'running') return; this.emit('taiko'); const b = this.voice[k]; if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = 1.35; s.connect(g).connect(this.end); s.start(a.currentTime + .06); this.talk = a.currentTime + b.duration - .4; },
+  announce(k) { const a = this.ac; if (!a || this.mute || a.state !== 'running') return; this.nanoriStop(); this.emit('taiko'); const b = this.voice[k]; if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = 1.35; s.connect(g).connect(this.end); s.start(a.currentTime + .06); this.talk = a.currentTime + b.duration - .4; },
+  // 選ぶ画面で、猫の名を呼ぶ。続けて選ぶと、前の声をすっと消して、いまの猫だけを呼ぶ。決めた時(ok)は、同じ名を呼んでいる途中なら重ねない
+  naT: null, nanori(who, ok) { const a = this.ac, t = a && a.currentTime, o = this.naT; if (!a || this.mute || a.state !== 'running') return; const b = this.voice['name' + who]; if (!b || ok && o && o.who === who && t < o.end) return; this.nanoriStop(); const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = 1.5; s.connect(g).connect(this.end); s.start(t + .04); this.naT = { s, g, who, end: t + b.duration }; this.talk = t + b.duration - .25; },
+  nanoriStop() { const o = this.naT, a = this.ac; this.naT = null; if (!o || a.currentTime >= o.end) return; o.g.gain.setTargetAtTime(0, a.currentTime, .012); o.s.stop(a.currentTime + .08); },
   // 猫の声。k は 'revive' か 'down'。その猫だけの録音(revive0 など)があればそれを、なければ共通の声の高さを変えて使う
   meow(k, who = 0) { const a = this.ac; if (!a || this.mute || a.state !== 'running') return; const own = this.voice[k + who], b = own || this.voice[k]; if (!b) return; const s = a.createBufferSource(), g = a.createGain(), r = own ? 1 : [.95, 1.05, .87, 1.15][who]; s.buffer = b; s.playbackRate.value = r; g.gain.value = 1.15; s.connect(g).connect(this.end); s.start(); this.talk = a.currentTime + b.duration / r - .4; },
   // 奥義のかけ声。復活の声の「にゃあ」の所だけを、短く高く使う
