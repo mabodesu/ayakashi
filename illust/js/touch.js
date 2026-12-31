@@ -32,7 +32,7 @@ function initTouch(touch, onUse) {
   function clear() { ptr.clear(); stick = null; place(null); update(); }
   ctl.addEventListener('pointerdown', e => {
     e.preventDefault(); onUse(); rects || measure(); const b = press(e), o = localRect(ctl), [x, y] = toLocal(e.clientX, e.clientY); if (b.length) ptr.set(e.pointerId, b);
-    else if (!stick && x < o.left + o.width * .5) { stick = { id: e.pointerId, bx: x, by: y, x, y }; place(stick); } else ptr.set(e.pointerId, []); update();
+    else if (!stick && x < o.left + o.width * .5) { stick = { id: e.pointerId, bx: x, by: y, x, y }; place(stick); if (st.mt && G.state === 'play') { latch.fire = true; if (navigator.vibrate) try { navigator.vibrate(9); } catch (e) {} } } /* 太鼓合戦では、左の丸も攻撃 */ else ptr.set(e.pointerId, []); update();
   });
   addEventListener('pointermove', e => {
     if (stick && e.pointerId === stick.id) { const s = stick; [s.x, s.y] = toLocal(e.clientX, e.clientY); const dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy); if (d > R) { s.bx += dx * (1 - R / d); s.by += dy * (1 - R / d); } place(s); update(); } // 倒しすぎたらパッドがついてくる

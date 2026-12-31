@@ -78,7 +78,7 @@ function ougiBtn(el = document.getElementById('sp')) { const k = Math.round(G.ki
 
 /* ---------- 町の猫の救出 ---------- 助けた猫は、幕の終わりまで倒れずに進むと連れ帰れる。倒れると数え直し。5つ目が 'ori' なら木の檻の中で、壊すと助けられる */
 const HELD = 3000, HELD_ALL = 20000, CAGE = 5;
-const heldPrize = () => G.held * HELD + (G.held === st.captives.length ? HELD_ALL : 0);
+const heldPrize = () => !st.captives.length ? 0 : G.held * HELD + (G.held === st.captives.length ? HELD_ALL : 0);
 function saveCat(c) { c.s = 1; c.t = 0; c.cage = 0; G.caps = oneSlot(G.caps, c); G.saved++; G.held++; addScore(500); luck(2); kiUp(10); Snd.play('save'); fx('msg', c.x, c.y - 52, { s: G.held === st.captives.length ? '町の猫を全員救出' : 'ありがとにゃ', vy: -.35, life: 56, size: 24 }); }
 const cageTargets = () => G.caps.filter(c => c.cage && !c.s && Math.abs(c.y - G.pl.y) < 170).map(c => ({ ref: c, box: { x: c.x - 17, y: c.y - 40, w: 34, h: 40 }, hit: d => { c.cage -= d; c.hitT = 6; Snd.play('oriHit', c.x); if (c.cage <= 0 && !c.s) { for (let i = 0; i < 12; i++) fx('wood', c.x, c.y - 20, { vx: (R0() - .5) * 6, vy: -1 - R0() * 4, life: 34 }); Snd.play('cartBreak', c.x); saveCat(c); } } }));
 function loseCats(p) { if (!G.held) return; fx('msg', p.x, RY() - 96, { s: '助けた猫は数え直し', vy: -.15, life: 90, size: 24 }); G.held = 0; }
