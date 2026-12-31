@@ -48,13 +48,13 @@ function startTomo(roof) {
 function stepTomo() {
   const p = G.pl, o = G.gama; for (const n of G.neko) n.t++; if (!o) return; o.t++;
   if (!o.s) {
-    if (o.x < G.cam - 60) G.gama = null; else if (!p.dead && !p.hurt && !G.wave && hitBox(pbox(), { x: o.x - 20, y: GY - 44, w: 40, h: 44 })) { o.s = 1; p.ride = o; p.arm = 'none'; p.at = 0; p.inv = Math.max(p.inv, 40); Snd.play('gamaIn', o.x); fx('msg', o.x, GY - 78, { s: 'ゲコッ、乗ったな', vy: -.3, life: 80 }); fx('dust', o.x, GY, { life: 16 }); }
+    if (o.x < G.cam - 60) G.gama = null; else if (!p.dead && !p.hurt && !G.wave && !p.climb && hitBox(pbox(), { x: o.x - 20, y: GY - 44, w: 40, h: 44 })) { o.s = 1; p.ride = o; p.arm = 'none'; p.at = 0; p.inv = Math.max(p.inv, 40); Snd.play('gamaIn', o.x); fx('msg', o.x, GY - 78, { s: 'ゲコッ、乗ったな', vy: -.3, life: 80 }); fx('dust', o.x, GY, { life: 16 }); }
   } else if (o.s === 1) {
     o.x = p.x; o.y = p.y; if (o.lick && --o.lick) lick(p, o);
     if (p.vy > 1.5) o.fall = p.vy; else if (p.on && o.fall) { // 着地の地響き
       if (o.fall > 3.5) { G.shake = Math.max(G.shake, 5); Snd.play('gamaLand', p.x); for (const d of [-1, 1]) fx('dust', p.x + d * 18, p.y, { life: 16 }); for (const q of targets()) if (q.ref !== G.boss && !q.ref.neko && hitBox({ x: p.x - 34, y: p.y - 22, w: 68, h: 26 }, q.box)) q.hit(4, p.dir); } o.fall = 0; }
     if (p.on && !inPit(p.x) && (G.cam >= o.end || G.boss || G.wave)) { const v = o.hp * 1000; addScore(v); fx('msg', p.x, p.y - 84, { s: 'あとは任せたゲコ +' + v * G.mul, vy: -.25, life: 110 }); getOff(p, o); }
-  } else { o.x -= 2.6; o.y = GY - Math.abs(Math.sin(o.t / 11)) * 26; if (o.t % 34 === 0) Snd.play('gamaJump', o.x); if (o.x < G.cam - 60) G.gama = null; }
+  } else { o.x -= 2.6; o.y = RY() - Math.abs(Math.sin(o.t / 11)) * 26; if (o.t % 34 === 0) Snd.play('gamaJump', o.x); if (o.x < G.cam - 60) G.gama = null; }
 }
 function getOff(p, o) { o.s = 2; o.t = 0; p.ride = null; p.vy = -4.4; p.on = false; p.inv = Math.max(p.inv, 70); Snd.play('gamaBye', o.x); fx('puff', p.x, p.y - 14, { life: 18 }); }
 // 傷は蝦蟇が引き受ける。水の上では力尽きない
@@ -84,8 +84,8 @@ function hudTomo(g) { const o = G.pl.ride; if (!o) return; text(g, '大蝦蟇', 
 
 /* ---------- 隠れた招き猫 ---------- st.neko = 場所。時々きらりと光り、攻撃を当てると出てくる。三つそろえると大きな点になる */
 const NEKO_PT = 2000, NEKO_ALL = 20000;
-const nekoTargets = () => G.neko.filter(n => !n.s && n.x > G.cam && n.x < G.cam + VW).map(n => ({ ref: Object.assign(n, { neko: 1 }), box: { x: n.x - 9, y: n.y - 26, w: 18, h: 26 }, hit: (d, dir) => { if (n.s || d === 8 && dir === -1) return; n.s = 1; n.t = 0; G.nekoN++; luck(3); addScore(NEKO_PT); Snd.play('neko', n.x); const all = G.nekoN === G.neko.length; if (all) { G.score += NEKO_ALL; Snd.play('save'); }
-  fx('msg', n.x, Math.max(44, n.y - 58), { s: all ? '招き猫がそろった +' + NEKO_ALL : `招き猫 ${G.nekoN}/${G.neko.length}`, vy: -.25, life: 100 }); for (let i = 0; i < 8; i++) { G.coins.push({ x: clamp(n.x + (i - 3.5) * 11, G.cam + 10, G.cam + VW - 10), y: n.y - 30, vy: -3 - R0() * 2, loose: 1 }); G.coinAll++; } } }));
+const nekoTargets = () => G.neko.filter(n => !n.s && Math.abs(n.y - G.pl.y) < 170 && n.x > G.cam && n.x < G.cam + VW).map(n => ({ ref: Object.assign(n, { neko: 1 }), box: { x: n.x - 9, y: n.y - 26, w: 18, h: 26 }, hit: (d, dir) => { if (n.s || d === 8 && dir === -1) return; n.s = 1; n.t = 0; G.nekoN++; luck(3); addScore(NEKO_PT); Snd.play('neko', n.x); const all = G.nekoN === G.nekoAll; G.neko = oneSlot(G.neko, n); if (all) { G.score += NEKO_ALL; Snd.play('save'); }
+  fx('msg', n.x, Math.max(44, n.y - 58), { s: all ? '招き猫がそろった +' + NEKO_ALL : `招き猫 ${G.nekoN}/${G.nekoAll}`, vy: -.25, life: 100 }); for (let i = 0; i < 8; i++) { G.coins.push({ x: clamp(n.x + (i - 3.5) * 11, G.cam + 10, G.cam + VW - 10), y: n.y - 30, vy: -3 - R0() * 2, loose: 1 }); G.coinAll++; } } }));
 
 /* ---------- 遠くの行列 ---------- 第一幕は月夜を渡る百鬼夜行、第二幕は沖をゆく骨の化け鯨 */
 const shadeOf = new WeakMap();

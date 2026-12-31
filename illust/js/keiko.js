@@ -2,7 +2,7 @@
 // 傷はすぐ治り、点にも記録にも入らない。いつでも「稽古を飛ばす」で抜けられる
 // 場所は第一幕の町の左端を借りる。絵は第一幕のものをそのまま使う
 const KEIKO = STAGES.keiko = Object.create(STAGE1, Object.getOwnPropertyDescriptors({
-  name: '稽古', num: '', bgm: 'title', w: 742, bossX: 1e6, pits: [], tofu: [], coins: [], barrels: [], captives: [], gama: null, neko: [], far: 0, haz: [], spawns: [], waves: [],
+  name: '稽古', num: '', bgm: 'title', w: 742, bossX: 1e6, pits: [], tofu: [], coins: [], barrels: [], captives: [], gama: null, neko: [], far: 0, haz: [], up: null, down: null, climbs: [], door: 0, henka: null, spawns: [], waves: [],
   get art() { return STAGE1.art; }
 }));
 let keikoSeen = false; try { keikoSeen = !!localStorage.getItem('ayakashi-keiko'); } catch (e) {}
