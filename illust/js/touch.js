@@ -28,11 +28,14 @@ function initTouch(touch, onUse) {
     const s = stick, dx = s ? s.x - s.bx : 0, dy = s ? s.y - s.by : 0, d = Math.hypot(dx, dy), live = d > DEAD, a = Math.abs(dx), v = Math.abs(dy); touch.left = live && dx < 0 && a > v * .5; touch.right = live && dx > 0 && a > v * .5; touch.up = d > 18 && dy < 0 && v > a * .85; touch.down = d > 18 && dy > 0 && v > a * .85;
     const h = {}; for (const [, p] of ptr) for (const k of p) h[k] = 1; for (const b of btns) { const now = !!h[b.k]; if (now !== !!touch[b.k]) { b.el.classList.toggle('on', now); if (now) latch[b.k] = true; if (now && navigator.vibrate) try { navigator.vibrate(9); } catch (e) {} } touch[b.k] = now; }
   }
-  const press = e => { rects || measure(); const [px, py] = toLocal(e.clientX, e.clientY); let near = null, nd = 1e9; const hit = []; rects.forEach((r, i) => { const d = Math.hypot(px - r.x, py - r.y); if (d < r.r + 11) hit.push(btns[i].k); if (d - r.r < nd) { nd = d - r.r; near = btns[i].k; } }); return hit.length ? hit : nd < 34 ? [near] : []; };
+  // 太鼓合戦では、画面のどこに触れても打てる。左半分は「跳」の輪の高さなら跳ぶ、その下は攻撃。右半分は近いほうのボタン
+  const drumAt = (x, y, o) => { if (x < o.left + o.width * .5) { const r = localRect($('hd')); return y < r.top + ((FESY.k + FESY.d) / 2 - View.cy) * r.width / VW ? 'jump' : 'fire'; } const d = k => { const i = btns.findIndex(b => b.k === k); return Math.hypot(x - rects[i].x, y - rects[i].y); }; return d('jump') < d('fire') ? 'jump' : 'fire'; };
+  const press = e => { rects || measure(); const [px, py] = toLocal(e.clientX, e.clientY); let near = null, nd = 1e9; const hit = []; rects.forEach((r, i) => { const d = Math.hypot(px - r.x, py - r.y); if (d < r.r + 11) hit.push(btns[i].k); if (d - r.r < nd) { nd = d - r.r; near = btns[i].k; } }); return hit.length ? st.mt ? [near] : hit : nd < 34 ? [near] : []; }; // 太鼓合戦は色を打ち分けるので、2つの間に触れた時は近いほうだけ
   function clear() { ptr.clear(); stick = null; place(null); update(); }
   ctl.addEventListener('pointerdown', e => {
     e.preventDefault(); onUse(); rects || measure(); const b = press(e), o = localRect(ctl), [x, y] = toLocal(e.clientX, e.clientY); if (b.length) ptr.set(e.pointerId, b);
-    else if (!stick && x < o.left + o.width * .5) { stick = { id: e.pointerId, bx: x, by: y, x, y }; place(stick); if (st.mt && G.state === 'play') { latch.fire = true; if (navigator.vibrate) try { navigator.vibrate(9); } catch (e) {} } } /* 太鼓合戦では、左の丸も攻撃 */ else ptr.set(e.pointerId, []); update();
+    else if (st.mt && G.state === 'play') { latch[drumAt(x, y, o)] = true; ptr.set(e.pointerId, []); if (navigator.vibrate) try { navigator.vibrate(9); } catch (e) {} }
+    else if (!stick && x < o.left + o.width * .5) { stick = { id: e.pointerId, bx: x, by: y, x, y }; place(stick); } else ptr.set(e.pointerId, []); update();
   });
   addEventListener('pointermove', e => {
     if (stick && e.pointerId === stick.id) { const s = stick; [s.x, s.y] = toLocal(e.clientX, e.clientY); const dx = s.x - s.bx, dy = s.y - s.by, d = Math.hypot(dx, dy); if (d > R) { s.bx += dx * (1 - R / d); s.by += dy * (1 - R / d); } place(s); update(); } // 倒しすぎたらパッドがついてくる
