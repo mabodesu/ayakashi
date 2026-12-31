@@ -59,10 +59,10 @@ function startExtras(roof, keep) {
   startTomo(roof); G.coinAll = G.coins.length; G.tofu = st.tofu.map(x => ({ x, t: 0, has: 1 }));
 }
 function stepExtras() {
-  stepTomo(); const p = G.pl, pb = pbox(); if (G.comboT > 0) G.comboT--; if (G.card && ++G.card.t > 130) G.card = null;
+  stepTomo(); sukeStep(); const p = G.pl, pb = pbox(); if (G.comboT > 0) G.comboT--; if (G.card && ++G.card.t > 130) G.card = null;
   G.coins = G.coins.filter(c => {
     if (c.loose) { c.vy = Math.min(c.vy + .2, 5); c.y += c.vy; if (c.y > RY() - 6) { c.y = RY() - 6; c.vy = 0; } }
-    if (!p.dead && hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) { G.coinGot++; addScore(100); Snd.play('coin'); for (let i = 0; i < 4; i++) fx('spark', c.x, c.y, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, life: 12 }); if (++G.purse % 50 === 0) { p.lives++; Snd.play('save'); fx('msg', p.x, p.y - 48, { s: '小判50枚で残り+1', vy: -.3, life: 90 }); } return false; }
+    if (!p.dead && hitBox(pb, { x: c.x - 9, y: c.y - 9, w: 18, h: 18 })) { G.coinGot++; addScore(100); Snd.play('coin'); for (let i = 0; i < 4; i++) fx('spark', c.x, c.y, { vx: (R0() - .5) * 3, vy: -R0() * 2.4, life: 12 }); if (++G.purse % 50 === 0) { p.lives++; G.upT = 150; Snd.play('oneup'); fx('msg', p.x, p.y - 54, { s: '小判50枚、残り+1', vy: -.3, life: 110, size: 34 }); } return false; }
     return !c.loose || c.x > G.cam - 400;
   });
   for (const o of G.tofu) { o.t++; if (o.has && !p.dead && hitBox(pb, { x: o.x - 14, y: GY - 34, w: 34, h: 34 })) { o.has = 0; o.t = 0; Zukan.add('tofu'); Snd.play('save'); drop(o.x + 14, GY - 24, 'tofu'); } }

@@ -17,7 +17,7 @@ function newGame(who, stage = G.start || 0, keep = null) {
   G.caps = st.captives.map(([x, y, item, v, ori]) => ({ cage: ori ? CAGE : 0, x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
   for (const p of st.platforms) if (p.sink) p.sink = 0;
-  startExtras(roof, keep); startMichi();
+  startExtras(roof, keep); startMichi(); startSuke();
   Snd.play('start');
 }
 function fx(type, x, y, o = {}) { G.fx.push({ type, x, y, vx: 0, vy: 0, t: 0, life: 20, ...o }); }
