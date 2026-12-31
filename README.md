@@ -4,4 +4,8 @@
 
 遊ぶ: https://mabodesu.github.io/ayakashi/
 
-絵も音も、すべて `js/` のコードがその場で描き、鳴らしています。書体の利用条件は `FONT-LICENSE.txt` にあります。
+絵、音楽、効果音は、すべて `js/` のコードがその場で描き、鳴らしています。書体の利用条件は `FONT-LICENSE.txt` にあります。
+
+## 声
+
+「討伐開始」「討伐完了」の声は、Open JTalk と、音響モデル HTS Voice "NIT ATR503 M001"(名古屋工業大学、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/))で合成し、響きなどを加工したものです。

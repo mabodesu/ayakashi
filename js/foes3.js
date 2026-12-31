@@ -5,14 +5,14 @@ FOES.oboro = {
   // 朧車: 車輪を空回りさせて構え、大路を端まで突進する。止まった直後は目を回していて、攻撃が2倍きく
   hp: 48, score: 3000, mid: true, heavy: true, name: '朧車', box: e => ({ x: e.x - (e.dir > 0 ? 40 : 46), y: e.y - 64, w: 86, h: 64 }), touch: e => [{ x: e.x - 30, y: e.y - 38, w: 62, h: 36 }, { x: e.x + (e.dir > 0 ? 14 : -40), y: e.y - 50, w: 26, h: 44 }],
   step(e, dx, on, p) {
-    const F = FOES.oboro, rage = e.hp < F.hp / 2, W = 48; if (!e.met) { e.met = 1; e.s = 0; e.k = 0; e.n = 0; showCard(F.name); Snd.play('roar'); } e.k++; e.soft = e.s === 3; e.roll = (e.roll || 0) + (e.v || 0) * e.dir;
+    const F = FOES.oboro, rage = e.hp < F.hp / 2, W = 48; if (!e.met) { e.met = 1; e.s = 0; e.k = 0; e.n = 0; showCard(F.name); Snd.play('oboroIn', e.x); } e.k++; e.soft = e.s === 3; e.roll = (e.roll || 0) + (e.v || 0) * e.dir;
     if (e.s === 0) { // 入ってくる、間合いをとる
       e.dir = Math.sign(dx) || 1; const home = p.x < G.cam + VW / 2 ? G.cam + VW - W : G.cam + W; e.v = clamp((home - e.x) * .05, -1.5, 1.5); e.x += e.v; if (e.k % 26 === 0) Snd.play('creak');
       if (Math.abs(home - e.x) < 14 && e.k > (rage ? 26 : 50)) { e.k = 0; e.s = e.n++ % 3 === 1 ? 4 : 1; e.dir = Math.sign(dx) || 1; } }
-    else if (e.s === 1) { e.v = 0; e.roll += e.dir * 5; if (e.k % 5 === 0) fx('dust', e.x - e.dir * 24, e.y, { life: 14 }); if (e.k % 14 === 1) Snd.play('creak'); if (e.k > (rage ? 36 : 50)) { e.s = 2; e.k = 0; Snd.play('roar'); } }
+    else if (e.s === 1) { e.v = 0; e.roll += e.dir * 5; if (e.k % 5 === 0) fx('dust', e.x - e.dir * 24, e.y, { life: 14 }); if (e.k > (rage ? 36 : 50)) { e.s = 2; e.k = 0; Snd.play('oboroGo', e.x); } }
     else if (e.s === 2) { e.v = e.dir * Math.min(1 + e.k * .22, rage ? 4.6 : 3.9); e.x += e.v; if (e.k % 4 === 0) fx('dust', e.x - e.dir * 30, e.y, { life: 14 }); const end = e.dir > 0 ? e.x > G.cam + VW - W : e.x < G.cam + W; if (end) { lane(e, W); e.v = 0; G.shake = 9; Snd.play('slam'); for (let i = 0; i < 8; i++) fx('wood', e.x + e.dir * 40, e.y - 20, { vx: -e.dir * R0() * 4, vy: -1 - R0() * 3, life: 30 }); if (rage && !e.c) { e.c = 1; e.s = 1; e.k = 12; e.dir = -e.dir; } else { e.c = 0; e.s = 3; e.k = 0; } } }
     else if (e.s === 3) { e.v = 0; if (e.k > 78) { e.s = 0; e.k = 0; } }
-    else { e.v = 0; if (e.k >= 26 && (e.k - 26) % 16 === 0 && e.k < (rage ? 90 : 60)) { const x = e.x + e.dir * 34, y = e.y - 34, d = Math.hypot(p.x - x, p.y - 16 - y) || 1; G.es.push({ k: 'fire', cut: 1, x, y, vx: (p.x - x) / d * 2.1, vy: (p.y - 16 - y) / d * 2.1, t: 0 }); Snd.play('spit'); } if (e.k > 110) { e.s = 0; e.k = 0; } }
+    else { e.v = 0; if (e.k >= 26 && (e.k - 26) % 16 === 0 && e.k < (rage ? 90 : 60)) { const x = e.x + e.dir * 34, y = e.y - 34, d = Math.hypot(p.x - x, p.y - 16 - y) || 1; G.es.push({ k: 'fire', cut: 1, x, y, vx: (p.x - x) / d * 2.1, vy: (p.y - 16 - y) / d * 2.1, t: 0 }); Snd.play('oboroFire', e.x); } if (e.k > 110) { e.s = 0; e.k = 0; } }
     grav(e);
   },
   draw(g, e, w) { const j = e.s === 1 ? (e.k % 4 < 2 ? .5 : -.5) : e.s === 2 ? (e.t % 6 < 3 ? 1 : 0) : 0; spr(g, S.oboro((Math.floor((e.roll || 0) / 4) % 4 + 4) % 4, e.s === 2 || e.s === 4 || e.s === 1 && e.k > 24 ? 1 : 0), e.x + j, e.y - Math.abs(j), e.dir < 0, w); if (e.s === 3) stars(g, e.x + e.dir * 27, e.y - 68); }
@@ -21,12 +21,12 @@ FOES.ushi = {
   // 牛鬼: 身を沈めてから頭上へ飛びかかり、地響きを起こす。離れると毒の霧を吐く。着地の後が斬りどき
   hp: 56, score: 3500, mid: true, heavy: true, name: '牛鬼', box: e => ({ x: e.x - (e.dir > 0 ? 44 : 52), y: e.y - 62, w: 96, h: 62 }), touch: e => [{ x: e.x - 32, y: e.y - 48, w: 64, h: 44 }, { x: e.x + (e.dir > 0 ? 20 : -48), y: e.y - 48, w: 28, h: 26 }],
   step(e, dx, on, p) {
-    const F = FOES.ushi, rage = e.hp < F.hp / 2, W = 50; if (!e.met) { e.met = 1; e.s = 0; e.k = 0; e.n = 0; showCard(F.name); Snd.play('roar'); } e.k++; e.soft = e.s === 3;
-    if (e.s === 0) { e.dir = Math.sign(dx) || 1; const inside = e.x > G.cam + W && e.x < G.cam + VW - W; if (!inside || Math.abs(dx) > 74) { e.x += e.dir * (inside ? rage ? 1.1 : .8 : 1.5); if (e.k % 16 === 0) Snd.play('claw'); } if (inside && e.k > (rage ? 50 : 80)) { e.k = 0; e.s = e.n++ % 3 === 1 ? 4 : 1; if (e.s === 4) Snd.play('hiss'); } }
-    else if (e.s === 1) { e.dir = Math.sign(dx) || 1; if (e.k === 6) Snd.play('moan'); if (e.k > (rage ? 32 : 44)) { const T = 50; e.tx = clamp(p.x, G.cam + W, G.cam + VW - W); e.vx = (e.tx - e.x) / T; e.vy = -6; e.on = false; e.s = 2; e.k = 0; Snd.play('jump'); } }
+    const F = FOES.ushi, rage = e.hp < F.hp / 2, W = 50; if (!e.met) { e.met = 1; e.s = 0; e.k = 0; e.n = 0; showCard(F.name); Snd.play('ushiIn', e.x); } e.k++; e.soft = e.s === 3;
+    if (e.s === 0) { e.dir = Math.sign(dx) || 1; const inside = e.x > G.cam + W && e.x < G.cam + VW - W; if (!inside || Math.abs(dx) > 74) { e.x += e.dir * (inside ? rage ? 1.1 : .8 : 1.5); } if (inside && e.k > (rage ? 50 : 80)) { e.k = 0; e.s = e.n++ % 3 === 1 ? 4 : 1; if (e.s === 4) Snd.play('ushiBreath', e.x); } }
+    else if (e.s === 1) { e.dir = Math.sign(dx) || 1; if (e.k === 7) Snd.play('ushiLow', e.x); if (e.k > (rage ? 32 : 44)) { const T = 50; e.tx = clamp(p.x, G.cam + W, G.cam + VW - W); e.vx = (e.tx - e.x) / T; e.vy = -6; e.on = false; e.s = 2; e.k = 0; Snd.play('ushiJump', e.x); } }
     else if (e.s === 2) { e.x += e.vx; if (e.on && e.k > 6) { G.shake = 11; Snd.play('slam'); for (const d of [-1, 1]) { G.es.push({ k: 'wave', x: e.x + d * 34, y: GY, vx: d * 2, vy: 0, t: 0 }); for (let i = 0; i < 5; i++) fx('spark', e.x + d * 20, GY - 3, { vx: d * R0() * 5, vy: -R0() * 4, life: 24 }); } if (rage && !e.c) { e.c = 1; e.s = 1; e.k = 6; } else { e.c = 0; e.s = 3; e.k = 0; } } }
     else if (e.s === 3) { if (e.k > 74) { e.s = 0; e.k = 0; } }
-    else { if (e.k >= 24 && e.k % 12 === 0 && e.k < (rage ? 100 : 74)) G.es.push({ k: 'doku', keep: 1, x: e.x + e.dir * 52, y: e.y - 26, vx: e.dir * (1.5 + (e.k % 36) / 40), vy: .22, t: 0 }); if (e.k === 24) Snd.play('spit'); if (e.k > 130) { e.s = 0; e.k = 0; } }
+    else { if (e.k >= 24 && e.k % 12 === 0 && e.k < (rage ? 100 : 74)) G.es.push({ k: 'doku', keep: 1, x: e.x + e.dir * 52, y: e.y - 26, vx: e.dir * (1.5 + (e.k % 36) / 40), vy: .22, t: 0 }); if (e.k === 24) Snd.play('ushiDoku', e.x); if (e.k > 130) { e.s = 0; e.k = 0; } }
     grav(e);
   },
   draw(g, e, w) { if (e.s === 2 && !w) { g.fillStyle = 'rgba(12,8,20,.5)'; g.fillRect(snap(e.x - 34), GY + 1, 68, 3); g.fillStyle = '#ff5040'; g.fillRect(snap(e.tx - 26), GY + .5, 52, 1); } spr(g, S.ushi(e.s === 0 ? (e.k >> 3) % 4 : 0, e.s === 1 ? 1 : e.s === 3 ? 3 : e.s === 4 && e.k > 18 || e.s === 2 ? 2 : 0), e.x, e.y, e.dir < 0, w); if (e.s === 3) stars(g, e.x + e.dir * 29, e.y - 66); }
@@ -34,7 +34,7 @@ FOES.ushi = {
 function stars(g, x, y) { const R = pen(g); for (let i = 0; i < 4; i++) { const a = G.t / 10 + i * 1.57, X = x + Math.cos(a) * 15, Y = y + Math.sin(a) * 4; R(X - 1.5, Y, 3.5, H, '#ffe070'); R(X, Y - 1.5, H, 3.5, '#ffe070'); R(X - .5, Y - .5, 1.5, 1.5, '#fffbe0'); } }
 const midFoe = () => G.en.find(e => FOES[e.type].mid && e.met);
 function midDie(e) {
-  G.stop = 12; G.shake = 14; Snd.play('roar'); Snd.play('boom'); G.es = []; fx('corpse', e.x, e.y, { e: { ...e, s: 3, k: 0 }, vx: 0, vy: -1.6, life: 34 }); for (let i = 0; i < 6; i++) boom(e.x + (R0() - .5) * 80, e.y - 10 - R0() * 50, 1.6); for (let i = 0; i < 5; i++) fx('wisp', e.x + (R0() - .5) * 60, e.y - 20, { life: 60, vy: -.7 - R0() });
+  G.stop = 12; G.shake = 14; Snd.play(e.type + 'Die', e.x); Snd.play('boom'); G.es = []; fx('corpse', e.x, e.y, { e: { ...e, s: 3, k: 0 }, vx: 0, vy: -1.6, life: 34 }); for (let i = 0; i < 6; i++) boom(e.x + (R0() - .5) * 80, e.y - 10 - R0() * 50, 1.6); for (let i = 0; i < 5; i++) fx('wisp', e.x + (R0() - .5) * 60, e.y - 20, { life: 60, vy: -.7 - R0() });
   const at = v => clamp(e.x + v, G.cam + 30, G.cam + VW - 30); drop(at(-24), GY - 40, 'hana'); drop(at(24), GY - 40, 'fish'); for (let i = 0; i < 8; i++) G.coins.push({ x: at((i - 3.5) * 11), y: GY - 40, vy: -3 - R0() * 2, loose: 1 }); G.coinAll += 8;
 }
 function stepDoku(s, pb) { if (s.y > GY - 10) { s.y = GY - 10; s.vy = 0; } s.vx *= .975; if (s.t > 14 && s.t < 120 && hitBox(pb, { x: s.x - 8, y: s.y - 6, w: 16, h: 14 })) hurt(); return s.t < 140; }

@@ -27,7 +27,7 @@ const FOES = {
       if (e.s && !on) e.s = 0; // 画面の外に出たら、歩いて戻る
       if (!e.s) { const nx = e.x + e.dir * .8; if (!inPit(nx + e.dir * 8) || !on) e.x = nx; else e.s = 1; if (on && Math.abs(dx) < 150 && e.x > G.cam + 26 && e.x < G.cam + VW - 26) { e.s = 1; e.k = 0; } }
       else { e.k = (e.k || 0) + 1; const c = e.k % 130; if (on && c < 90 && c % 18 === 9) Snd.play('wash'); if (c === 104) { for (let i = 0; i < 4; i++) { const T = 40 + i * 6, tx = clamp(dx, -200, 200) + (i - 1.5) * 22; G.es.push({ k: 'bean', cut: 1, x: e.x + e.dir * 12, y: e.y - 18, vx: tx / T, vy: -2.6 - i * .25, g: .135, t: 0 }); } Snd.play('throw'); }
-        if (Math.abs(dx) < 34 && c > 20 && c < 90 && !e.jumped) { e.jumped = 1; e.hop = 40; e.vx = -e.dir * 1.8; e.vy = -3.6; e.on = false; Snd.play('jump'); } if (Math.abs(dx) > 185) e.s = 0; }
+        if (Math.abs(dx) < 34 && c > 20 && c < 90 && !e.jumped) { e.jumped = 1; e.hop = 40; e.vx = -e.dir * 1.8; e.vy = -3.6; e.on = false; } if (Math.abs(dx) > 185) e.s = 0; }
       grav(e);
     },
     draw(g, e, w) { const c = (e.k || 0) % 130; spr(g, S.azuki(e.hop || !e.s ? 3 + (e.t >> 3) % 2 : c > 94 && c < 116 ? 2 : (e.t >> 3) % 2), e.x, e.y, e.dir < 0, w); }
@@ -54,8 +54,8 @@ const FOES = {
   funa: {
     hp: 4, score: 400, air: true, box: e => ({ x: e.x - 11, y: e.y - 26, w: 24, h: 44 }),
     step(e, dx, on, p) {
-      const z = st.pits.find(([a, b]) => e.x > a - 30 && e.x < b + 30) || [e.x - 60, e.x + 60]; e.dir = Math.sign(dx) || 1; if (e.t === 2) { fx('splash', e.x, GY + 14, { life: 24 }); Snd.play('moan'); }
-      e.y += (GY - 30 + Math.sin(e.t / 26) * 6 - e.y) * .03; if (e.s) { e.s++; if (e.s === 34) { const T = 46, tx = clamp(dx, -170, 170); G.es.push({ k: 'water', cut: 1, x: e.x + e.dir * 20, y: e.y - 8, vx: (tx - e.dir * 20) / T, vy: (p.y - 18 - e.y + 8 - .06 * T * T) / T, g: .12, t: 0 }); Snd.play('drip'); } if (e.s > 54) { e.s = 0; e.cd = 90 + R0() * 60; } }
+      const z = st.pits.find(([a, b]) => e.x > a - 30 && e.x < b + 30) || [e.x - 60, e.x + 60]; e.dir = Math.sign(dx) || 1; if (e.t === 2) { fx('splash', e.x, GY + 14, { life: 24 }); }
+      e.y += (GY - 30 + Math.sin(e.t / 26) * 6 - e.y) * .03; if (e.s) { e.s++; if (e.s === 34) { const T = 46, tx = clamp(dx, -170, 170); G.es.push({ k: 'water', cut: 1, x: e.x + e.dir * 20, y: e.y - 8, vx: (tx - e.dir * 20) / T, vy: (p.y - 18 - e.y + 8 - .06 * T * T) / T, g: .12, t: 0 }); } if (e.s > 54) { e.s = 0; e.cd = 90 + R0() * 60; } }
       else { const want = clamp(p.x + (e.x > p.x ? 74 : -74), z[0] + 8, z[1] - 8); e.x += clamp((want - e.x) * .02, -.6, .6); if (on && e.cd <= 0 && e.t > 60) e.s = 1; }
     },
     draw(g, e, w) { if (!w) { g.save(); g.globalCompositeOperation = 'lighter'; blit(g, S.glow(30, '#5c9c90'), e.x - 30, e.y - 34); g.restore(); g.globalAlpha = .9; } spr(g, S.funa(e.s > 22 && e.s < 46 ? 1 : 0, (e.t >> 3) % 4), e.x, e.y, e.dir < 0, w); g.globalAlpha = 1; }
@@ -69,28 +69,28 @@ function stepBoats() {
 
 /* ---------- 海坊主 ---------- */
 const UMI_HP = 170;
-function umiStart() { const cx = st.bossX + VW / 2; G.boss = { kind: 'umi', x: cx, y: 300, hp: UMI_HP, max: UMI_HP, s: 'rise', t: 0, n: 0, c: 0, flash: 0, rage: 0, h: [] }; Snd.play('roar'); }
+function umiStart() { const cx = st.bossX + VW / 2; G.boss = { kind: 'umi', x: cx, y: 300, hp: UMI_HP, max: UMI_HP, s: 'rise', t: 0, n: 0, c: 0, flash: 0, rage: 0, h: [] }; Snd.play('umiRoar'); }
 const umiFront = B => B.s === 'press' && B.t > 0 && !B.dying;
 function umiStep() {
   const B = G.boss, p = G.pl, a0 = st.bossX, cx = a0 + VW / 2, q = B.rage ? .75 : 1, T = n => Math.round(n * q); B.t++; if (B.flash) B.flash--;
   const ease = (x, y, k = .06) => { B.x += (x - B.x) * k; B.y += (y - B.y) * k; }, sea = (n, w = 120) => { for (let i = 0; i < n; i++) fx('splash', B.x + (R0() - .5) * w, GY - 18 + R0() * 10, { life: 22 }); };
   if (B.dying) { B.dying++; if (B.dying % 10 === 0 && B.dying < 170) { boom(B.x + (R0() - .5) * 90, B.y + (R0() - .5) * 80, 2); sea(2); Snd.play('boom'); G.shake = 8; } if (B.dying > 50) B.y += 1.1; if (B.dying === 200) stageClear(); return; }
   const idle = () => ease(cx + Math.sin(G.t / 70) * 62, 78 + Math.sin(G.t / 30) * 5), done = () => { B.s = 'idle'; B.t = 0; B.c = 0; };
-  if (B.s === 'rise') { ease(cx, B.t < 60 ? 190 : 78, .028); G.shake = Math.max(G.shake, B.t < 130 ? 2 : 0); if (B.t % 12 === 0 && B.t < 130) sea(2, 170); if (B.t === 118) { Snd.play('roar'); G.shake = 10; } if (B.t === 126) showCard(st.bossName); if (B.t > 170) done(); return; }
-  if (!B.rage && B.hp < UMI_HP / 2) { B.rage = 1; B.s = 'roar'; B.t = 0; Snd.play('roar'); }
+  if (B.s === 'rise') { ease(cx, B.t < 60 ? 190 : 78, .028); G.shake = Math.max(G.shake, B.t < 130 ? 2 : 0); if (B.t % 12 === 0 && B.t < 130) sea(2, 170); if (B.t === 118) { Snd.play('umiRoar'); G.shake = 10; } if (B.t === 126) showCard(st.bossName); if (B.t > 170) done(); return; }
+  if (!B.rage && B.hp < UMI_HP / 2) { B.rage = 1; B.s = 'roar'; B.t = 0; Snd.play('umiRoar'); }
   if (B.s === 'roar') { idle(); G.shake = 4; if (B.t % 10 === 0) sea(2, 200); if (B.t > 60) done(); }
   else if (B.s === 'idle') { idle(); if (B.t > T(66)) { const o = B.rage ? ['press', 'geyser', 'surge', 'spit', 'press', 'surge'] : ['spit', 'surge', 'press', 'geyser']; B.s = o[B.n++ % o.length]; B.t = 0; B.c = 0; B.a = p.x < cx ? 1 : -1; } }
   else if (B.s === 'spit') { // 水の玉を弓なりに吐く
-    idle(); const N = B.rage ? 6 : 4; if (B.t >= 34 && (B.t - 34) % T(20) === 0 && B.c < N) { B.c++; const F = 58, x = B.x, y = B.y + 34, tx = p.x + (R0() - .5) * 40; G.es.push({ k: 'water', cut: 1, x, y, vx: (tx - x) / F, vy: (p.y - 14 - y - .04 * F * F) / F, g: .08, t: 0 }); Snd.play('spit'); } if (B.t > 34 + N * T(20) + 40) done(); }
+    idle(); const N = B.rage ? 6 : 4; if (B.t >= 34 && (B.t - 34) % T(20) === 0 && B.c < N) { B.c++; const F = 58, x = B.x, y = B.y + 34, tx = p.x + (R0() - .5) * 40; G.es.push({ k: 'water', cut: 1, x, y, vx: (tx - x) / F, vy: (p.y - 14 - y - .04 * F * F) / F, g: .08, t: 0 }); Snd.play('umiSpit', B.x); } if (B.t > 34 + N * T(20) + 40) done(); }
   else if (B.s === 'surge') { // 片側へ寄って沈み、大波を起こす
-    const sd = B.a; ease(cx + sd * 130, B.t < 64 ? 128 : 84, .06); if (B.t === 10) Snd.play('moan'); if (B.t < 64) { G.shake = Math.max(G.shake, 1); if (B.t % 8 === 0) sea(1, 90); }
+    const sd = B.a; ease(cx + sd * 130, B.t < 64 ? 128 : 84, .06); if (B.t < 64) { G.shake = Math.max(G.shake, 1); if (B.t % 8 === 0) sea(1, 90); }
     if (B.t === 64 || B.rage && B.t === 150) { const s = B.t === 64 ? sd : -sd; G.es.push({ k: 'surge', keep: 1, x: s > 0 ? a0 + VW + 16 : a0 - 16, y: GY, vx: -s * (B.rage ? 2.7 : 2.3), vy: 0, t: 0 }); Snd.play('wave'); } if (B.t > (B.rage ? 300 : 210)) done(); }
   else if (B.s === 'press') { // 真上へのびあがり、のしかかる。伏せている間が攻めどき
-    const up = T(64), lock = up - 20, down = up + 9, hold = down + T(74); if (B.t < up) { if (B.t < lock) B.px = p.x; B.x += (B.px - B.x) * .12; B.y += (34 - B.y) * .1; if (B.t === 6) Snd.play('moan'); }
+    const up = T(64), lock = up - 20, down = up + 9, hold = down + T(74); if (B.t < up) { if (B.t < lock) B.px = p.x; B.x += (B.px - B.x) * .12; B.y += (34 - B.y) * .1; }
     else if (B.t < down) { B.y += (GY - 46 - B.y) * .42; if (B.t === down - 1) { B.y = GY - 46; G.shake = 12; Snd.play('slam'); Snd.play('wave'); for (let i = -3; i <= 3; i++) fx('splash', B.x + i * 14, GY - 6, { life: 26 }); } if (!p.dead && hitBox(pbox(), { x: B.x - 30, y: B.y - 30, w: 60, h: 80 })) hurt(); }
     else if (B.t > hold) { ease(B.x, 78, .07); if (B.t > hold + 40) { if (B.rage && !B.c) { B.c = 1; B.t = 0; } else done(); } } }
   else if (B.s === 'geyser') { // 足元から潮の柱
-    idle(); const N = B.rage ? 6 : 4, gap = T(30); if (B.t >= 20 && (B.t - 20) % gap === 0 && B.c < N) { const x = clamp(p.x + (B.c % 2 ? p.vx * 26 : 0), a0 + 14, a0 + VW - 14); B.c++; G.es.push({ k: 'geyser', keep: 1, x, y: GY, vx: 0, vy: 0, t: 0 }); Snd.play('drip'); } if (B.t > 20 + N * gap + 90) done(); }
+    idle(); const N = B.rage ? 6 : 4, gap = T(30); if (B.t >= 20 && (B.t - 20) % gap === 0 && B.c < N) { const x = clamp(p.x + (B.c % 2 ? p.vx * 26 : 0), a0 + 14, a0 + VW - 14); B.c++; G.es.push({ k: 'geyser', keep: 1, x, y: GY, vx: 0, vy: 0, t: 0 }); } if (B.t > 20 + N * gap + 90) done(); }
 }
 // 海坊主の技のうち、地面を進む大波と潮の柱。戻り値が false なら消える
 const SPOUT = {
