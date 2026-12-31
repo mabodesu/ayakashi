@@ -15,7 +15,7 @@ const NAME = { x: 12, y: 51, w: 36, h: 24.5, by: 178, bh: 34, bw: 90, len: 5, ke
 let lastName = ''; try { lastName = (localStorage.getItem('ayakashi-name') || '').slice(0, NAME.len); } catch (e) {}
 
 /* ---------- LINEで送り合う ---------- 外部の仕組みは使わず、点数をリンクの文字に入れて運ぶ */
-const SITE = 'https://mabodesu.github.io/ayakashi/', NAMEOK = new Set([...KANA.join(''), ...ABC.join(''), ...Object.keys(TURN), ...'なし']), SMAX = 900000;
+const SITE = 'https://mabodesu.github.io/ayakashi/', NAMEOK = new Set([...KANA.join(''), ...ABC.join(''), ...Object.keys(TURN), ...'なし']), SMAX = 1500000;
 const Pass = {
   // 打ち間違いや途切れを見つけるための印。ずるを防ぐものではない
   sum(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 1679616; return h.toString(36).padStart(4, '0'); },

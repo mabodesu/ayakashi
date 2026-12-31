@@ -121,10 +121,11 @@ const VSTEP = {
 function voiceStep(e, on) { if (on) { if (!e.said) { e.said = 1; if (!FOES[e.type].mid) cry(e.type + 'In', e.x); } VSTEP[e.type]?.(e); } e.vs = e.s; }
 // 斬られた声。続けて斬っても、うるさく重ならないように間をあける
 function voiceHit(e, name = e.type, gap = 12) { if (G.time - (e.vq ?? -99) >= gap) { e.vq = G.time; cry(name + 'Hit', e.x); } if (CRY[name + 'Ow'] && G.time - (e.vo ?? -99) > 75) { e.vo = G.time; cry(name + 'Ow', e.x); } }
-const bossName = B => B.kind === 'umi' ? 'umi' : 'gasha';
+const bossName = B => B.kind || 'gasha';
 function voiceBoss(B) {
   const T = B.t, x = B.x, c = s => came(B, s);
   if (B.dying) { if (B.dying % 12 === 0 && B.dying > 20 && B.dying < 180) cry(bossName(B) + 'Fall', x + (R0() - .5) * 160); }
+  else if (B.kind === 'nue') { if (B.s === 'rise' && T % 40 === 10 && T < 80) cry('nueVoice', x); if (B.s === 'idle' && T === 20) cry('nueMove', x); }
   else if (B.kind === 'umi') {
     if (B.s === 'rise' && T < 110 && T % 34 === 8) cry('umiBub', x); if (B.s === 'idle' && T === 14) cry('umiMove', x); if (B.s === 'spit' && T === 4) cry('umiGulp', x); if (B.s === 'surge' && T === 8) cry('umiSink', x);
     if (B.s === 'press') { const up = Math.round(64 * (B.rage ? .75 : 1)); if (T === 5) cry('umiRise', x); if (T === up) cry('umiPress', x); } if (B.s === 'geyser' && T === 6) cry('umiMove', x); if (B.s === 'geyser' && B.c !== B.vc) cry('umiBub', G.pl.x); B.vc = B.c;

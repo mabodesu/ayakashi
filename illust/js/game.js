@@ -17,7 +17,7 @@ function newGame(who, stage = G.start || 0, keep = null) {
   G.caps = st.captives.map(([x, y, item, v, ori]) => ({ cage: ori ? CAGE : 0, x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
   for (const p of st.platforms) if (p.sink) p.sink = 0;
-  startExtras(roof, keep); startMichi(); startSuke();
+  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora();
   Snd.play('start');
 }
 function fx(type, x, y, o = {}) { G.fx.push({ type, x, y, vx: 0, vy: 0, t: 0, life: 20, ...o }); }
@@ -32,7 +32,7 @@ function spawn(type, side, y, at) {
 }
 const inPit = x => pitsNow().some(([a, b]) => x > a + 2 && x < b - 2) && !st.platforms.some(p => p.arc > 0 && x >= p.x && x <= p.x + p.w); // 橋の上は落ちない
 function ebox(e) { return FOES[e.type].box(e); }
-function pbox() { const p = G.pl; if (p.ride) return { x: p.x - 13, y: p.y - 42, w: 26, h: 40 }; const h = p.crouch ? 21 : 31; return { x: p.x - 7, y: p.y - h, w: 14, h }; }
+function pbox() { const p = G.pl; if (st.sky) return soraBox(p); if (p.ride) return { x: p.x - 13, y: p.y - 42, w: 26, h: 40 }; const h = p.crouch ? 21 : 31; return { x: p.x - 7, y: p.y - h, w: 14, h }; }
 // 足場と地面
 function floorAt(x, y0, y1, drop, half = 5) {
   let best = null;
@@ -45,6 +45,7 @@ const platY = (p, x) => p.arc ? p.y - Math.sin(clamp((x - p.x) / p.w, 0, 1) * Ma
 
 // 落ちた後に戻る場所。画面の中で、掘割の上にならない所を探す
 function safeX(x) {
+  if (st.sky) return G.cam + 70;
   const lo = G.cam + 20, hi = G.cam + VW - 40, ok = v => v >= lo && v <= hi && !inPit(v - 14) && !inPit(v) && !inPit(v + 14); x = clamp(x, lo, hi);
   for (let d = 0; d < VW; d += 4) { if (ok(x - d)) return x - d; if (ok(x + d)) return x + d; }
   // 画面いっぱいが水の時は、最後に立っていた岸まで画面ごと戻る
@@ -52,7 +53,7 @@ function safeX(x) {
 }
 
 function hurt() {
-  const p = G.pl; if (G.room || G.fade || p.inv > 0 || p.dead || G.boss && G.boss.dying) return; if (p.ride) return rideHurt(p);
+  const p = G.pl; if (G.room || G.fade || p.inv > 0 || st.sky && soraSafe(p) || p.dead || G.boss && G.boss.dying) return; if (p.ride) return rideHurt(p);
   p.hp--; G.hurts++; G.shake = 6; Snd.play('hurt'); fx('puff', p.x, p.y - 18, { life: 15 }); luck(p.hp <= 0 ? -999 : -4);
   if (p.hp <= 0) { p.climb = p.well = null; p.dead = 1; p.vy = -4.5; p.vx = -p.dir * 1.2; return; }
   p.climb = null; p.hurt = 20; p.inv = 100; p.vx = -p.dir * 1.6; p.vy = -2.4; p.on = false;
@@ -105,24 +106,24 @@ function targets() {
   for (const e of G.en) { const b = ebox(e); if (b.x + b.w > G.cam - 4 && b.x < G.cam + VW + 4) L.push({ ref: e, box: b, hit: (d, dir) => { const low = FOES[e.type].low && G.pl.crouch && d < 8; if (low) { d *= 3; e.lowHit = 1; } if (e.guard && d < 8 && !low) { if (FOES[e.type].low && !e.hint) { e.hint = 1; fx('msg', e.x, e.y - 72, { s: '足もとを払え', vy: -.2, life: 80, size: 24 }); } if (G.time - (e.gq ?? -9) > 5) { e.gq = G.time; Snd.play('clang'); for (let i = 0; i < 5; i++) fx('spark', e.x - dir * 16, e.y - 24, { vx: -dir * R0() * 4, vy: (R0() - .6) * 3, life: 16 }); } return; } e.hp -= d * (e.soft ? 2 : 1); e.flash = 5; if (!FOES[e.type].air && !FOES[e.type].heavy) e.x += dir * 2; if (e.hp <= 0) killE(e); else { Snd.play('hit'); voiceHit(e); } } }); }
   for (const b of G.barrels) L.push({ ref: b, box: { x: b.x - 9, y: GY - 26, w: 18, h: 26 }, hit: d => { b.hp -= d; Snd.play('hit'); if (b.hp <= 0) breakBarrel(b); } });
   L.push(...cartTargets(), ...nekoTargets(), ...cageTargets(), ...boxTargets(), ...machiTargets());
-  const B = G.boss; if (B && B.s !== 'rise' && B.s !== 'change' && !B.dying) { const f = (d, m) => { kiUp(d * m * .4); B.hp -= d * m; if (!B.rage) B.hp = Math.max(1, B.hp); B.flash = 5; Snd.play('hit'); if (B.hp <= 0) bossDie(); else voiceHit(B, bossName(B), 14); }; L.push({ ref: B, box: B.kind === 'umi' ? { x: B.x - 46, y: B.y - 48, w: 92, h: 92 } : { x: B.x - 34, y: B.y - 34, w: 68, h: 84 }, hit: d => f(d, 1) }); for (const h of B.h) if (h.y > 90 && h.y < GY) L.push({ ref: h, box: { x: h.x - 17, y: h.y - 4, w: 34, h: 44 }, hit: d => f(d, .6) }); }
+  const B = G.boss; if (B && B.s !== 'rise' && B.s !== 'change' && !B.dying && !(B.al < .5)) { const f = (d, m) => { kiUp(d * m * .4); B.hp -= d * m; if (!B.rage) B.hp = Math.max(1, B.hp); B.flash = 5; Snd.play('hit'); if (B.hp <= 0) bossDie(); else voiceHit(B, bossName(B), 14); }; L.push({ ref: B, box: B.kind === 'nue' ? { x: B.x - 40, y: B.y - 30, w: 78, h: 60 } : B.kind === 'umi' ? { x: B.x - 46, y: B.y - 48, w: 92, h: 92 } : { x: B.x - 34, y: B.y - 34, w: 68, h: 84 }, hit: d => f(d, 1) }); for (const h of B.h) if (h.y > 90 && h.y < GY) L.push({ ref: h, box: { x: h.x - 17, y: h.y - 4, w: 34, h: 44 }, hit: d => f(d, .6) }); }
   return L;
 }
 function killE(e) {
   if (e.gone) return; e.gone = true; Zukan.add(FOES[e.type].book || e.type); G.en = G.en.filter(o => o !== e); const b = ebox(e); G.kills++; scoreKill(e); kiUp(FOES[e.type].mid ? 30 : e.type === 'zori' ? 3 : 6);
-  if (FOES[e.type].mid) return midDie(e);
+  if (e.gift) drop(e.x, e.y + 8, e.gift); if (FOES[e.type].mid) return midDie(e);
   fx('corpse', e.x, e.y, { e, vx: G.pl.dir * 1.8, vy: -3, life: 22 }); boom(e.x, b.y + b.h / 2); fx('wisp', e.x, b.y + 10, { life: 50, vy: -1 }); Snd.play('die'); Snd.play(e.type + 'Die', e.x);
 }
 function breakBarrel(b) { G.barrels = G.barrels.filter(o => o !== b); for (let i = 0; i < 9; i++) fx('wood', b.x, GY - 14, { vx: (R0() - .5) * 5, vy: -1 - R0() * 4, life: 34 }); Snd.play('boom'); addScore(100); if (b.i % 2) drop(b.x, GY - 16, b.i % 4 === 1 ? 'fish' : 'bomb'); }
 function drop(x, y, k) { G.items.push({ k, x, y, vy: -3.4, t: 0 }); }
-function explode(x, y) { const m = G.pl.who === 1 ? 1.45 : 1, r = 34 * m; boom(x, y, 2 * m); G.shake = 9; Snd.play('boom'); for (const o of targets()) if (hitBox({ x: x - r, y: y - r, w: r * 2, h: r * 2 }, o.box)) o.hit(8, 0); G.es = G.es.filter(s => s.keep || Math.hypot(s.x - x, s.y - y) > r + 8); }
+function explode(x, y) { const m = G.pl.who === 1 ? 1.45 : 1, r = (st.sky ? 50 : 34) * m; boom(x, y, 2 * m); G.shake = 9; Snd.play('boom'); for (const o of targets()) if (hitBox({ x: x - r, y: y - r, w: r * 2, h: r * 2 }, o.box)) o.hit(8, 0); G.es = G.es.filter(s => s.keep || Math.hypot(s.x - x, s.y - y) > r + 8); }
 
 function stepShots() {
   G.shots = G.shots.filter(s => {
-    s.t++; s.x += s.vx; s.y += s.vy; if (s.k === 'bomb') s.vy += .2;
+    s.t++; s.x += s.vx; s.y += s.vy; if (s.k === 'bomb') { s.vy += s.sky ? .1 : .2; if (s.sky && s.t > 40) { explode(s.x, s.y); return false; } } if (s.home) soraHome(s);
     if (s.k === 'hana' && s.t > 24) { hanabi(s); return false; }
     if (s.x < G.cam - 12 || s.x > G.cam + VW + 12 || s.y < G.cy - 20 || s.y > G.cy + VH + 10) return false;
-    const b = { x: s.x - 5, y: s.y - 4, w: 10, h: 8 };
+    const b = s.r ? { x: s.x - s.r[0], y: s.y - s.r[1], w: s.r[0] * 2, h: s.r[1] * 2 } : { x: s.x - 5, y: s.y - 4, w: 10, h: 8 };
     for (const o of targets()) if (hitBox(b, o.box) && !(s.set && s.set.has(o.ref))) {
       if (s.k === 'bomb') { explode(s.x, s.y); return false; } if (s.k === 'hana') { hanabi(s); return false; }
       s.set.add(o.ref); o.hit(s.dmg, Math.sign(s.vx)); for (let i = 0; i < 3; i++) fx('spark', s.x, s.y, { vx: -s.vx * .3 + (R0() - .5) * 2, vy: (R0() - .5) * 3, life: 12 });
@@ -250,7 +251,7 @@ function step(k) {
     if (G.stop > 0) { G.stop--; const j = prev.jump, f = prev.bomb; prev = { ...k, jump: j && k.jump, bomb: f && k.bomb }; return; }
     if (G.ou) { stepOugi(); prev = { ...k }; return; }
     G.time++; if (G.intro && --G.intro === CALL) Snd.announce('start'); if (G.go) G.go--;
-    if (doorStep(G.pl, k)) { stepFx(); prev = { ...k }; return; } stepPlayer(k); layStep(); if (G.state !== 'play') return; stepShots(); stepEnemies(); stepWorld(); stepFx();
+    if (doorStep(G.pl, k)) { stepFx(); prev = { ...k }; return; } (st.sky ? soraPlayer : stepPlayer)(k); layStep(); if (G.state !== 'play') return; stepShots(); stepEnemies(); st.sky ? soraWorld() : stepWorld(); stepFx();
   } else if (G.state === 'pause') { if (menuStep(k, hit)); else if (hit('start') || hit('fire')) G.state = 'play'; }
   else if (G.state === 'over') { saveBest(); if (menuStep(k, hit)); else if (menuReady() && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: RY() - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); G.score = G.base; G.luck = 0; G.mul = 1; G.state = 'play'; catBack(p); } }
   else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) rankStart(); }
