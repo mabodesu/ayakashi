@@ -72,6 +72,13 @@ const CRY = (() => {
     gamaIn: () => { V([210, 250, 190], .2, { vw: 'eo', rough: 32 }); V([230, 300, 210], .3, { vw: 'eo', rough: 32, at: .24 }); }, gamaJump: () => { T(180, 520, .16, 'triangle', .5); V([260, 330], .1, { vw: 'e', rough: 34 }); }, gamaLand: () => { N(.16, 700, 240, 1, 0, .8); wet(.6); T(420, 200, .1, 'triangle', .4); },
     gamaLick: () => { T(300, 1500, .1, 'triangle', .5); N(.12, 900, 2800, .5, 0, 1.4); T(1400, 420, .1, 'triangle', .3, .13); }, gamaEat: () => { wet(.9); T(300, 900, .06, 'sine', .8, .05); T(700, 260, .09, 'sine', .7, .12); }, gamaHit: () => { V([420, 300, 230], .26, { vw: 'eo', rough: 36 }); wet(.6); }, gamaBye: () => rep(3, .19, (t, i) => V([220 + i * 30, 290 + i * 30, 210], .16, { vw: 'eo', rough: 32, at: t })),
     neko: () => { [[2093, 0], [2637, .09], [3136, .18], [4186, .27]].forEach(([f, t]) => { T(f, f, .5, 'sine', .5, t); T(f * 2.4, f * 2.4, .12, 'sine', .15, t); }); V([700, 1050, 980], .28, { vw: 'ia', at: .3, v: .4 }); },
+    /* 奥義と、木の檻 */
+    kiFull: () => { [[784, 0], [1175, .08], [1568, .16]].forEach(([f, t]) => { T(f, f, .3, 'triangle', .5, t); T(f * 2, f * 2, .2, 'sine', .2, t); }); }, ougi: () => { T(170, 60, .6, 'sine', 1); N(.12, 1200, 300, .9, 0, .7); T(150, 55, .6, 'sine', 1, .16); N(.5, 500, 5200, .5, .1, 1); [[587, .3], [880, .3], [1175, .3]].forEach(([f, t]) => T(f, f, .5, 'sawtooth', .1, t)); },
+    maiGo: () => { [[1175, 0], [1397, .08], [1760, .16], [2093, .24]].forEach(([f, t]) => T(f, f, .3, 'triangle', .4, t)); }, mai: () => { N(.14, 6400, 1100, .9, 0, 1.2); T(2600, 900, .09, 'sawtooth', .12); T(r(1500, 1900), 1500, .16, 'triangle', .3, .03); },
+    ryuGo: () => { V([150, 260, 310, 200, 120], 1.5, { vw: 'oa', rough: 19, atk: .15 }); V([226, 390, 465, 300, 180], 1.4, { vw: 'a', v: .3, atk: .2 }); N(1.3, 500, 2600, .6, 0, .8); }, ryu: () => N(.24, 700, 2200, .8, 0, .9),
+    kamaGo: () => { T(1500, 260, .4, 'sine', .5); }, kama: () => { T(r(620, 760), 600, .12, 'triangle', .7); T(1870, 1800, .08, 'square', .1); N(.12, 3400, 5200, .4, 0, 1); }, kamaBang: () => { N(.9, 2600, 160, 1.3, 0, .5); T(420, 60, .6, 'sawtooth', .4); [[523, .1], [659, .14], [784, .18]].forEach(([f, t]) => T(f, f, .7, 'triangle', .4, t)); },
+    kazeGo: () => { T(880, 880, .8, 'sine', .3); T(1320, 1320, .6, 'sine', .15, .02); }, ku: () => { knock(900, 1); T(587, 570, .4, 'triangle', .3); }, kaze: () => { N(1, 380, 3000, 1.2, 0, .7); N(.9, 1600, 500, .8, .25, .9); },
+    oriHit: () => knock(r(420, 520), 1),
     /* 飛んでくるものが落ちる音 */
     stoneEnd: () => { knock(r(420, 520), .6); N(.05, 1600, 800, .4); }, beanEnd: () => rep(3, .025, t => N(.02, r(2800, 4800), 2400, .6, t, 4)), waterEnd: () => { N(.16, 2400, 800, .7, 0, 1); bub(2, .4, .03); }, boneEnd: () => rep(3, .07, t => bone(r(600, 1000), .5, t))
   };
@@ -90,7 +97,7 @@ const LV = {
   waterEnd: .91, boneEnd: 1.03,
   tsurubeIn: 3.1, tsurubeCreak: 2.3, tsurubeGo: 1.8, tsurubeHa: 2.4, tsurubeHit: 1.1, tsurubeDie: 1.6, zoriIn: .62, zoriStep: 1.4, zoriJump: 1.2, zoriHit: 1.4, zoriDie: 1.3, sazaeIn: .7, sazaeStep: 1, sazaeShut: 1, sazaeShake: 1.2,
   sazaeOpen: 1.3, sazaeTired: .9, sazaeHit: 1.1, sazaeDie: .7, isonadeIn: 1.2, isonadeBub: .8, isonadeGo: 1.7, isonadeHit: .9, isonadeDie: 1.4, awaEnd: .8, cartWarn: 1.6, cartRoll: 1.3, cartBreak: 1.1, tideWarn: 1.5, zan: 1.3, luck: 1.2,
-  gamaIn: 1.4, gamaJump: 1.2, gamaLand: 1.2, gamaLick: 1.2, gamaEat: 1.2, gamaHit: 1.3, gamaBye: 1.4, neko: .85
+  gamaIn: 1.4, gamaJump: 1.2, gamaLand: 1.2, gamaLick: 1.2, gamaEat: 1.2, gamaHit: 1.3, gamaBye: 1.4, neko: .85, kiFull: 1, ougi: 1.1, maiGo: 1, mai: 1, ryuGo: 1.6, ryu: 1, kamaGo: 1, kama: 1, kamaBang: 1, kazeGo: 1, ku: 1, kaze: 1, oriHit: 1
 };
 const TINY = /Step$|Roll$|Crawl$|Move$|End$|Teeth$|Fall$/; // 重なったら省いてよい音
 const cry = (k, x) => Snd.play(k, x);
