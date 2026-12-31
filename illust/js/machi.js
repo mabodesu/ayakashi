@@ -46,14 +46,15 @@ const taiko = (x, lay) => ({ x: x - 20, y: (lay ? GY + LO[lay] : GY) - 22, w: 40
   S.spawns.sort((a, b) => a[0] - b[0]);
 }
 // 空と地下の道の、広げた分。michi.js で道の床を作る前に呼ぶ
+const hiroGen = (L, a, b, pat, seed, av) => { let x = a, i = 0, q = seed; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; while (x < b - 50) { const [h, k] = pat[i % pat.length], w = k ? 54 : 54 + 8 * (r() * 5 | 0); if (av.some(v => v > x - 30 && v < x + w + 30)) { x += 14; continue; } L.high.push(k ? [x, w, h, k] : [x, w, h]); x += w + 34 + (r() * 24 | 0); i++; } };
 function hiroMichi() {
+  const gen = hiroGen;
   const S = STAGE1, s = x => x >= HIRO_AT ? x + HIRO : x, U = S.up, D = S.down, z = (c, d = 1) => [[c, 'zori', d], [c + 6, 'zori', d]];
   S.climbs = S.climbs.map(c => ({ ...c, x: s(c.x) })).concat([2756, 3606, 4118, 4444, 4880, 5122, 5552, 5930, 6278, 6776, 7200 - 26].map(vine), [3188 + 8, 3724, 4276, 4744, 5170 - 4, 5706 + 30, 6090, 6548 - 12, 6950].map(well)); S.barrels.push(3190 + 384, 3780, 4410 - 14, 4776, 5140, 5520, 5722, 6410, 6620, 7030 + 160);
   S.door = [S.door, 4326, 5454, 6376]; U.door = [U.door, 4330, 5470, 6392]; D.door = [D.door, 4320, 5480, 6400]; S.rooms = [null, 'butai', 'inari', null];
   for (const L of [U, D]) { L.high = L.high.map(([x, ...a]) => [s(x), ...a]).filter(h => h[0] < HIRO_AT || h[0] > HIRO_AT + HIRO); } U.x1 += HIRO; D.x1 += HIRO;
   U.pits.push([3196, 3300], [3364, 3452], [3516, 3590], [4226, 4274], [4560, 4620], [5000, 5060], [5250, 5320], [5400, 5452], [5610, 5668], [6310, 6360], [6470, 6520], [6962, 7016]);
   D.pits.push([2700, 2744], [3250, 3310], [3420, 3480], [3640, 3690], [4220, 4262], [4520, 4580], [4790, 4840], [5040, 5090], [5290, 5350], [5600, 5650], [6170, 6220], [6440, 6500], [7010, 7060], [7230, 7280]);
-  const gen = (L, a, b, pat, seed, av) => { let x = a, i = 0, q = seed; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; while (x < b - 50) { const [h, k] = pat[i % pat.length], w = k ? 54 : 54 + 8 * (r() * 5 | 0); if (av.some(v => v > x - 30 && v < x + w + 30)) { x += 14; continue; } L.high.push(k ? [x, w, h, k] : [x, w, h]); x += w + 34 + (r() * 24 | 0); i++; } };
   const vu = S.climbs.filter(c => c.k === 'tsuta').map(c => c.x).concat(U.door, S.jizo), vd = S.climbs.filter(c => c.k === 'ido').map(c => c.x).concat(D.door, S.jizo), T = 'tako';
   gen(U, 2830, 3180, [[46], [88, T], [48]], 5, vu); U.high.push([3222, 54, 34, T], [3380, 54, 40, T], [3526, 54, 30, T], [3300, 54, 74, T], [3456, 54, 80, T]); gen(U, 3640, 4860, [[48], [90, T], [46], [48], [92]], 9, vu); gen(U, 4920, 6060, [[46], [88], [48], [92, T], [46]], 14, vu); gen(U, 6130, 7260, [[48], [46], [90], [50], [88, T]], 21, vu);
   gen(D, 2780, 3740, [[46], [90], [48]], 6, vd); gen(D, 3790, 4860, [[44], [50, 'lift'], [92], [48]], 11, vd); gen(D, 4910, 6050, [[46], [48], [90], [44]], 17, vd); gen(D, 6130, 7260, [[48], [90], [46], [50, 'lift']], 23, vd);
@@ -70,10 +71,10 @@ function hiroMichi() {
 }
 
 /* ---------- 仕掛け ---------- 大太鼓、鈴のおみくじ、吊り荷、お地蔵さま */
-function startMachi() { G.suzu = st.yashiro ? { x: st.yashiro, y: GY - 52, s: 0, t: 0 } : null; G.tsuri = (st.tsuri || []).map(x => ({ x, y: GY - 96, s: 0, t: 0, vy: 0 })); G.jz = {}; G.zn = {}; G.bonusD = {}; for (const p of st.platforms) if (p.taiko) p.tt = 0; }
+function startMachi() { G.suzu = st.yashiro ? { x: st.yashiro, y: GY - 52, s: 0, t: 0 } : null; G.tsuri = (st.tsuri || []).map(x => ({ x, y: GY - 96, s: 0, t: 0, vy: 0 })); G.jz = {}; G.tomo2 = {}; G.toroR = [{}, {}, {}, {}]; G.zn = {}; G.bonusD = {}; for (const p of st.platforms) if (p.taiko) p.tt = 0; }
 function machiStep() {
-  const p = G.pl; if (G.room || G.ks) return; for (const q of st.platforms) if (q.tt > 0) q.tt--;
-  if (p.on && !p.dead && !p.ride) for (const q of st.platforms) if (q.taiko && (q.lay || 0) === G.lay && Math.abs(p.y - q.y) < 1 && p.x > q.x - 5 && p.x < q.x + q.w + 5) { const hi = prev.up && !G.lay && !G.wave && !G.boss; p.vy = hi ? -12.2 : -7.9; p.on = false; p.hane = 1; p.coy = 0; q.tt = 16; Snd.play('taiko', p.x); G.shake = Math.max(G.shake, 3); fx('dust', p.x, q.y, { life: 16 }); break; }
+  const p = G.pl; if (G.room || G.ks) return; kawaStep(); for (const q of st.platforms) if (q.tt > 0) q.tt--;
+  if (p.on && !p.dead && !p.ride) for (const q of st.platforms) if (q.taiko && (q.lay || 0) === G.lay && Math.abs(p.y - q.y) < 1 && p.x > q.x - 5 && p.x < q.x + q.w + 5) { const hi = prev.up && !G.lay && !G.wave && !G.boss; p.vy = hi ? q.koi ? -12.9 : -12.2 : -7.9; p.on = false; p.hane = 1; p.coy = 0; q.tt = 16; Snd.play(q.koi ? 'wave' : 'taiko', p.x); if (q.koi) fx('splash', p.x, GY + 14, { life: 24 }); G.shake = Math.max(G.shake, 3); fx('dust', p.x, q.y, { life: 16 }); break; }
   if (p.on) p.hane = 0; if (G.zname && ++G.zname.t > 150) G.zname = null;
   // 吊り荷: 下を通ると縄がきしみ、少し後に落ちる。打てばすぐ落ちて、妖怪にも当たる
   for (const o of G.tsuri) { if (o.s === 0) { if (!G.lay && !p.dead && Math.abs(p.x - o.x) < 20 && p.y > o.y) { o.s = 1; o.t = 0; Snd.play('kishimu', o.x); } } else if (o.s === 1) { if (++o.t > 46) { o.s = 2; o.vy = 1; } } else if (o.s === 2) { o.vy = Math.min(o.vy + .4, 8); o.y += o.vy; const b = { x: o.x - 16, y: o.y - 26, w: 32, h: 26 }; if (o.vy > 2) { for (const e of targets()) if (!e.ref.tsuri && !(o.set = o.set || new Set()).has(e.ref) && hitBox(b, e.box)) { o.set.add(e.ref); e.hit(8, 0); } if (!G.lay && !p.dead && hitBox(pbox(), b)) hurt(); }
@@ -86,7 +87,7 @@ function machiStep() {
 }
 const OMIKUJI = [['大吉', '小判がざくざく', () => { for (let i = 0; i < 20; i++) G.coins.push({ x: G.suzu.x + (i - 9.5) * 9, y: G.suzu.y - 34, vy: -3 - R0() * 4, loose: 1 }); G.coinAll += 20; }], ['中吉', '奥義の巻物', () => drop(G.suzu.x + 34, G.suzu.y - 20, 'maki')], ['小吉', '焼き魚', () => drop(G.suzu.x + 34, G.suzu.y - 20, 'fish')], ['凶', '狐が出た', () => { for (const d of [-1, 1]) { const e = spawn('kitsune', d); e.x = clamp(G.suzu.x + d * 110, G.cam + 20, G.cam + VW - 20); boom(e.x, GY - 20, 1); } }]];
 function machiTargets() {
-  const L = []; if (G.room || !G.tsuri) return L; const u = G.suzu;
+  const L = []; if (G.room || !G.tsuri) return L; L.push(...kawaTargets()); const u = G.suzu;
   if (u && !u.s && !G.lay) L.push({ ref: u, box: { x: u.x - 9, y: u.y - 44, w: 18, h: 36 }, hit: () => { if (u.s) return; u.s = 1; u.t = 70; Snd.play('suzu', u.x); const k = R0() < .3 ? 0 : R0() < .45 ? 1 : R0() < .6 ? 2 : 3, o = OMIKUJI[k]; u.k = k; fx('msg', u.x, u.y - 62, { s: 'おみくじ ' + o[0], vy: -.18, life: 110, size: 32 }); fx('msg', u.x, u.y - 40, { s: o[1], vy: -.18, life: 110, size: 22 }); o[2](); addScore(300); } });
   for (const o of G.tsuri) if (o.s < 2 && !G.lay) L.push({ ref: Object.assign(o, { tsuri: 1 }), box: { x: o.x - 16, y: o.y - 26, w: 32, h: 26 }, hit: () => { if (o.s > 1) return; o.s = 2; o.vy = 1; o.hit = 1; addScore(200); Snd.play('hit'); } });
   return L;
