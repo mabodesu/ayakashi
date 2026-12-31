@@ -136,7 +136,7 @@ const Music = {
     } catch (e) { slow(); }
   },
   play(n) { this.want = n; this.sync(); },
-  level() { return this.on && !Snd.mute ? .5 * this.duck : 0; },
+  level() { return this.on && !Snd.mute ? .26 * this.duck : 0; },
   setDuck(v) { if (v !== this.duck) { this.duck = v; this.vol(); } },
   vol() { if (this.node) this.node.g.gain.setTargetAtTime(this.level(), Snd.ac.currentTime, .08); },
   sync() {
