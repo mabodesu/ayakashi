@@ -12,7 +12,7 @@ function setStage(i) {
 function newGame(who, stage = G.start || 0, keep = null) {
   const C = CATS[who]; setStage(stage);
   G.pl = { who, C, x: 96, y: GY, vx: 0, vy: 0, dir: 1, on: true, hp: C.hp, lives: 3, bombs: C.bombs, gun: 0, gk: 'gun', cd: 0, arm: 'none', at: 0, inv: 0, hurt: 0, dead: 0, anim: 0, crouch: false, drop: 0, safe: 96, melee: false, ...(keep && { lives: keep.lives, bombs: Math.max(C.bombs, keep.bombs), gun: keep.gun, gk: keep.gk }) };
-  Object.assign(G, { state: 'play', cam: 0, en: [], shots: [], es: [], fx: [], items: [], boss: null, wave: null, waveI: 0, spI: 0, t: 0, score: keep ? G.score : 0, red: 0, saved: 0, kills: 0, go: 0, shake: 0, stop: 0, intro: 200, clearT: 0, time: 0 });
+  Object.assign(G, { state: 'play', cam: 0, en: [], shots: [], es: [], fx: [], items: [], boss: null, wave: null, waveI: 0, spI: 0, t: 0, score: keep ? G.score : 0, base: keep ? G.score : 0, falls: 0, cuts: 0,  red: 0, saved: 0, kills: 0, go: 0, shake: 0, stop: 0, intro: 200, clearT: 0, time: 0 });
   const roof = x => { let y = GY; for (const p of st.platforms) if (x > p.x && x < p.x + p.w) y = Math.min(y, p.y); return y; };
   G.caps = st.captives.map(([x, y, item, v]) => ({ x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
@@ -60,7 +60,7 @@ function stepPlayer(k) {
   const p = G.pl, C = p.C, hit = n => k[n] && !prev[n];
   if (p.dead) {
     p.dead++; p.vy += .25; p.y += p.vy; if (p.vy > 0 && p.y > GY && !inPit(p.x)) { p.y = GY; p.vy = 0; p.vx = 0; } p.x += p.vx;
-    if (p.dead > 95) { p.lives--; if (p.lives <= 0) { p.lives = 0; G.state = 'over'; G.t = 0; prev = { ...k }; return; } Object.assign(p, { dead: 0, hp: C.hp, inv: 170, x: safeX(p.safe), y: GY - 40, vx: 0, vy: 0, bombs: Math.max(p.bombs, C.bombs), arm: 'none', at: 0 }); }
+    if (p.dead > 95) { G.falls++; p.lives--; if (p.lives <= 0) { p.lives = 0; G.state = 'over'; G.t = 0; prev = { ...k }; return; } Object.assign(p, { dead: 0, hp: C.hp, inv: 170, x: safeX(p.safe), y: GY - 40, vx: 0, vy: 0, bombs: Math.max(p.bombs, C.bombs), arm: 'none', at: 0 }); }
     return;
   }
   const mv = p.hurt > 0 ? 0 : (k.right ? 1 : 0) - (k.left ? 1 : 0);
@@ -92,7 +92,7 @@ function stepPlayer(k) {
   if (p.arm === 'slash' && p.at <= 14 && p.at >= 6) {
     const b = slashBox();
     for (const o of targets()) if (!p.struck.has(o.ref) && hitBox(b, o.box)) { p.struck.add(o.ref); o.hit(C.sword, p.dir); G.stop = 3; fx('cut', o.box.x + o.box.w / 2, clamp(p.y - 20, o.box.y, o.box.y + o.box.h), { life: 9 }); }
-    G.es = G.es.filter(s => { if (s.cut && hitBox(b, { x: s.x - 6, y: s.y - 6, w: 12, h: 12 })) { Snd.play('clang'); G.score += 50; for (let i = 0; i < 5; i++) fx('spark', s.x, s.y, { vx: (R0() - .3) * 4 * p.dir, vy: (R0() - .6) * 3, life: 16 }); return false; } return true; });
+    G.es = G.es.filter(s => { if (s.cut && hitBox(b, { x: s.x - 6, y: s.y - 6, w: 12, h: 12 })) { Snd.play('clang'); if (G.cuts++ < CUT_MAX) G.score += 50; for (let i = 0; i < 5; i++) fx('spark', s.x, s.y, { vx: (R0() - .3) * 4 * p.dir, vy: (R0() - .6) * 3, life: 16 }); return false; } return true; });
   }
 }
 function slashBox() { const p = G.pl, w = 38 + p.C.reach, h = p.crouch ? 34 : 46; return { x: p.dir > 0 ? p.x - 2 : p.x + 2 - w, y: p.y - h, w, h: h + 2 }; }
@@ -196,7 +196,11 @@ function bossStep() {
   }
 }
 const CALL = 116; // 幕の名前を見せてから、この残り時間で「討伐開始」と叫ぶ
-function stageClear() { G.state = 'clear'; G.t = 0; Snd.announce('clear'); G.score += G.pl.lives * 1000 + G.saved * 500; saveBest(); }
+function stageClear() { G.state = 'clear'; G.t = 0; Snd.announce('clear'); G.prize = PRIZE[G.falls] || 0; G.score += G.saved * 500 + G.prize; const v = G.score - G.base, b = stageBest(); G.record = v > b; G.stageTop = Math.max(v, b); try { localStorage.setItem('ayakashi-best-' + (G.stage + 1), G.stageTop); } catch (e) {} (G.tops = G.tops || [])[G.stage] = G.stageTop; saveBest(); }
+// 点数のきまり: 幕ごとに数え、一度も倒れずに討った時だけ最高得点に届く。倒れるたびに褒美が減る。
+// 倒した妖怪は出直さず、飛び道具を斬る点にも上限があるので、倒れて粘っても点は増えない
+const PRIZE = [30000, 10000, 5000], CUT_MAX = 20;
+function stageBest(i = G.stage) { if (G.tops && G.tops[i]) return G.tops[i]; try { return +localStorage.getItem('ayakashi-best-' + (i + 1)) || 0; } catch (e) { return 0; } }
 function bossDie() { const B = G.boss; if (B.dying) return; B.hp = 0; B.dying = 1; B.s = 'dead'; G.es = []; G.score += 5000; G.stop = 14; G.shake = 14; Snd.play(bossName(B) + 'Die', B.x); }
 function saveBest() { G.best = Math.max(G.best, G.score); try { localStorage.setItem('ayakashi-best', G.best); } catch (e) {} }
 
@@ -233,7 +237,7 @@ function step(k) {
     G.time++; if (G.intro && --G.intro === CALL) Snd.announce('start'); if (G.go) G.go--;
     stepPlayer(k); if (G.state !== 'play') return; stepShots(); stepEnemies(); stepWorld(); stepFx();
   } else if (G.state === 'pause') { if (hit('start') || hit('fire')) G.state = 'play'; if (hit('bomb')) toMenu('select'); }
-  else if (G.state === 'over') { saveBest(); if (G.t > 40 && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: GY - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); G.score = 0; G.state = 'play'; Snd.play('start'); } if (hit('bomb')) toMenu('select'); }
+  else if (G.state === 'over') { saveBest(); if (G.t > 40 && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: GY - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); G.score = G.base; G.state = 'play'; Snd.play('start'); } if (hit('bomb')) toMenu('select'); }
   else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) { if (STAGES[G.stage + 1]) newGame(G.pl.who, G.stage + 1, G.pl); else toMenu('title'); } }
   prev = { ...k };
 }
@@ -320,8 +324,8 @@ function hud(g) {
   if (G.go && (G.go >> 4) % 2) { text(g, '進め', VW - 34, 76, { a: 1, c: '#ffe060', size: 40, ...fude }); for (let i = 0; i < 18; i += H) { const h = 26 - i * 1.45; g.fillStyle = INK; g.fillRect(VW - 29 + i, 88 - h / 2 - 1, H, h + 2); g.fillStyle = i < 1 ? '#ffb090' : '#ff5a40'; if (i > H && i < 17) g.fillRect(VW - 29 + i, 88 - h / 2, H, h); } }
   if (G.intro) { g.globalAlpha = Math.min(1, (200 - G.intro) / 20, G.intro / 20); for (let j = 0; j < 58; j += H) { const e = Math.sin(j * .9) * 7 + Math.sin(j * 2.3) * 5; g.fillStyle = 'rgba(14,9,32,.82)'; g.fillRect(40 + e, 66 + j, VW - 80 - e * 1.5, H); } if (G.intro > CALL) { text(g, st.num, VW / 2, 69, { a: .5, c: '#ffd070', size: 28, ...fude }); text(g, st.name, VW / 2, 84, { a: .5, size: 60, ...fude }); } else text(g, '討伐開始', VW / 2, G.intro > CALL - 6 ? 63 : 68, { a: .5, size: G.intro > CALL - 6 ? 108 : 88, c: '#fff0d0', o: '#7a1c24', ...fude }); g.globalAlpha = 1; }
   if (G.state === 'pause') { shade(g, .7); text(g, '一休み', VW / 2, 46, { a: .5, size: 72, ...fude }); text(g, say('Enter 続ける', 'タップで続ける'), VW / 2, 110, { a: .5, c: '#ffe890' }); text(g, say('C キャラクター選択へ戻る', 'ここをタップ: キャラクター選択へ戻る'), VW / 2, 130, { a: .5 }); }
-  if (G.state === 'over') { shade(g, .75); text(g, '無念', VW / 2, 34, { a: .5, size: 120, c: '#ff8070', ...fude }); text(g, say('Enter その場から続ける(得点は0に戻る)', 'タップでその場から続ける(得点は0に戻る)'), VW / 2, 122, { a: .5, c: '#ffe890' }); text(g, say('C キャラクター選択へ戻る', 'ここをタップ: キャラクター選択へ戻る'), VW / 2, 142, { a: .5 }); }
-  if (G.state === 'clear') { shade(g, .6); text(g, '声 NIT ATR503 M001 名古屋工業大学 CC BY 3.0 を加工', VW - 4, 204, { a: 1, size: 17, c: '#b8b0d8' }); text(g, '討伐完了', VW / 2, G.t < 8 ? 4 : 12, { a: .5, size: G.t < 8 ? 126 : 104, c: '#ffd860', ...fude }); const s = Math.floor(G.time / 60), rows = [['倒した妖怪', G.kills + 1 + '体'], ['助けた町の猫', G.saved + '/' + st.captives.length + '匹'], ['集めた小判', G.coinGot + '/' + G.coinAll + '枚'], ['かかった時間', Math.floor(s / 60) + '分' + s % 60 + '秒'], ['得点', G.score]]; rows.forEach((r, i) => { if (G.t < 20 + i * 14) return; text(g, r[0], 106, 86 + i * 18, { size: 28 }); text(g, r[1], 278, 86 + i * 18, { a: 1, c: '#ffe890', size: 28 }); }); if (G.t > 90 && (G.t >> 5) % 2) { const n = STAGES[G.stage + 1]; text(g, n ? say(`Enter で${n.num}へ`, `タップで${n.num}へ`) : say('Enter でタイトルへ', 'タップでタイトルへ'), VW / 2, 180, { a: .5 }); } }
+  if (G.state === 'over') { shade(g, .75); text(g, '無念', VW / 2, 34, { a: .5, size: 120, c: '#ff8070', ...fude }); text(g, say('Enter その場から続ける(この幕の得点は0に戻る)', 'タップでその場から続ける(この幕の得点は0に戻る)'), VW / 2, 122, { a: .5, c: '#ffe890' }); text(g, say('C キャラクター選択へ戻る', 'ここをタップ: キャラクター選択へ戻る'), VW / 2, 142, { a: .5 }); }
+  if (G.state === 'clear') { shade(g, .6); text(g, '声 NIT ATR503 M001 名古屋工業大学 CC BY 3.0 を加工', VW - 4, 204, { a: 1, size: 17, c: '#b8b0d8' }); text(g, '討伐完了', VW / 2, G.t < 8 ? 4 : 12, { a: .5, size: G.t < 8 ? 126 : 104, c: '#ffd860', ...fude }); const s = Math.floor(G.time / 60), rows = [['倒した妖怪', G.kills + 1 + '体'], ['助けた町の猫', G.saved + '/' + st.captives.length + '匹'], ['集めた小判', G.coinGot + '/' + G.coinAll + '枚'], ['かかった時間', Math.floor(s / 60) + '分' + s % 60 + '秒'], ['倒れた回数', G.falls + '回'], ['この幕の得点', G.score - G.base]]; rows.forEach((r, i) => { if (G.t < 20 + i * 14) return; const y = 70 + i * 16, top = i === 5; text(g, r[0], 106, y, { size: top ? 32 : 26, c: top ? '#ffd860' : '#ffffff' }); text(g, r[1], 278, y, { a: 1, c: '#ffe890', size: top ? 32 : 26 }); if (i === 4 && G.prize) text(g, '褒美 +' + G.prize, 284, y, { size: 22, c: G.falls ? '#c8c0e8' : '#ff9a60' }); }); if (G.t > 100) text(g, G.falls ? '一度も倒れずに討つと、褒美 +' + PRIZE[0] : G.record ? 'この幕の新記録' : 'この幕の最高 ' + G.stageTop, VW / 2, 170, { a: .5, size: 22, c: '#c8c0e8' }); if (G.t > 90 && (G.t >> 5) % 2) { const n = STAGES[G.stage + 1]; text(g, n ? say(`Enter で${n.num}へ`, `タップで${n.num}へ`) : say('Enter でタイトルへ', 'タップでタイトルへ'), VW / 2, 184, { a: .5 }); } }
 }
 function drawTitle(g) {
   scenery(g, 60 + G.t * .5);
@@ -336,7 +340,7 @@ function drawSelect(g) {
   CATS.forEach((c, i) => { const x = 50 + i * 95, on = i === G.sel; R(x - 43, 27, 86, 116, INK); R(x - 42.5, 27.5, 85, 115, on ? '#e6b83c' : '#5a4c80'); R(x - 41, 29, 82, 112, INK); R(x - 40.5, 29.5, 81, 111, on ? '#2360bd' : '#241c48'); if (on) for (let j = 0; j < 81; j += H) { const h = 3 + (8 - Math.abs(j % 16 - 8)) * 1.3; R(x - 40.5 + j, 140.5 - h, H, h, '#f2f0f4'); }
     const s = S.cat(on ? 'run' : 'idle', on ? (G.t >> 2) % 8 : 0, 'none', 0, false, i); g.drawImage(s.img, 14 * D, 26 * D, 62 * D, 50 * D, x - 40, 54, 93, 75); text(g, c.name, x, 28, { a: .5, c: on ? '#fff' : '#a8a0d0', size: 36, font: 'EdoFude' }); });
   const c = CATS[G.sel], s = STAGES[G.start || 0]; text(g, `${c.name}(${c.yomi}) ${c.trait}`, VW / 2, 142, { a: .5, c: '#ffd070', size: 28 }); text(g, c.note, VW / 2, 158, { a: .5, size: 24 });
-  R(82, 174, 220, 18, INK); R(82.5, 174.5, 219, 17, '#2c2768'); text(g, `${s.num} ${s.name}`, VW / 2, 174, { a: .5, size: 26, font: 'EdoFude' }); for (const [x, k] of [[92, -1], [292, 1]]) for (let j = 0; j < 5; j += H) R(x - (5 - j), 183 + k * (j - 2.5), (5 - j) * 2, H, '#ffd070'); text(g, say('← → で猫、↑ ↓ で幕を選び、Enter で決定', '猫をタップ、もう一度で決定。下の帯で幕を選ぶ'), VW / 2, 194, { a: .5, c: '#c8c0e8', size: 20 });
+  R(82, 174, 220, 18, INK); R(82.5, 174.5, 219, 17, '#2c2768'); text(g, `${s.num} ${s.name}`, VW / 2, 174, { a: .5, size: 26, font: 'EdoFude' }); const sb = stageBest(G.start || 0); if (sb) text(g, '最高 ' + sb, VW - 5, 176, { a: 1, size: 20, c: '#ffe890' }); for (const [x, k] of [[92, -1], [292, 1]]) for (let j = 0; j < 5; j += H) R(x - (5 - j), 183 + k * (j - 2.5), (5 - j) * 2, H, '#ffd070'); text(g, say('← → で猫、↑ ↓ で幕を選び、Enter で決定', '猫をタップ、もう一度で決定。下の帯で幕を選ぶ'), VW / 2, 194, { a: .5, c: '#c8c0e8', size: 20 });
 }
 
 /* ---------- 入力と起動 ---------- */
