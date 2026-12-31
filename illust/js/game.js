@@ -30,17 +30,17 @@ function spawn(type, side, y, at) {
   if (!fl && inPit(e.x)) e.x += side * 90;
   G.en.push(e); return e;
 }
-const inPit = x => pitsNow().some(([a, b]) => x > a + 2 && x < b - 2) && !st.platforms.some(p => p.arc && x >= p.x && x <= p.x + p.w); // 橋の上は落ちない
+const inPit = x => pitsNow().some(([a, b]) => x > a + 2 && x < b - 2) && !st.platforms.some(p => p.arc > 0 && x >= p.x && x <= p.x + p.w); // 橋の上は落ちない
 function ebox(e) { return FOES[e.type].box(e); }
 function pbox() { const p = G.pl; if (p.ride) return { x: p.x - 13, y: p.y - 42, w: 26, h: 40 }; const h = p.crouch ? 21 : 31; return { x: p.x - 7, y: p.y - h, w: 14, h }; }
 // 足場と地面
 function floorAt(x, y0, y1, drop, half = 5) {
   let best = null;
   if (y0 <= GY + .01 && y1 >= GY && !inPit(x) && !(drop && half && wellAt(x)) && !G.lay) best = GY;
-  for (const p of st.platforms) { if (drop && !p.arc && !p.solid || p.sink >= 14) continue; const py = platY(p, x); if (x > p.x - (p.arc ? 0 : half) && x < p.x + p.w + (p.arc ? 0 : half) && y0 <= py + (p.arc ? 4 : p.boat || p.kite || p.lift ? 3 : .01) && y1 >= py && (best === null || py < best)) best = py; }
+  for (const p of st.platforms) { if (drop && !(p.arc > 0) && !p.solid || p.sink >= 14) continue; const py = platY(p, x); if (x > p.x - (p.arc ? 0 : half) && x < p.x + p.w + (p.arc ? 0 : half) && y0 <= py + (p.arc ? 4 : p.boat || p.kite || p.lift ? 3 : .01) && y1 >= py && (best === null || py < best)) best = py; }
   return best;
 }
-const boatY = p => Math.round(Math.sin(G.t / 34 + p.x) * (2.5 + (G.hk || 0) * (st.henka?.k === 'arashi' ? 2.5 : 0))) + (p.sink || 0);
+const boatY = p => Math.round(Math.sin(G.t / 34 + (p.ph ?? p.x)) * (2.5 + (G.hk || 0) * (st.henka?.k === 'arashi' ? 2.5 : 0))) + (p.sink || 0);
 const platY = (p, x) => p.arc ? p.y - Math.sin(clamp((x - p.x) / p.w, 0, 1) * Math.PI) * p.arc : p.boat ? p.y + boatY(p) : p.kite ? p.y + Math.round(Math.sin(G.t / 40 + p.x) * 4) / 2 : p.lift ? p.y + Math.sin(G.time / 62 + p.x) * p.lift : p.y;
 
 // 落ちた後に戻る場所。画面の中で、掘割の上にならない所を探す
@@ -167,7 +167,7 @@ function stepEnemies() {
     }
     voiceStep(e, on);
     // 陣が張られた時、画面の外の水に残った妖怪は去る(倒せずに進めなくなるのを防ぐ)
-    if (e.y > G.cy + VH + 50 && !FOES[e.type].mid || G.wave && (e.type === 'funa' || e.type === 'isonade') && e.x < G.cam - 10 || !FOES[e.type].mid && (e.x < G.cam - 150 || e.x > G.cam + VW + 260)) { if (e.src && e.y < G.cy + VH + 50) G.sd.delete(e.src); G.en = G.en.filter(o => o !== e); continue; }
+    if (e.y > G.cy + VH + 50 && !FOES[e.type].mid || G.wave && (e.type === 'funa' || e.type === 'isonade') && (e.x < G.cam - 10 || G.wave.i >= G.wave.list.length && G.en.every(q => q.type === 'funa' || q.type === 'isonade')) || !FOES[e.type].mid && (e.x < G.cam - 150 || e.x > G.cam + VW + 260)) { if (e.src && e.y < G.cy + VH + 50) G.sd.delete(e.src); G.en = G.en.filter(o => o !== e); continue; }
     if (!p.dead && p.inv <= 0) { const F = FOES[e.type], b = ebox(e); if (F.touch ? F.touch(e).some(q => hitBox(pb, q)) : hitBox(pb, { x: b.x + 4, y: b.y + 4, w: b.w - 8, h: b.h - 6 })) hurt(); }
   }
 }

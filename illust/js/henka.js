@@ -1,8 +1,8 @@
 // 途中の変化。町では火事、川と海辺では嵐になる。景色が変わり、上から降ってくるもの(赤い輪で先に知らせる)と、妖怪の出方が変わる。
 // 地上の道だけで起こる。a から b までのカメラの位置で続く。絵は hd17_henka.js
 STAGE1.henka = { k: 'kaji', a: 1290, b: 2500, card: '火事だ', every: 175 };
-STAGE2.henka = { k: 'arashi', a: 1560, b: 2380, card: '嵐が来た', every: 165 };
-STAGE1.spawns.push([1395, 'chochin', 1], [1430, 'chochin', -1], [1590, 'karakasa', -1], [2070, 'chochin', 1], [2110, 'zori', 1], [2116, 'zori', 1]); STAGE2.spawns.push([1610, 'chochin', 1], [1790, 'sazae', 1], [1870, 'kappa', -1], [2090, 'karakasa', 1], [2170, 'kappa', 1]);
+STAGE2.henka = { k: 'arashi', a: 5860, b: 6680, card: '嵐が来た', every: 165 };
+STAGE1.spawns.push([1395, 'chochin', 1], [1430, 'chochin', -1], [1590, 'karakasa', -1], [2070, 'chochin', 1], [2110, 'zori', 1], [2116, 'zori', 1]); STAGE2.spawns.push([5910, 'chochin', 1], [6090, 'sazae', 1], [6170, 'kappa', -1], [6390, 'karakasa', 1], [6470, 'kappa', 1]);
 for (const s of [STAGE1, STAGE2]) s.spawns.sort((a, b) => a[0] - b[0]);
 function henkaStep() {
   const H = st.henka, p = G.pl; if (!H) { G.hk = 0; return; } const on = G.cam > H.a && G.cam < H.b && !G.boss, to = on ? 1 : 0; G.hk = clamp((G.hk || 0) + clamp(to - (G.hk || 0), -.008, .008), 0, 1); if (!on) return;

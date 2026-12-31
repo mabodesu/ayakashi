@@ -35,7 +35,7 @@ STAGE2.down = { water: true, x0: 400, x1: 2990, door: 1290, pits: [],
     [1420, 'kurage', 1], [1480, 'oyogi', 1], [1540, 'kurage', 1], [1546, 'kurage', 1], [1600, 'sazae', 1], [1660, 'oyogi', 1], [1720, 'kurage', 1], [1790, 'kappa', 1], [1850, 'oyogi', 1], [1910, 'nure', 1], [1980, 'kurage', 1], [2050, 'oyogi', 1], [2110, 'kurage', 1], [2180, 'sazae', 1], [2250, 'oyogi', 1]],
   waves: [{ cam: 1150, list: [[0, 'oyogi', 1], [40, 'kurage', -1], [90, 'kurage', 1], [150, 'kappa', 1], [210, 'oyogi', -1], [270, 'sazae', 1], [330, 'kurage', 1], [360, 'oyogi', 1]] },
     { cam: 2530, list: [[0, 'kurage', 1], [30, 'kurage', -1], [100, 'oyogi', 1], [160, 'nure', -1], [230, 'oyogi', -1], [290, 'sazae', 1], [340, 'kurage', 1], [9999, 'ushi', 1]] }] };
-hiroMichi(); // 第一幕を広げた分(machi.js)
+hiroMichi(); kawaMichi(); // 第一幕を広げた分(machi.js)
 const cutBy = (x0, x1, pits) => { const L = []; let a = x0; for (const [b, c] of pits) { L.push([a, b - a]); a = c; } L.push([a, x1 - a]); return L; };
 for (const s of [STAGE1, STAGE2]) for (const n of ['up', 'down']) { const L = s[n], y = GY + LO[n]; L.spawns.sort((a, b) => a[0] - b[0]); L.floors = cutBy(L.x0, L.x1, L.pits);
   for (const [x, w] of L.floors) s.platforms.push({ x, y, w, solid: 1, lay: n }); for (const [x, w, h, k] of L.high) s.platforms.push({ x, y: y - h, w, lay: n, kite: k === 'tako', lift: k === 'lift' ? 34 : 0 });
@@ -97,13 +97,14 @@ function wallStep(p) {
   if (G.room) { p.x = clamp(p.x, 16, VW - 16); if (G.room.water && p.y < 70) { p.y = 70; p.vy = Math.max(p.vy, 0); } return; }
   if (G.lay !== 'down') return; const L = st.down; p.x = clamp(p.x, Math.max(G.cam + 12, L.x0 + 12), L.x1 - 12);
   if (!L.water) return; const open = x => st.pits.some(([a, b]) => x > a + 8 && x < b - 8) || st.climbs.some(c => c.k === 'ido' && Math.abs(c.x - x) < 12);
-  if (p.y - 30 < GY + 44 && !p.climb) { if (open(p.x)) p.lastOpen = p.x; else if (p.lastOpen && Math.abs(p.lastOpen - p.x) < 9 && p.y < GY + 60) p.x = p.lastOpen; else { p.y = GY + 74; p.vy = Math.max(p.vy, .2); } }
+  if (p.y - 30 < GY + 44 && !p.climb) { if (open(p.x)) p.lastOpen = p.x; else if (p.lastOpen && Math.abs(p.lastOpen - p.x) < 9 && p.y < GY + 60) p.x = p.lastOpen; else { const e = st.pits.find(([a, b]) => p.x > a - 14 && p.x < b + 14); if (e) { p.x += clamp(clamp(p.x, e[0] + 10, e[1] - 10) - p.x, -2, 2); } else p.vy = Math.max(p.vy, .2); p.y = Math.max(p.y, GY + 74); } }
 }
 const fell = p => !G.room && (G.lay === 'up' ? false : G.lay === 'down' ? p.y > RY() + 56 : !(p.well || st.down?.water) && p.y > VH + 24);
 
 /* ---------- ひみつの戸とボーナス部屋 ---------- 敵のいない、小判と品物だけの部屋 */
 const doorNo = () => { const L = [].concat((G.lay ? st[G.lay].door : st.door) || []); let b = -1; L.forEach((x, i) => { if (!G.bonusD[i] && (b < 0 || Math.abs(x - G.pl.x) < Math.abs(L[b] - G.pl.x))) b = i; }); return b; }, doorX = () => { const i = doorNo(); return i < 0 ? 0 : [].concat(G.lay ? st[G.lay].door : st.door)[i]; }; // 戸は場所ごとに1回ずつ。同じ番の戸は、どの道から入っても1回
 const ROOMS = {
+  suisha: { name: 'からくり水車小屋', floors: [[24, 336, 0]], high: [[52, 72, 44], [260, 72, 44], [150, 84, 86]] }, hotaru: { name: '蛍の庵', floors: [[24, 336, 0]], high: [[56, 70, 46], [258, 70, 46], [150, 84, 88]] },
   kura: { name: 'ひみつの蔵', floors: [[24, 336, 0]], high: [[60, 70, 44], [254, 70, 44], [152, 80, 84]] }, kumo: { name: '月見の茶屋', floors: [[24, 336, 0]], high: [[50, 80, 46], [254, 80, 46], [150, 84, 88]] }, butai: { name: '楽屋裏の舞台', floors: [[24, 336, 0]], high: [[46, 74, 46], [264, 74, 46], [146, 92, 86]] }, inari: { name: '狐の嫁入りの間', floors: [[24, 336, 0]], high: [[56, 66, 42], [262, 66, 42], [152, 80, 84]] }, ryugu: { name: '竜宮の間', water: true, floors: [[0, 384, 0]], high: [[70, 60, 40], [254, 60, 40], [152, 80, 76]] }
 };
 const roomOf = () => st.rooms?.[doorNo()] || (G.lay === 'up' ? 'kumo' : G.lay && st.down.water ? 'ryugu' : 'kura');
