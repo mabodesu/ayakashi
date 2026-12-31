@@ -222,7 +222,7 @@ function stepWorld() {
 function stepFx() { G.fx = G.fx.filter(f => { f.t++; if (f.t < 0) return true; f.x += f.vx; f.y += f.vy; if (f.type === 'spark' || f.type === 'wood' || f.type === 'corpse') f.vy += .2; if (f.type === 'wisp') f.x += Math.sin(f.t / 5) * .7; return f.t < f.life; }); if (G.shake > 0) G.shake--; }
 
 // 場面に合わせて曲を選ぶ。ステージごとの曲は st.bgm に書く
-function chooseMusic() { const B = G.boss, s = G.state; Music.play(s === 'title' || s === 'select' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
+function chooseMusic() { const B = G.boss, s = G.state; Music.play(s === 'title' || s === 'select' || s === 'name' || s === 'rank' ? 'title' : s === 'clear' || B && B.dying ? null : B ? st.bossBgm : st.bgm); Music.setDuck(s === 'pause' || s === 'over' ? .35 : Snd.talking() ? .4 : 1); }
 function toMenu(s) { G.state = s; G.t = 0; G.boss = null; setStage(0); }
 function step(k) {
   const hit = n => k[n] && !prev[n]; G.t++;
@@ -238,7 +238,8 @@ function step(k) {
     stepPlayer(k); if (G.state !== 'play') return; stepShots(); stepEnemies(); stepWorld(); stepFx();
   } else if (G.state === 'pause') { if (hit('start') || hit('fire')) G.state = 'play'; if (hit('bomb')) toMenu('select'); }
   else if (G.state === 'over') { saveBest(); if (G.t > 40 && (hit('start') || hit('fire') || hit('jump'))) { const p = G.pl; Object.assign(p, { lives: 3, hp: p.C.hp, dead: 0, inv: 170, x: safeX(p.safe), y: GY - 40, vx: 0, vy: 0, arm: 'none', at: 0, hurt: 0, bombs: Math.max(p.bombs, p.C.bombs) }); G.score = G.base; G.state = 'play'; Snd.play('start'); } if (hit('bomb')) toMenu('select'); }
-  else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) { if (STAGES[G.stage + 1]) newGame(G.pl.who, G.stage + 1, G.pl); else toMenu('title'); } }
+  else if (G.state === 'clear') { stepFx(); if (G.t === 112) Snd.play('win'); if (G.t > 90 && (hit('start') || hit('fire') || hit('jump'))) rankStart(); }
+  else if (G.state === 'name' || G.state === 'rank') rankStep(k, hit);
   prev = { ...k };
 }
 
@@ -289,6 +290,7 @@ function scene1(g, cam, sky, far, mid) {
 function render(g) {
   g.imageSmoothingEnabled = false;
   if (G.state === 'boot') return;
+  if (G.state === 'rank' && G.rank.view) { scenery(g, 200); return drawRanking(g); }
   if (G.state === 'title') return drawTitle(g); if (G.state === 'select') return drawSelect(g);
   const sh = G.shake > 0 && G.state === 'play' ? [Math.round((R0() - .5) * G.shake * .7), Math.round((R0() - .5) * G.shake * .7)] : [0, 0], cam = snap(G.cam);
   const B = G.boss; if (B) G.red = Math.min(1, (G.red || 0) + (B.dying ? -.02 : .012)); else G.red = 0; if (G.red < 0) G.red = 0;
@@ -325,7 +327,8 @@ function hud(g) {
   if (G.intro) { g.globalAlpha = Math.min(1, (200 - G.intro) / 20, G.intro / 20); for (let j = 0; j < 58; j += H) { const e = Math.sin(j * .9) * 7 + Math.sin(j * 2.3) * 5; g.fillStyle = 'rgba(14,9,32,.82)'; g.fillRect(40 + e, 66 + j, VW - 80 - e * 1.5, H); } if (G.intro > CALL) { text(g, st.num, VW / 2, 69, { a: .5, c: '#ffd070', size: 28, ...fude }); text(g, st.name, VW / 2, 84, { a: .5, size: 60, ...fude }); } else text(g, '討伐開始', VW / 2, G.intro > CALL - 6 ? 63 : 68, { a: .5, size: G.intro > CALL - 6 ? 108 : 88, c: '#fff0d0', o: '#7a1c24', ...fude }); g.globalAlpha = 1; }
   if (G.state === 'pause') { shade(g, .7); text(g, '一休み', VW / 2, 46, { a: .5, size: 72, ...fude }); text(g, say('Enter 続ける', 'タップで続ける'), VW / 2, 110, { a: .5, c: '#ffe890' }); text(g, say('C キャラクター選択へ戻る', 'ここをタップ: キャラクター選択へ戻る'), VW / 2, 130, { a: .5 }); }
   if (G.state === 'over') { shade(g, .75); text(g, '無念', VW / 2, 34, { a: .5, size: 120, c: '#ff8070', ...fude }); text(g, say('Enter その場から続ける(この幕の得点は0に戻る)', 'タップでその場から続ける(この幕の得点は0に戻る)'), VW / 2, 122, { a: .5, c: '#ffe890' }); text(g, say('C キャラクター選択へ戻る', 'ここをタップ: キャラクター選択へ戻る'), VW / 2, 142, { a: .5 }); }
-  if (G.state === 'clear') { shade(g, .6); text(g, '声 NIT ATR503 M001 名古屋工業大学 CC BY 3.0 を加工', VW - 4, 204, { a: 1, size: 17, c: '#b8b0d8' }); text(g, '討伐完了', VW / 2, G.t < 8 ? 4 : 12, { a: .5, size: G.t < 8 ? 126 : 104, c: '#ffd860', ...fude }); const s = Math.floor(G.time / 60), rows = [['倒した妖怪', G.kills + 1 + '体'], ['助けた町の猫', G.saved + '/' + st.captives.length + '匹'], ['集めた小判', G.coinGot + '/' + G.coinAll + '枚'], ['かかった時間', Math.floor(s / 60) + '分' + s % 60 + '秒'], ['倒れた回数', G.falls + '回'], ['この幕の得点', G.score - G.base]]; rows.forEach((r, i) => { if (G.t < 20 + i * 14) return; const y = 70 + i * 16, top = i === 5; text(g, r[0], 106, y, { size: top ? 32 : 26, c: top ? '#ffd860' : '#ffffff' }); text(g, r[1], 278, y, { a: 1, c: '#ffe890', size: top ? 32 : 26 }); if (i === 4 && G.prize) text(g, '褒美 +' + G.prize, 284, y, { size: 22, c: G.falls ? '#c8c0e8' : '#ff9a60' }); }); if (G.t > 100) text(g, G.falls ? '一度も倒れずに討つと、褒美 +' + PRIZE[0] : G.record ? 'この幕の新記録' : 'この幕の最高 ' + G.stageTop, VW / 2, 170, { a: .5, size: 22, c: '#c8c0e8' }); if (G.t > 90 && (G.t >> 5) % 2) { const n = STAGES[G.stage + 1]; text(g, n ? say(`Enter で${n.num}へ`, `タップで${n.num}へ`) : say('Enter でタイトルへ', 'タップでタイトルへ'), VW / 2, 184, { a: .5 }); } }
+  if (G.state === 'name' || G.state === 'rank') drawRanking(g);
+  if (G.state === 'clear') { shade(g, .6); text(g, '声 NIT ATR503 M001 名古屋工業大学 CC BY 3.0 を加工', VW - 4, 204, { a: 1, size: 17, c: '#b8b0d8' }); text(g, '討伐完了', VW / 2, G.t < 8 ? 4 : 12, { a: .5, size: G.t < 8 ? 126 : 104, c: '#ffd860', ...fude }); const s = Math.floor(G.time / 60), rows = [['倒した妖怪', G.kills + 1 + '体'], ['助けた町の猫', G.saved + '/' + st.captives.length + '匹'], ['集めた小判', G.coinGot + '/' + G.coinAll + '枚'], ['かかった時間', Math.floor(s / 60) + '分' + s % 60 + '秒'], ['倒れた回数', G.falls + '回'], ['この幕の得点', G.score - G.base]]; rows.forEach((r, i) => { if (G.t < 20 + i * 14) return; const y = 70 + i * 16, top = i === 5; text(g, r[0], 106, y, { size: top ? 32 : 26, c: top ? '#ffd860' : '#ffffff' }); text(g, r[1], 278, y, { a: 1, c: '#ffe890', size: top ? 32 : 26 }); if (i === 4 && G.prize) text(g, '褒美 +' + G.prize, 284, y, { size: 22, c: G.falls ? '#c8c0e8' : '#ff9a60' }); }); if (G.t > 100) text(g, G.falls ? '一度も倒れずに討つと、褒美 +' + PRIZE[0] : G.record ? 'この幕の新記録' : 'この幕の最高 ' + G.stageTop, VW / 2, 170, { a: .5, size: 22, c: '#c8c0e8' }); if (G.t > 90 && (G.t >> 5) % 2) { text(g, say('Enter で高得点者の一覧へ', 'タップで高得点者の一覧へ'), VW / 2, 184, { a: .5 }); } }
 }
 function drawTitle(g) {
   scenery(g, 60 + G.t * .5);
@@ -349,6 +352,7 @@ const keys = {}, touch = {};
 let clearTouch = () => {};
 const isTouch = () => document.body.classList.contains('touch'), say = (k, t) => isTouch() ? t : k; // キーボードとスマホで案内の言葉を変える
 function readInput() {
+  if (Dlg.el && !Dlg.el.hidden) { for (const n in latch) latch[n] = false; return {}; } // 文字の窓が出ている間は、うしろのゲームを動かさない
   const k = {}; for (const n in K) { k[n] = !!(keys[n] || touch[n] || latch[n]); latch[n] = false; }
   for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) { if (!p) continue; const b = i => p.buttons[i] && p.buttons[i].pressed; k.left ||= b(14) || p.axes[0] < -.4; k.right ||= b(15) || p.axes[0] > .4; k.up ||= b(12) || p.axes[1] < -.5; k.down ||= b(13) || p.axes[1] > .5; k.jump ||= b(0); k.fire ||= b(2); k.bomb ||= b(1) || b(3); k.start ||= b(9); }
   return k;
@@ -370,12 +374,14 @@ async function boot() {
   cv.addEventListener('pointerdown', e => {
     Snd.unlock(); window.focus(); const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY), x = (lx - r.left) / r.width * VW, y = (ly - r.top) / r.height * VH;
     if (G.state === 'select') { const i = clamp(Math.floor(x / VW * 4), 0, 3); if (y > 170) tap('down'); else if (y > 142) tap('start'); else if (i === G.sel) tap('start'); else { G.sel = i; Snd.play('pick'); } }
-    else if (G.state === 'pause') tap(y > 126 ? 'bomb' : 'start'); else if (G.state === 'over') tap(y > 140 ? 'bomb' : 'start'); else if (G.state !== 'play') tap('start');
+    else if (G.state === 'name') nameTap(x, y); else if (G.state === 'rank') return; else if (G.state === 'pause') tap(y > 126 ? 'bomb' : 'start'); else if (G.state === 'over') tap(y > 140 ? 'bomb' : 'start'); else if (G.state !== 'play') tap('start');
   });
+  cv.addEventListener('click', e => { if (G.state !== 'rank') return; const r = localRect(cv), [lx, ly] = toLocal(e.clientX, e.clientY); rankClick((lx - r.left) / r.width * VW, (ly - r.top) / r.height * VH); });
+  const rk = document.getElementById('ranks'); rk.addEventListener('click', () => { rk.blur(); if (G.state === 'title' || G.state === 'select') rankView(); }); Dlg.init(); rankLink();
   // 読み込み直しのあとは、操作があるまでブラウザが音を止める。止まっている間だけ案内を出す
   const silent = document.getElementById('silent'); for (const n of ['pointerdown', 'click', 'keydown', 'touchend']) addEventListener(n, () => Snd.unlock(), true);
   let last = performance.now(), acc = 0, lastB = null; const DT = 1000 / 60;
-  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - 104, 0, m); View.cy = G.boss ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
+  const loop = now => { requestAnimationFrame(loop); if (layout()) { fit(); dispatchEvent(new Event('viewchange')); } /* iPhone では向きの変化が届かないことがあるので、毎回見る */ if (G.auto) return; acc = Math.min(acc + now - last, DT * 4); last = now; let n = 0; chooseMusic(); silent.hidden = !!Snd.ac && Snd.ac.state === 'running'; document.body.classList.toggle('play', G.state === 'play'); document.body.classList.toggle('title', G.state === 'title'); rk.hidden = G.state !== 'title' && G.state !== 'select'; document.body.classList.toggle('rank', G.state === 'name' || G.state === 'rank'); if (G.pl && G.pl.bombs !== lastB) document.getElementById('left').textContent = lastB = G.pl.bombs; while (acc >= DT - .5) { step(readInput()); acc -= DT; n++; } if (viewH() !== View.hv) { fit(); View.cy = Math.min(200 - View.hv, 99); } if (View.hv < VH) { const m = Math.max(0, 200 - View.hv), t = clamp(G.pl.y - 104, 0, m); View.cy = G.boss ? m : View.cy + (t - View.cy) * .14; } else View.cy = 0;
     if (n) { lg.clearRect(0, 0, VW, VH); render(lg); g.imageSmoothingEnabled = false; g.drawImage(low, 0, Math.round(View.cy * D), VW * D, View.hv * D, 0, 0, cv.width, cv.height); } }; requestAnimationFrame(loop);
 }
 boot();
