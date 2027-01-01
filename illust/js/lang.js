@@ -166,16 +166,57 @@ Object.assign(EN, {
   "とばす": "Skip",
   "とばす (C)": "Skip (C)"
 });
+Object.assign(EN, {
+  "裏の幕": "Secret Act",
+  "薩長の飼い猫": "The Satcho Cats",
+  "薩長同盟の飼い猫": "Cats of the Satcho Alliance",
+  "夜桜の橋": "Cherry Night Bridge",
+  "萩の策": "Hagi's Schemes",
+  "同盟の本気": "The Alliance in Earnest",
+  "打ち返した玉": "Balls hit back",
+  "薩摩の猫、桜島": "Sakurajima, Satsuma cat",
+  "長州の猫、萩": "Hagi, Choshu cat",
+  "同盟奥義": "Alliance Special",
+  "チェストにゃあ": "Chesto-nyaa!",
+  "チェスト": "Chesto!",
+  "噴火じゃ": "Eruption!",
+  "これも策よ": "All part of the plan",
+  "策はあるぞ": "I have a plan",
+  "息が切れた": "Out of breath...",
+  "まいった": "You win",
+  "みごとだ": "Well fought",
+  "まだまだ": "Not yet!",
+  "やるのう": "Not bad",
+  "つぎは策で参る": "Now for my schemes",
+  "本気でいくぞ": "No more holding back",
+  "いざ、勝負": "Let us fight!",
+  "下、跳べ": "Low: jump!",
+  "上、しゃがめ": "High: crouch!",
+  "橋の上に、気配がする": "Someone is on the bridge",
+  "飛んでくる玉は、斬って打ち返せ": "Slash the ball to hit it back",
+  "刀が食いこんだ。今だ": "The sword is stuck. Now!",
+  "息が切れた。今だ": "They are out of breath. Now!",
+  "江戸に、おだやかな朝がもどったころ。": "Peaceful mornings had returned to Edo.",
+  "屯所に、一通の果たし状がとどいた。": "Then a letter of challenge came to headquarters.",
+  "差出人の名はない。肉球の印が、ふたつ。": "No name on it. Only two paw prints.",
+  "待つのは京の都、夜桜の橋の上。": "They wait in Kyoto, on a bridge of cherry blossoms.",
+  "二匹は刀と鉄砲をおさめ、からからと笑った。": "The two put away sword and gun, and laughed out loud.",
+  "「時代が変わっても、猫は猫じゃ」": "\"Times may change, but a cat is a cat.\"",
+  "「つぎは、ひなたぼっこで勝負だ」": "\"Next time, let us duel at sunbathing.\"",
+  "夜桜の下、六匹の笑い声がひびいた。": "Under the blossoms, six cats laughed together.",
+  "裏の幕がひらいた": "A secret act has opened",
+  "猫を選ぶ画面で、幕を選べます": "Pick it on the cat select screen"
+});
 // 数や名の入る文
 const ENR = [[/^階を制した \+(\d+)$/, 'Floor cleared! +$1'], [/^登りきった \+(\d+)$/, 'Climbed! +$1'], 
   [/^(.+)、おさめ$/, (m, a) => tr(a) + ' Complete'],
   [/^残り (\d+)$/, 'Lives $1'], [/^火縄銃 ?(\d+)$/, 'Musket $1'], [/^花火筒 ?(\d+)$/, 'Firewk $1'], [/^武運 ×(\d+)$/, 'Luck ×$1'], [/^(\d+)連斬$/, '$1 hits!'], [/^(.+)、奥義$/, (m, a) => tr(a) + "'s Special"], [/^(.+)、見参$/, (m, a) => tr(a) + ' is Here!'],
   [/^(\d+)(?:体|枚|回)$/, '$1'], [/^(\d+\/\d+)匹$/, '$1'], [/^(\d+)点$/, '$1 pts'], [/^(\d+)分(\d+)秒$/, (m, a, b) => a + ':' + b.padStart(2, '0')], [/^(\d+ \/ \d+) 体$/, '$1'], [/^全員 \+(\d+)$/, 'All! +$1'], [/^褒美 \+(\d+)$/, 'Bonus +$1'], [/^無傷 \+(\d+)$/, 'No hits +$1'],
-  [/^一度も倒れずに討つと、褒美 \+(\d+)$/, 'Clear without falling for a +$1 bonus'], [/^この幕の最高 (\d+)$/, 'Best for this act: $1'], [/^最高 (\d+)$/, 'Best $1'], [/^第(\d+)位$/, 'No. $1'], [/^(\d+)位$/, '$1'], [/^(第.幕) 高得点者$/, (m, a) => tr(a) + ' High Scores'], [/^今回は (\d+)点$/, 'This time: $1 pts'], [/^(第.幕)へ$/, (m, a) => 'To ' + tr(a)],
+  [/^一度も倒れずに討つと、褒美 \+(\d+)$/, 'Clear without falling for a +$1 bonus'], [/^この幕の最高 (\d+)$/, 'Best for this act: $1'], [/^最高 (\d+)$/, 'Best $1'], [/^第(\d+)位$/, 'No. $1'], [/^(\d+)位$/, '$1'], [/^(第.幕|裏の幕|特別な幕) 高得点者$/, (m, a) => tr(a) + ' High Scores'], [/^今回は (\d+)点$/, 'This time: $1 pts'], [/^(第.幕|裏の幕|特別な幕)へ$/, (m, a) => 'To ' + tr(a)],
   [/^招き猫 (\d+\/\d+)$/, 'Lucky cat $1'], [/^招き猫がそろった \+(\d+)$/, 'All lucky cats! +$1'], [/^灯籠に火が入った (\d\/4)$/, 'Lantern lit $1'], [/^おみくじ (.+)$/, (m, a) => 'Fortune: ' + tr(a)], [/^あとは任せたゲコ \+(\d+)$/, 'Over to you, ribbit +$1'], [/^図鑑に「(.+)」が載った$/, (m, a) => tr(a) + ' added to the Yokai Book'], [/^出会った数 (\d+)$/, 'Met $1'], [/^討った数 (\d+)$/, 'Defeated $1'], [/^出る所: (.+)$/, (m, a) => 'Found: ' + tr(a)],
-  [/^「(.+)」のお地蔵さまから( \(Z\))?$/, (m, a, b) => 'Continue from ' + tr(a) + (b || '')], [/^(幕の始めから|猫を選び直す)( \(.\))$/, (m, a, b) => tr(a) + b], [/^(.+)。奥義「(.+)」$/, (m, a, b) => tr(a) + '. Special: ' + tr(b)], [/^(\S+)\([ぁ-ん]+\) (.+)$/, (m, a, b) => tr(a) + ', ' + tr(b)], [/^(第.幕) (\S+)$/, (m, a, b) => tr(a) + ': ' + tr(b)],
-  [/^(.+)の (第.幕) (\d+)点を、(\d+)位に加えました。$/, (m, n, s, p, r) => `Added ${n}, ${tr(s)}, ${p} pts, at No. ${r}.`], [/^(.+)の (第.幕) (\d+)点は、もう入っています。$/, (m, n, s, p) => `${n}, ${tr(s)}, ${p} pts is already on the list.`], [/^(.+)の (第.幕) (\d+)点は、10位に届きませんでした。$/, (m, n, s, p) => `${n}, ${tr(s)}, ${p} pts did not make the top 10.`],
-  [/^「あやかし討伐」(第.幕)で(\d+)点!$/, (m, a, b) => `Ayakashi Hunt: ${b} pts in ${tr(a)}!`], [/^名前: (.+)\((.+?)(、不倒)?\)$/, (m, a, b, c) => `Name: ${a} (${tr(b)}${c ? ', no falls' : ''})`]
+  [/^「(.+)」のお地蔵さまから( \(Z\))?$/, (m, a, b) => 'Continue from ' + tr(a) + (b || '')], [/^(幕の始めから|猫を選び直す)( \(.\))$/, (m, a, b) => tr(a) + b], [/^(.+)。奥義「(.+)」$/, (m, a, b) => tr(a) + '. Special: ' + tr(b)], [/^(\S+)\([ぁ-ん]+\) (.+)$/, (m, a, b) => tr(a) + ', ' + tr(b)], [/^(第.幕|裏の幕|特別な幕) (\S+)$/, (m, a, b) => tr(a) + ': ' + tr(b)],
+  [/^(.+)の (第.幕|裏の幕|特別な幕) (\d+)点を、(\d+)位に加えました。$/, (m, n, s, p, r) => `Added ${n}, ${tr(s)}, ${p} pts, at No. ${r}.`], [/^(.+)の (第.幕|裏の幕|特別な幕) (\d+)点は、もう入っています。$/, (m, n, s, p) => `${n}, ${tr(s)}, ${p} pts is already on the list.`], [/^(.+)の (第.幕|裏の幕|特別な幕) (\d+)点は、10位に届きませんでした。$/, (m, n, s, p) => `${n}, ${tr(s)}, ${p} pts did not make the top 10.`],
+  [/^「あやかし討伐」(第.幕|裏の幕|特別な幕)で(\d+)点!$/, (m, a, b) => `Ayakashi Hunt: ${b} pts in ${tr(a)}!`], [/^名前: (.+)\((.+?)(、不倒)?\)$/, (m, a, b, c) => `Name: ${a} (${tr(b)}${c ? ', no falls' : ''})`]
 ];
 for (const n in ENY) { const [a, k, y, w, W, t] = ENY[n]; EN[n] = n === '大蝦蟇' ? EN[n] : a; if (k) EN[k] = y; if (w) EN[w] = W; }
 const Lang = {

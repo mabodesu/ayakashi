@@ -57,9 +57,9 @@ const MOE = [
     else { di(g, bkSora(0), -20, 0); glowAt(g, '#fff0c0', 170, 52, 90, .8); ell(g, 170, 52, 37, 37); fs(g, rgrad(g, 160, 42, 4, 40, '#fffdf0', '#fff0c8', '#f4dca0')); g.save(); g.translate(0, MOG - 8); for (let x = -10; x < MOW; x += 96) di(g, bkYane(0), x, 0); g.restore(); const w = G.pl.who; [0, 1, 2, 3].forEach(i => { const X = [132, 98, 208, 242][i], W = [w, ...[0, 1, 2, 3].filter(j => j !== w)][i]; moCat(g, W, X, MOG - 6, T, { z: 1.25, f: X < 170 ? 1 : -1 }); }); } }
 ];
 function monoHD(g, back) {
-  const M = G.mono, L = MONO[G.stage]; if (!M) return; const T = M.T, n = M.n, u = clamp(M.t / MOL, 0, 1), op = M.end ? 1 - ease(clamp(M.end / 24, 0, 1)) : ease(clamp(T / 34, 0, 1)); g.fillStyle = '#0c0a1c'; g.fillRect(0, 0, VW, VH);
+  const M = G.mono, L = M && MONO[M.k]; if (!M) return; const T = M.T, n = M.n, u = clamp(M.t / MOL, 0, 1), op = M.end ? 1 - ease(clamp(M.end / 24, 0, 1)) : ease(clamp(T / 34, 0, 1)); g.fillStyle = '#0c0a1c'; g.fillRect(0, 0, VW, VH);
   const hw = 8 + op * (VW / 2 - 14); g.save(); g.beginPath(); g.rect(VW / 2 - hw, 0, hw * 2, VH); g.clip(); di(g, moKami(), 0, 0);
-  g.save(); g.beginPath(); g.rect(MOX, MOY, MOW, MOH); g.clip(); g.translate(MOX, MOY); const t0 = G.t, c0 = G.cam; G.t = T; try { MOE[G.stage](g, n, u, T, cam => { g.save(); g.translate(-MOX, -46); G.cam = cam; back(cam); g.restore(); }); } finally { G.t = t0; G.cam = c0; }
+  g.save(); g.beginPath(); g.rect(MOX, MOY, MOW, MOH); g.clip(); g.translate(MOX, MOY); const t0 = G.t, c0 = G.cam; G.t = T; try { MOE[M.k](g, n, u, T, cam => { g.save(); g.translate(-MOX, -46); G.cam = cam; back(cam); g.restore(); }); } finally { G.t = t0; G.cam = c0; }
   const q = clamp(M.t / 16, 0, 1); if (q < 1 && n) { g.globalAlpha = 1 - q; g.fillStyle = '#f0dfb8'; g.fillRect(0, 0, MOW, MOH); g.globalAlpha = 1; } g.restore(); g.strokeStyle = '#3c2820'; g.lineWidth = 1.4; g.strokeRect(MOX, MOY, MOW, MOH);
   g.globalAlpha = clamp(M.t / 18, 0, 1); ht(g, L[n], VW / 2, 170, { a: .5, size: Math.min(15, 318 / tlen(L[n])), c: '#2c1c24', o: 'rgba(255,246,220,.9)' }); g.globalAlpha = 1;
   for (let i = 0; i < L.length; i++) { ell(g, VW / 2 - (L.length - 1) * 5 + i * 10, 200, 2.2, 2.2); fs(g, i === n ? '#c83c3c' : 'rgba(90,60,40,.35)'); }
