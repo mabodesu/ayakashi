@@ -6,6 +6,8 @@
 
 イラスト風の版: https://mabodesu.github.io/ayakashi/illust/ (`illust/` に入っています)
 
+RPG「新撰組にゃんずRPG」戦闘のお試し版: https://mabodesu.github.io/ayakashi/rpg/ (`rpg/` に入っています。絵と音は `illust/js/` のものを読みこみます。`rpg/js/` か `illust/js/` を直したら `node rpg/ban.js` を実行してください)
+
 絵、音楽、効果音は、すべて `js/` のコードがその場で描き、鳴らしています。書体の利用条件は `FONT-LICENSE.txt` にあります。
 
 ## 声
