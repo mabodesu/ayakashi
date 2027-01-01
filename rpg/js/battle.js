@@ -26,11 +26,11 @@ const Battle = (() => {
     tame: { every: 3, name: '車輪がうなりだした', then: { k: 'sharin', name: '大車輪', pow: 1.55, to: 'all' } } };
   const ITEMS = { onigiri: { name: 'おにぎり', hp: 120, cost: 12, note: '体力を120回復' }, ocha: { name: 'お茶', sp: 30, cost: 15, note: '技力を30回復' }, dango: { name: '力だんご', kiai: 2, cost: 25, note: '気合いを2増やす' } };
 
-  // ougiOn が false の猫は、まだ奥義を使えない。cut は受けるダメージの倍率。bag は持ち物の数(使うと減る)。flee は逃げられるか
-  function create({ rnd = Math.random, cats: from = NEKO, foes: foeDefs = [OBORO], bag = null, flee = false } = {}) {
-    const cats = from.map((n, i) => ({ cut: 1, ougiOn: true, ...n, i, who: n.id, max: n.max || n.hp, spMax: n.spMax || n.sp, kiai: 1, used: false, guard: false, cover: false, first: false, atkUp: 0 }));
+  // ougiOn が false の猫は、まだ奥義を使えない。cut は受けるダメージの倍率。bag は持ち物の数(使うと減る)。flee は逃げられるか。tsure は道づれ(一度だけ助けてくれる)
+  function create({ rnd = Math.random, cats: from = NEKO, foes: foeDefs = [OBORO], bag = null, flee = false, tsure = null } = {}) {
+    const cats = from.map((n, i) => ({ cut: 1, ougiOn: true, ...n, i, who: n.id, max: n.max || n.hp, spMax: n.spMax || n.sp, kiai: 1, used: false, guard: false, cover: false, first: false, atkUp: 0, seal: {}, haya: false }));
     const foes = foeDefs.map((d, i) => { const f = { ...d, i, max: d.hp, shieldMax: d.shield, known: [...(d.known || [])], miss: [], broken: 0, charge: false, soft: 0, hot: 0, mask: 0, seen: {}, told: false }; if (f.masks) wear(f, 0); return f; });
-    const S = { cats, foes, get boss() { return foes[0]; }, turn: 0, order: [], i: -1, next: [], ki: 0, over: null, breaks: 0, bag, flee };
+    const S = { cats, foes, get boss() { return foes[0]; }, turn: 0, order: [], i: -1, next: [], ki: 0, over: null, breaks: 0, bag, flee, tsure: tsure && { ...tsure, used: false } };
     const alive = () => cats.filter(c => c.hp > 0), foesUp = () => foes.filter(f => f.hp > 0), pick = a => a[Math.floor(rnd() * a.length)], yure = () => .95 + rnd() * .1, isFoe = w => typeof w === 'string', foeOf = w => foes[+w.slice(1)];
 
     // 面をつけ替える。分かった弱点は、面ごとに覚えておく
@@ -54,7 +54,7 @@ const Battle = (() => {
       // 物語の場面がある敵は、その体力まで減った所で一度止まる
       const stop = b.story && !b.told && b.hp - dmg <= b.max * b.story.at; b.hp = stop ? Math.ceil(b.max * b.story.at) : Math.max(0, b.hp - dmg); let broke = false; const n = was ? 0 : shave !== null ? shave : weak ? 1 : 0;
       if (n) { b.shield = Math.max(0, b.shield - n); addKi(7 * n); if (!b.shield) { broke = true; b.hot = 0; b.broken = 2; b.charge = false; S.breaks++; drop('f' + b.i); } }
-      ev.push({ t: 'hit', who: c.i, f: b.i, kind, dmg, weak, reveal, broken: was, shield: b.shield, hp: b.hp }); if (broke && b.hp > 0) ev.push({ t: 'break', f: b.i }); if (b.heat && kind === '火' && !was && b.hp > 0) heatUp(ev, b);
+      ev.push({ t: 'hit', who: c.i, f: b.i, kind, dmg, weak, reveal, broken: was, shield: b.shield, hp: b.hp }); if (broke && b.hp > 0) { ev.push({ t: 'break', f: b.i }); for (const x of cats) modosu(ev, x); } if (b.heat && kind === '火' && !was && b.hp > 0) heatUp(ev, b);
       if (stop) { b.told = S.hold = true; ev.push({ t: 'story', f: b.i, id: b.story.id }); }
       if (b.hp <= 0) { drop('f' + b.i); ev.push({ t: 'fall', f: b.i }); if (!foesUp().length) { S.over = 'win'; ev.push({ t: 'win' }); } }
     }
@@ -66,10 +66,20 @@ const Battle = (() => {
       const dmg = Math.max(1, Math.round(b.atk * m.pow * k * to.cut * (1 + b.hot * (b.heat ? b.heat.pow : 0)) * yure())); to.hp = Math.max(0, to.hp - dmg); addKi(2);
       ev.push({ t: 'ouch', who: to.i, dmg, cover: !!cov && cov !== c ? c.i : null, guard: k < 1, hp: to.hp });
       if (m.fx === 'kiai' && to.hp && to.kiai && k === 1) { to.kiai--; ev.push({ t: 'drain', who: to.i, n: 1 }); }
+      if (m.fx === 'saru' && to.hp && k === 1) saru(ev, to);
       if (!to.hp) { to.guard = to.cover = to.first = false; to.atkUp = 0; to.kiai = 0; drop(to.i); ev.push({ t: 'down', who: to.i }); if (!alive().length) { S.over = 'lose'; ev.push({ t: 'lose' }); } }
     }
+    // 言葉をさらう。攻撃か技の名を一つ消す。攻撃は必ず一つ残し、同時に三つまで。words の技は、さらわれない
+    const SEAL = 3, sealed = c => Object.keys(c.seal);
+    function saru(ev, c) {
+      if (sealed(c).length >= 3) return; const K = c.kinds.filter(k => !c.seal[k]), L = c.skills.filter(s => !s.words && !c.seal[s.id]).map(s => [s.id, s.name]); if (K.length > 1) L.push(...K.map(k => [k, k])); if (!L.length) return;
+      const [id, name] = pick(L); c.seal[id] = SEAL; ev.push({ t: 'saru', who: c.i, id, name });
+    }
+    function modosu(ev, c) { const n = sealed(c).length; if (!n) return; c.seal = {}; ev.push({ t: 'modoru', who: c.i, n }); }
+    // もう一度動く。一ターンに一度だけ
+    const again = c => { c.haya = true; S.order.splice(S.i + 1, 0, c.i, c.i); };
     function startTurn(ev) {
-      if (S.turn) for (const c of cats) { if (c.hp > 0 && !c.used) c.kiai = Math.min(KIAI_MAX, c.kiai + 1); c.used = false; if (c.atkUp) c.atkUp--; }
+      if (S.turn) for (const c of cats) { if (c.hp > 0 && !c.used) c.kiai = Math.min(KIAI_MAX, c.kiai + 1); c.used = c.haya = false; if (c.atkUp) c.atkUp--; for (const k in c.seal) if (!--c.seal[k]) delete c.seal[k]; }
       S.turn++; for (const b of foesUp()) { if (S.turn > 1 && b.soft) b.soft--; if (b.broken) { b.broken--; if (!b.broken) { b.shield = b.shieldMax; ev.push({ t: 'recover', f: b.i }); if (b.masks) { wear(b, (b.mask + 1) % b.masks.length); ev.push({ t: 'mask', f: b.i, mask: b.mask, name: b.masks[b.mask].name }); } } } else if (S.turn > 1 && b.heat) heatUp(ev, b); }
       S.order = S.next.length ? S.next : makeOrder(0); for (const c of cats) c.first = false; S.i = -1; S.next = []; ev.unshift({ t: 'turn', n: S.turn });
     }
@@ -81,26 +91,32 @@ const Battle = (() => {
     const ougiOk = () => S.ki >= KI_MAX;
     // 選べるかどうか。選べない時は、その理由を返す
     function why(c, a) {
-      if (a.type === 'skill') { const s = c.skills[a.i]; if (c.sp < s.cost) return '技力が足りない'; if (s.ally && !cats.some(x => x.hp > 0 && x !== c)) return '渡せる仲間がいない'; }
+      if (c.seal[a.type === 'skill' ? c.skills[a.i].id : a.type === 'atk' ? a.kind : '']) return 'この言葉は、さらわれている'; if (a.type === 'tsure' && (!S.tsure || S.tsure.used)) return 'この戦いでは、もう助けてもらった';
+      if (a.type === 'skill') { const s = c.skills[a.i]; if (s.haya && c.haya) return 'このターンは、もう使った'; if (c.sp < s.cost) return '技力が足りない'; if (s.ally && !cats.some(x => x.hp > 0 && x !== c)) return '渡せる仲間がいない'; }
       if (a.type === 'item' && !(S.bag && S.bag[a.id] > 0)) return '持っていない'; if (a.type === 'flee' && !S.flee) return 'この戦いからは逃げられない';
       if (a.type === 'ougi' && !c.ougiOn) return 'まだ使えない'; if (a.type === 'ougi' && !ougiOk()) return '気がまだ満ちていない'; return '';
     }
     function act(a) {
       S.hold = false; const c = cats[S.actor], ev = [], bst = a.type === 'atk' || a.type === 'skill' ? Math.min(3, c ? c.kiai : 0, a.boost || 0) : 0; if (S.over || !c || why(c, a)) return null;
       const aim = () => foes[a.to] && foes[a.to].hp > 0 ? foes[a.to] : foesUp()[0], each = fn => { for (const f of foesUp()) fn(f); };
-      if (bst) { c.kiai -= bst; c.used = true; } ev.push({ t: 'act', who: c.i, a, boost: bst, name: a.type === 'skill' ? c.skills[a.i].name : a.type === 'ougi' ? c.ougi : a.type === 'guard' ? '守る' : a.type === 'item' ? ITEMS[a.id].name : a.type === 'flee' ? '逃げる' : a.kind });
+      if (bst) { c.kiai -= bst; c.used = true; } ev.push({ t: 'act', who: c.i, a, boost: bst, name: a.type === 'skill' ? c.skills[a.i].name : a.type === 'ougi' ? c.ougi : a.type === 'guard' ? '守る' : a.type === 'item' ? ITEMS[a.id].name : a.type === 'flee' ? '逃げる' : a.type === 'tsure' ? S.tsure.waza : a.kind });
       if (a.type === 'atk') for (let i = 0; i <= bst; i++) hitFoe(ev, c, aim(), a.kind, 1);
       else if (a.type === 'guard') { c.guard = c.first = true; if (S.next.length) S.next = [c.i, ...S.next.filter(w => w !== c.i)]; ev.push({ t: 'guard', who: c.i }); }
       else if (a.type === 'flee') { S.over = 'flee'; ev.push({ t: 'flee' }); }
       else if (a.type === 'item') { const o = ITEMS[a.id]; S.bag[a.id]--; if (o.hp) mend(ev, c, o.hp); if (o.sp) { const n = Math.min(c.spMax - c.sp, o.sp); c.sp += n; ev.push({ t: 'sp', who: c.i, n }); } if (o.kiai) { c.kiai = Math.min(KIAI_MAX, c.kiai + o.kiai); ev.push({ t: 'kiai', who: c.i, n: o.kiai }); } }
+      else if (a.type === 'tsure') {
+        const o = S.tsure, b = aim(); o.used = true; if (o.heal) mend(ev, c, c.max * o.heal); if (o.sp) { const n = Math.min(c.spMax - c.sp, o.sp); c.sp += n; ev.push({ t: 'sp', who: c.i, n }); } if (o.kiai) { c.kiai = Math.min(KIAI_MAX, c.kiai + o.kiai); ev.push({ t: 'kiai', who: c.i, n: o.kiai }); }
+        if (o.stop) for (const f of foesUp()) { const stop = f.charge; f.charge = false; if (o.soft) f.soft = 4; if (stop || o.soft) ev.push({ t: 'cool', f: f.i, n: 0, stop }); } if (o.words) modosu(ev, c); if (o.pow) hitFoe(ev, c, b, '', o.pow, { shave: o.shave }); if (o.haya) again(c);
+      }
       else if (a.type === 'ougi') {
         S.ki = 0; if (c.id === 0) for (let i = 0; i < 5; i++) each(f => hitFoe(ev, c, f, '刀', 1.1)); else if (c.id === 1) each(f => { hitFoe(ev, c, f, '墨', 4.4); f.soft = 4; }); else if (c.id === 2) { each(f => hitFoe(ev, c, f, '火', 3.2)); heal(ev, 170, false); } else each(f => hitFoe(ev, c, f, '風', 3.4, { shave: 2 }));
       } else {
-        const s = c.skills[a.i], b = aim(); c.sp -= s.cost; if (s.kind) for (let i = 0; i < s.hits; i++) hitFoe(ev, c, aim(), s.kind, s.pow * BAI[bst]);
+        const s = c.skills[a.i], b = aim(); c.sp -= s.cost; if (s.all) each(f => hitFoe(ev, c, f, s.kind, s.pow * BAI[bst])); else if (s.kind) for (let i = 0; i < s.hits; i++) hitFoe(ev, c, aim(), s.kind, s.pow * BAI[bst]);
         if (s.id === 'tsuki') { c.atkUp = 4; ev.push({ t: 'up', who: c.i, s: '攻撃が上がった' }); }
         if (s.id === 'utsushi' && b.hp > 0) { b.soft = 4; const u = b.weak.find(k => !b.known.includes(k)); if (u) b.known.push(u); ev.push({ t: 'see', f: b.i, kind: u || null }); }
         if (s.id === 'ippuku') heal(ev, s.heal * (1 + bst * .5), bst >= 2);
         if (s.cool && b.hp > 0) { const stop = b.charge, n = Math.min(b.hot, s.cool + bst); b.hot -= n; b.charge = false; ev.push({ t: 'cool', f: b.i, n, stop }); }
+        if (s.haya) { again(c); ev.push({ t: 'haya', who: c.i }); } if (s.words) modosu(ev, c);
         if (s.self) mend(ev, c, c.max * s.self * (1 + bst * .5));
         if (s.id === 'kabau') { c.cover = true; ev.push({ t: 'cover', who: c.i }); }
         if (s.id === 'oikaze') { const to = cats[a.ally]; if (to && to.hp > 0) { to.kiai = Math.min(KIAI_MAX, to.kiai + 1 + bst); ev.push({ t: 'kiai', who: to.i, n: 1 + bst }); } }

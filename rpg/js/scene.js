@@ -19,7 +19,7 @@ const Scene = (() => {
   };
   const ato = (f, T) => { if (f.s0 !== f.s) { f.s0 = f.s; f.t0 = T; } return T - f.t0; }; // 今の形になってからのコマ数
   Object.assign(ART, {
-    ittan: { z: 1.3, face: [2, -4], w: 22, up: 30, kao: [-22, -24, 44], draw: yo('ittan', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s }))) },
+    ittan: { z: 1.3, face: [2, -34], w: 22, up: 30, kao: [-22, -24, 44], draw: yo('ittan', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s }))) },
     tsurube: { z: 1.0, face: [2, -25], w: 24, kao: [-34, -58, 68], draw: yo('tsurube', (f, T) => (f.e ||= { k: 0 }, Object.assign(f.e, { t: T, s: f.s, k: ato(f, T) }))) },
     nuri: { z: 1.16, fz: .95, face: [2, -42], w: 26, kao: [-24, -72, 48], draw: (g, f, T) => { HFOE.nuri(g, { t: T, s: f.s === 1 ? 1 : 0, k: Math.min(30, ato(f, T)) }, 0); if (f.e2 !== undefined) kabeE(g, f.e2); } },
     nezumi: { z: 1.7, face: [3, -11], w: 12, kao: [-14, -24, 30], draw: (g, f, T) => drawSumiNezumi(g, T, 0, f.s) },
@@ -31,11 +31,21 @@ const Scene = (() => {
   Object.assign(ART, {
     kani: { z: 1.06, fz: .8, face: [0, -18], w: 30, kao: [-26, -48, 54], draw: yo('kani', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s, k: ato(f, T) }))) },
     kawauso: { z: 1.3, face: [2, -24], w: 16, kao: [-20, -54, 46], draw: yo('kawauso', (f, T) => (f.e ||= { met: 0, vy: 0 }, Object.assign(f.e, { t: T, s: f.s, met: f.s }))) },
-    kurage: { z: 1.35, face: [0, 0], w: 12, up: 30, kao: [-18, -18, 36], draw: yo('kurage', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 1 ? 1 : 0, k: Math.min(20, ato(f, T)) }))) },
+    kurage: { z: 1.35, face: [0, -30], w: 12, up: 30, kao: [-18, -18, 36], draw: yo('kurage', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 1 ? 1 : 0, k: Math.min(20, ato(f, T)) }))) },
     yanari: { z: 1.9, face: [0, -14], w: 9, kao: [-17, -33, 34], draw: yo('yanari', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 2 ? 2 : 1 }))) },
     mame: { z: 1.7, face: [2, -16], w: 12, kao: [-14, -40, 32], draw: (g, f, T) => drawMameHD(g, { s: f.s === 2 ? 2 : f.s === 1 ? 1 : 0, b: f.b || 0 }, f.s === 3 ? 0 : T) },
     banzo: { z: 1.55, face: [2, -20], w: 17, neko: true, draw: neko('banzo') }, yugiri: { z: 1.34, face: [2, -20], w: 15, glow: '#c060a0', neko: true, draw: neko('yugiri') },
     bun: { z: 1.42, face: [6, -28], w: 30, kao: [-4, -60, 44], draw: (g, f, T) => drawBunHD(g, { s: f.s, hot: f.hot || 0, yasu: f.yasu }, T) }
+  });
+  // 芭蕉の章の敵。空を飛ぶものは、原点が体の中心
+  Object.assign(ART, {
+    nobusuma: { z: 1.4, face: [2, -30], w: 20, up: 30, kao: [-4, -18, 36], draw: yo('nobusuma', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s }))) },
+    furari: { z: 1.35, face: [3, -28], w: 16, up: 28, kao: [-12, -28, 42], draw: yo('furari', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 1 || f.s === 2 ? 1 : 0 }))) },
+    karasu: { z: 1.5, fz: 1, face: [2, -32], w: 18, up: 26, glow: '#5060a0', kao: [-16, -42, 46], draw: yo('karasu', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 2 ? f.te ? 1 : 3 : 0, k: 30 }))) },
+    raiju: { z: 1.45, face: [3, -20], w: 20, up: 20, glow: '#c0b040', kao: [-12, -34, 48], draw: yo('raiju', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 1 || f.s === 2 ? 1 : 0 }))) },
+    itsumade: { z: 1.4, face: [4, -32], w: 22, up: 30, glow: '#a05040', kao: [-6, -32, 42], draw: yo('itsumade', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 2 ? 1 : f.s === 3 ? 3 : 0, k: 0 }))) },
+    sekimori: { z: 1.5, face: [2, -20], w: 17, neko: true, draw: neko('sekimori') }, nowaki: { z: 1.34, face: [2, -20], w: 15, glow: '#50a088', neko: true, draw: neko('nowaki') },
+    kamai: { z: 1.75, fz: 1.3, face: [4, -26], w: 24, up: 24, glow: '#80e0c8', kao: [-4, -28, 42], draw: (g, f, T) => { if (!f.face && !f.yasu) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const a = T / 9 + i * .9, y = -24 + i * 7; g.beginPath(); g.ellipse(-2, y, 22 + Math.abs(i - 3) * 3, 5, 0, a, a + 3.2); fs(g, null, i % 2 ? 'rgba(200,255,236,.5)' : 'rgba(130,220,200,.4)', 1.7); } g.globalCompositeOperation = 'source-over'; } drawKamaiHD(g, { s: 2, no: 2, t: T }, T); } }
   });
   const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, chain: 0, trail: 0, split: 0, old: [] });
   const mkFoe = (art, n, x, y) => { const A = ART[art]; return { art, n, A, x, y, s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0, men: 0, at: 0, z: 0, rot: 0, sq: 1, chain: 0 }; };
@@ -58,6 +68,7 @@ const Scene = (() => {
     hama(q) { umiB(q); hpine(q, 16, 118, 84, 7, .1); hpine(q, 366, 116, 92, 4, -.12); },
     sakai(q) { umiB(q, 0); const keep = MAE; MAE = [p => { shirokabe(p, -10, 150, -10, 150); kuraHD(p, 262, 104, '蔵'); hfence(p, 150, 262, 30); hcrate(p, 12, GY - 26); }]; q.save(); q.translate(0, -84); MAE[0](q); q.restore(); MAE = keep; BG.tsuchi(q); },
     funa(q) { sokoE(q, 0, VW, 112, 3); tawaraE(q, 6, 116, 3); tawaraE(q, 306, 116, 2); for (const x of [96, 290]) { glowAt(q, '#ffa040', x, 62, 56, .5); hlantern(q, x, 50); } const r = rng(4); hwood(q, 0, 110, VW, VH - 110, '#84604a', '#241824', r, 46); for (let y = 120, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(16,6,12,.55)'; q.fillRect(0, y, VW, 1); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.55)'); q.fillRect(0, 0, VW, VH); },
+    kaido: BGkaido, seki: BGseki, touge: BGtouge,
     // 竹林の山道
     yama(q) { const s = hsky2(), f = hfar2(); di(q, s, 0, 0); di(q, f, -120, -52, 640, 150); di(q, moriT(), -90, -52, 640, 150); for (const c of [s, f]) c.c.width = c.c.height = 0; const r = rng(12); for (let i = 0; i < 26; i++) { const x = i < 13 ? i * 11 + r() * 8 - 8 : 262 + (i - 13) * 11 + r() * 8; takeHD(q, x, 101 + r() * 6, 130, i, .7 + r() * .5); } BG.tsuchi(q); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#b8d8c8'; q.fillRect(0, 98, VW, VH); q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 46; i++) { const x = r() * VW, y = 102 + r() * r() * 108; q.save(); q.translate(x, y); q.rotate(r() * 3); ell(q, 0, 0, 4, .9); fs(q, i % 3 ? 'rgba(110,170,110,.55)' : 'rgba(216,208,120,.5)'); q.restore(); } },
     // 古い経蔵。棚には、字の消えた巻物
@@ -97,7 +108,7 @@ const Scene = (() => {
   const paintFx = ura => { for (const f of fx) if (!f.ura === !ura) { g.save(); f.fn(Math.min(1, f.t / f.len), f.t); g.restore(); } };
   const text = (s, x, y, o = {}) => add(o.len || 52, u => { const up = ease(Math.min(1, u * 3)) * 12, z = o.pop ? 1 + Math.max(0, 1 - u * 7) * .9 : 1; g.save(); g.globalAlpha = Math.min(1, (1 - u) * 4); g.translate(x, y - up); g.scale(z, z); ht(g, s, 0, -(o.size || 14) * .7, { a: .5, size: o.size || 14, c: o.c || '#fff', o: o.o || '#1a1030' }); g.restore(); });
   function burst(kind, x, y, big) {
-    const C = IRO[kind] || '#fff', sd = Math.random() * 9;
+    const C = IRO[kind] || '#ffffff', sd = Math.random() * 9;
     if (kind === '刀') add(16, u => { const q = ease(Math.min(1, u * 2)), L = (big ? 76 : 52); g.save(); g.globalAlpha = Math.min(1, (1 - u) * 2.4); g.globalCompositeOperation = 'lighter'; g.translate(x, y); g.rotate(-.7 + Math.sin(sd) * .7); fude(g, [[-L * q, -4], [0, 5], [L * q, -4]], big ? 11 : 7, '#9ad0ff', .02, .02); fude(g, [[-L * q, -4], [0, 5], [L * q, -4]], big ? 5 : 3, '#fff', .02, .02); g.restore(); });
     add(big ? 30 : 22, u => { g.save(); g.globalCompositeOperation = kind === '墨' ? 'source-over' : 'lighter'; if (kind !== '墨') glowAt(g, C, x, y, (big ? 62 : 36) * (.5 + u), 1 - u); const n = big ? 16 : 10; for (let i = 0; i < n; i++) { const a = i / n * TAU + sd, d = (big ? 54 : 32) * ease(u), q = (kind === '墨' ? 4 : 2) * (1 - u); g.globalAlpha = 1 - u; ell(g, x + Math.cos(a) * d * (.6 + i % 3 * .25), y + Math.sin(a) * d * .8, q, q); fs(g, kind === '墨' ? '#141826' : C); } g.restore(); });
     if (kind === '爆' || kind === '火') add(34, u => { g.save(); g.globalAlpha = (1 - u) * .8; for (let i = 0; i < 5; i++) { const s = 14 + u * 22; di(g, smokeHD(), x + Math.cos(i * 1.3 + sd) * 16 * (1 + u) - s, y + Math.sin(i * 2.1) * 11 - u * 18 - s, s * 2, s * 2); } g.restore(); });

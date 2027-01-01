@@ -1,7 +1,7 @@
 // 話す、選ぶ、知らせる、持ち物と店の画面
 const Talk = (() => {
   const { $, el, app, snd, moveFocus } = RPG, box = $('#talk'), sleep = ms => new Promise(r => setTimeout(r, ms));
-  const NAMES = { 0: '世阿弥', 1: '雪舟', 2: '利休', chata: '茶太', oren: '葉屋 お蓮', nihei: '船頭 仁平', omatsu: '火消し おまつ', zenbei: '隠居 善兵衛', oyu: 'お夕', yugiri: '黒足袋の夕霧', banzo: '木戸番 番三', bun: '分福', bunyasu: '分福', mame: '豆狸', shisho: '師匠', kotetsu: '小鉄', osome: 'お染', ofuku: '団子屋 お福', hinoban: '火の番', kyaku1: '芝居好きの客', kyaku2: '荷運び', gonbei: '浪人 権兵衛', iwamaru: '門番 岩丸', yakusha: '役者', amano: '天邪鬼', oshou: '和尚', koume: '小梅', ofude: '筆屋 お筆', gen: '石切り 源', hikyaku: '飛脚', kamisuki: '紙すき', yoimaru: '黒足袋の宵丸', tesso: '鉄鼠', nuri: '塗壁', namida: '涙の鼠', menrei: '面霊気', menrei1: '怒りの面', menrei2: '悲しみの面', menrei3: '笑いの面' };
+  const NAMES = { 0: '世阿弥', 1: '雪舟', 2: '利休', 3: '芭蕉', okiku: '女将 お菊', hayata: '飛脚 早太', gohei: '馬子 五平', osuzu: 'お鈴', ochiyo: '語り部 お千代', senkichi: '旅具屋 千吉', kamaiyasu: '鎌鼬', sekimori: '関守 鉄斎', nowaki: '黒足袋の野分', kamai: '鎌鼬', karasu: '烏天狗', chata: '茶太', oren: '葉屋 お蓮', nihei: '船頭 仁平', omatsu: '火消し おまつ', zenbei: '隠居 善兵衛', oyu: 'お夕', yugiri: '黒足袋の夕霧', banzo: '木戸番 番三', bun: '分福', bunyasu: '分福', mame: '豆狸', shisho: '師匠', kotetsu: '小鉄', osome: 'お染', ofuku: '団子屋 お福', hinoban: '火の番', kyaku1: '芝居好きの客', kyaku2: '荷運び', gonbei: '浪人 権兵衛', iwamaru: '門番 岩丸', yakusha: '役者', amano: '天邪鬼', oshou: '和尚', koume: '小梅', ofude: '筆屋 お筆', gen: '石切り 源', hikyaku: '飛脚', kamisuki: '紙すき', yoimaru: '黒足袋の宵丸', tesso: '鉄鼠', nuri: '塗壁', namida: '涙の鼠', menrei: '面霊気', menrei1: '怒りの面', menrei2: '悲しみの面', menrei3: '笑いの面' };
   let key = null, depth = 0, said = 0;
   const open = () => { depth++; app.classList.add('talking'); }, close = () => { if (!--depth) app.classList.remove('talking'); };
   // 一言。文字を順に出し、押すと全部出て、もう一度押すと進む。who が null なら地の文
