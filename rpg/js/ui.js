@@ -76,14 +76,17 @@ async function showHit(e, a, big) {
   Scene.text(String(e.dmg), X, Y - 8, { size: e.broken || big ? 24 : 17, c: e.broken ? ['#fff6c0', '#ffb030'] : e.weak ? ['#fff', '#ffd070'] : '#fff', pop: true }); if (e.weak && !e.broken) Scene.text('弱点', X, Y + 15, { size: 11, c: '#ffe070', len: 40 }); if (e.reveal) snd('item'); paint();
 }
 async function swing(i, kind, to) { const c = Scene.cats[i];
-  if (kind === '刀') { c.arm = 'slash'; c.at = 17; await W(7); } else { c.arm = kind === '爆' ? 'bomb' : 'throw'; c.at = 18; await W(kind === '爆' ? 8 : 5); snd(kind === '爆' || kind === '墨' ? 'throw' : kind === '火' ? 'oboroFire' : kind === '風' ? 'kaze' : 'throw'); await Scene.fly(kind, i, to); } }
+  if (kind === '刀') { c.chain = swing.n++ % 2; c.arm = 'slash'; c.at = 17; await W(7); } else { c.arm = kind === '爆' ? 'bomb' : 'throw'; c.at = 18; await W(kind === '爆' ? 8 : 5); snd(kind === '爆' || kind === '墨' ? 'throw' : kind === '火' ? 'oboroFire' : kind === '風' ? 'kaze' : 'throw'); await Scene.fly(kind, i, to); } }
+swing.n = 0;
 async function showAct(ev) {
   const A = ev.shift(), i = A.who, c = Scene.cats[i], a = A.a, hits = ev.filter(e => e.t === 'hit'), kind = hits[0] && hits[0].kind, to = hits[0] ? hits[0].f : 0, FACE = Scene.face(to); if (a.type !== 'ougi') banner((a.type === 'atk' ? KANA[a.kind] + 'の攻撃' : A.name) + (A.boost ? `  気合い${A.boost}` : '')); if (A.boost) { c.glow = '#ffb040'; Scene.say(i, '気合い!', '#ffc050', 15); snd('kiFull'); await W(18); }
   if (a.type === 'ougi') { snd('taiko'); try { Snd.shout(i); } catch (e) { } app.classList.add('cut'); await Scene.cutin(i, A.name); app.classList.remove('cut'); await Scene.dim(1); }
-  const near = kind === '刀'; if (near) { c.leg = 'run'; await Promise.all([Scene.move(c, 'dx', FACE[0] + 44 - c.x, 12), Scene.move(c, 'dy', Math.min(160, Scene.foes[to].y) - 2 - c.y, 12)]); c.leg = 'idle'; }
-  if (a.type === 'ougi') ougiArt(S.cats[i].who, FACE);
+  // 技には、技ごとの動きがある(waza.js)。ないものは、攻撃の種類ごとの動き
+  const Z = Waza.cat[a.type === 'skill' ? S.cats[i].skills[a.i].id : a.type], X = { i, c, a, to, face: FACE, boost: A.boost }; swing.n = 0; c.step = 0;
+  const near = Z ? Z.near : kind === '刀'; if (near) { c.leg = 'run'; await Promise.all([Scene.move(c, 'dx', FACE[0] + 44 - c.x, 12), Scene.move(c, 'dy', Math.min(160, Scene.foes[to].y) - 2 - c.y, 12)]); c.leg = 'idle'; }
+  if (a.type === 'ougi') ougiArt(S.cats[i].who, FACE); if (Z && Z.start) await Z.start(X);
   let n = 0; for (const e of ev) { follow(e);
-    if (e.t === 'hit') { if (a.type === 'ougi') { if (S.cats[i].who === 0) { c.arm = 'slash'; c.at = 15; await W(9); } else if (!n) await W(44); } else await swing(i, e.kind, e.f); await showHit(e, a, a.type === 'ougi' || a.type === 'skill' && hits.length === 1); if (hits.length > 1) await W(5); n++; }
+    if (e.t === 'hit') { if (a.type === 'ougi') { if (S.cats[i].who === 0) { c.arm = 'slash'; c.at = 15; await W(9); } else if (!n) await W(44); } else if (Z) { X.to = e.f; X.face = Scene.face(e.f); await Z.hit(X, n); } else await swing(i, e.kind, e.f); await showHit(e, a, a.type === 'ougi' || a.type === 'skill' && hits.length === 1); if (hits.length > 1) await W(5); n++; }
     else if (e.t === 'break') { const [x, y] = Scene.face(e.f); Scene.foes[e.f].s = 3; Scene.flash(1); Scene.shake(14); cry(e.f, 'Stun', 'rattle'); snd('slam'); banner('構え崩し!'); Scene.text('崩', x, y - 34, { size: S.foes[e.f].art === 'oboro' ? 42 : 32, c: ['#fff6c0', '#ff9a30'], o: '#5a1410', len: 70, pop: true }); paint(); await W(34); }
     else if (e.t === 'story') { paint(); await W(20); await endAct(c, near, a); sync(); if (opt.story) await opt.story(S, e); sync(); paint(); return; }
     else if (e.t === 'fall') { paint(); await fall(e.f); } else if (e.t === 'flee') { snd('kaze'); banner('その場をはなれた'); c.leg = 'run'; await Scene.move(c, 'dx', 130, 26); return; }
@@ -91,12 +94,13 @@ async function showAct(ev) {
     else if (e.t === 'heal') { const d = Scene.cats[e.who]; if (e.up) { d.down = false; try { Snd.meow('revive', e.who); } catch (x) { } } if (e.n) Scene.say(e.who, '+' + e.n, '#90f0a0', 15); Scene.add(40, u => { const g = Scene.g; g.globalCompositeOperation = 'lighter'; glowAt(g, '#70ff90', d.x, d.y - 18 - u * 10, 30, 1 - u); }); if (!n++) snd('save'); }
     else if (e.t === 'guard') { c.arm = 'up'; c.at = 16; Scene.say(i, '守る', '#a0d8ff'); snd('clang'); await W(16); }
     else if (e.t === 'cover') { Scene.say(i, 'まかせて', '#a0d8ff', 15); snd('clang'); await W(20); } else if (e.t === 'up') { Scene.say(i, e.s, '#ffe070'); snd('item'); await W(14); }
-    else if (e.t === 'see') { Scene.text(e.kind ? `弱点は「${e.kind}」` : '守りが弱まった', Scene.face(e.f)[0], Scene.face(e.f)[1] - 30, { size: 15, c: '#c0e0ff', len: 70 }); snd('item'); await W(22); } else if (e.t === 'kiai') { Scene.say(e.who, `気合い +${e.n}`, '#ffc050', 14); Scene.cats[i].arm = 'up'; Scene.cats[i].at = 16; snd('combo'); await W(24); }
+    else if (e.t === 'see') { Scene.text(e.kind ? `弱点は「${e.kind}」` : '守りが弱まった', Scene.face(e.f)[0], Scene.face(e.f)[1] - 30, { size: 15, c: '#c0e0ff', len: 70 }); snd('item'); await W(22); } else if (e.t === 'kiai') { Scene.say(e.who, `気合い +${e.n}`, '#ffc050', 14); if (!Z) { c.arm = 'up'; c.at = 16; } snd('combo'); await W(24); }
     else if (e.t === 'win') return win();
   }
   await W(hits.length ? 12 : 8); await endAct(c, near, a); sync(); paint();
 }
-async function endAct(c, near, a) { if (near) { c.leg = 'run'; await Promise.all([Scene.move(c, 'dx', 0, 12), Scene.move(c, 'dy', 0, 12)]); c.leg = 'idle'; } if (a.type === 'ougi') await Scene.dim(0); }
+// 技で動いた分を、元の所へ戻す
+async function endAct(c) { const off = Math.abs(c.dx) + Math.abs(c.dy) + c.z > 1; c.trail = c.split = c.rot = c.chain = 0; c.leg = off ? c.z > 1 ? 'fall' : 'run' : 'idle'; await Promise.all([off && Scene.move(c, 'dx', 0, 12), off && Scene.move(c, 'dy', 0, 12), off && Scene.move(c, 'z', 0, 12), Scene.dark > .01 && Scene.dim(0)]); c.leg = 'idle'; }
 function ougiArt(i, [x, y]) { const g = Scene.g;
   if (i === 0) Scene.add(70, (u, t) => hanafubuki(g, t + 40, 46, Math.min(1, (1 - u) * 4))); else if (i === 1) Scene.add(86, (u, t) => drawRyuHD(g, d => { const X = 400 - t * 5.4 + d; return [X, y + 8 + Math.sin(X / 34) * 20]; }, t, { L: 250, z: .8, op: (t >> 3) % 2, a: Math.min(1, (1 - u) * 6) }));
   else if (i === 2) { Scene.add(44, (u, t) => drawKamaHD(g, x, t < 20 ? -20 + (BYK + 20) * (t / 20) ** 2 : BYK, 1.1, t, clamp((t - 20) / 22, 0, 1), 0)); W(44).then(() => Scene.add(34, u => kamaBang(g, x, BYK - 30, u, 130))); snd('slam'); }
@@ -107,7 +111,9 @@ async function showFoe(ev) {
   const E = ev.shift(), i = E.f, B = Scene.foes[i], big = S.foes[i].art === 'oboro', FACE = Scene.face(i), g = Scene.g; banner(E.name, true);
   if (E.k === 'tame') { V.foes[i].charge = true; B.s = 1; B.v = -1; cry(i, 'Growl', 'roar'); if (big) snd('oboroWind'); Scene.text('力をためている', FACE[0], FACE[1] - 34, { size: 15, c: '#ff9080', len: 80 }); paint(); await W(56); return; }
   const heavy = E.k === 'sharin' || S.foes[i].tame && S.foes[i].tame.then.name === E.name; if (heavy) await Scene.dim(.7, 8);
-  if (E.k === 'tosshin') { B.s = 1; snd('oboroWind'); await W(20); B.s = 2; B.v = 1; snd('oboroGo'); await Scene.move(B, 'dx', 54, 9); }
+  const Z = Waza.foe[E.an], X = { B, d: Scene.cats[ev.find(e => e.t === 'ouch')?.who ?? 0], f: FACE, now: () => Scene.face(i), cry: (k, or) => cry(i, k, or) }; let n = 0;
+  if (Z) { if (Z.go) await Z.go(X); }
+  else if (E.k === 'tosshin') { B.s = 1; snd('oboroWind'); await W(20); B.s = 2; B.v = 1; snd('oboroGo'); await Scene.move(B, 'dx', 54, 9); }
   else if (E.k === 'sharin') { B.s = 2; B.v = 2; snd('oboroGo'); await Scene.move(B, 'dx', -40, 14); await Scene.move(B, 'dx', 92, 9); Scene.flash(.8); Scene.shake(16); snd('boom'); }
   else if (E.k === 'kishimi') { B.s = 4; snd('oboroGrowl'); Scene.shake(6); Scene.add(40, u => { for (let k = 0; k < 3; k++) { g.globalAlpha = 1 - u; g.beginPath(); g.arc(...FACE, 20 + (u * 200 + k * 26), -.7, .9); fs(g, null, '#c090ff', 3); } }); await W(20); }
   else if (E.k === 'hi') { B.s = big ? 4 : 2; cry(i, 'Breath', 'spit'); await W(18); }
@@ -115,19 +121,19 @@ async function showFoe(ev) {
   else if (E.k === 'namida') { cry(i, 'Cry', 'moan'); Scene.add(54, (u, t) => { g.globalAlpha = Math.min(1, (1 - u) * 3) * .8; for (let k = 0; k < 46; k++) { const x = (k * 61.7) % VW, y = (k * 37 + t * 7) % VH; fude(g, [[x, y], [x - 1.5, y + 8]], 1.1, '#a8d4ff', .2, .8, 2); } }); await W(26); }
   else { cry(i, 'Go', 'laugh'); await W(12); }
   const all = E.all; for (const e of ev) { follow(e);
-    if (e.t === 'ouch') { const c = Scene.cats[e.who]; if (E.k === 'hi') { snd('oboroFire'); await Scene.over(13, u => { const x = lerp(FACE[0] + 14, c.x, u), y = lerp(FACE[1] + (big ? 14 : 4), c.y - 18, u); g.globalCompositeOperation = 'lighter'; glowAt(g, '#ff6020', x, y, 18); glowAt(g, '#ffe080', x, y, 9); }); }
-      if (E.k === 'men') { snd('throw'); const n = heavy ? 9 : 3; await Scene.over(heavy ? 30 : 15, u => { for (let k = 0; k < n; k++) { const v = clamp(u * (1 + n * .09) - k * .09, 0, 1), a = k / n * TAU + u * 6, R = heavy ? 46 * (1 - v) : 12; g.save(); g.translate(lerp(FACE[0], c.x, v) + Math.cos(a) * R, lerp(FACE[1], c.y - 18, v) + Math.sin(a) * R); g.rotate(u * 7 + k); di(g, men7(heavy ? k % 4 : B.men), -11, -12.6, 22, 25); g.restore(); } }); }
-      if (E.k === 'kiru') { B.s = 2; B.at = 17; await W(7); snd('slash'); Scene.burst('刀', c.x, c.y - 20, heavy); } else if (E.k === 'ate') { B.s = 2; B.at = 17; await W(4); }
+    if (e.t === 'ouch') { const c = Scene.cats[e.who]; if (Z) { if (Z.hit) await Z.hit(X, c, n++); else if (!Z.still) B.s = 2; } else if (E.k === 'hi') { snd('oboroFire'); await Scene.over(13, u => { const x = lerp(FACE[0] + 14, c.x, u), y = lerp(FACE[1] + (big ? 14 : 4), c.y - 18, u); g.globalCompositeOperation = 'lighter'; glowAt(g, '#ff6020', x, y, 18); glowAt(g, '#ffe080', x, y, 9); }); }
+      if (!Z && E.k === 'men') { snd('throw'); const n = heavy ? 9 : 3; await Scene.over(heavy ? 30 : 15, u => { for (let k = 0; k < n; k++) { const v = clamp(u * (1 + n * .09) - k * .09, 0, 1), a = k / n * TAU + u * 6, R = heavy ? 46 * (1 - v) : 12; g.save(); g.translate(lerp(FACE[0], c.x, v) + Math.cos(a) * R, lerp(FACE[1], c.y - 18, v) + Math.sin(a) * R); g.rotate(u * 7 + k); di(g, men7(heavy ? k % 4 : B.men), -11, -12.6, 22, 25); g.restore(); } }); }
+      if (Z) ; else if (E.k === 'kiru') { B.s = 2; B.at = 17; await W(7); snd('slash'); Scene.burst('刀', c.x, c.y - 20, heavy); } else if (E.k === 'ate') { B.s = 2; B.at = 17; await W(4); }
       if (e.cover !== null) Scene.say(e.who, 'かばった', '#a0d8ff', 11); c.hurt = e.guard ? 8 : 20; c.hit = 14; Scene.shake(e.guard ? 3 : heavy ? 12 : 6); snd(e.guard ? 'clang' : 'hurt'); if (heavy && !big) { Scene.flash(.6); snd('boom'); } Scene.text(String(e.dmg), c.x, c.y - 30, { size: heavy ? 22 : 17, c: ['#ffe0e0', '#ff6060'], pop: true }); paint(); if (!all) await W(16); }
     else if (e.t === 'drain') { Scene.say(e.who, `気合い −${e.n}`, '#c0a0ff', 13); snd('drip'); paint(); await W(16); }
     else if (e.t === 'fheal') { Scene.text('+' + e.n, FACE[0], FACE[1] - 20, { size: 16, c: '#90f0a0' }); snd('save'); paint(); await W(26); }
     else if (e.t === 'down') { Scene.cats[e.who].down = true; try { Snd.meow('down', S.cats[e.who].who); } catch (x) { } Scene.say(e.who, '倒れた', '#ff9090'); paint(); await W(20); }
-    else if (e.t === 'lose') { await W(30); if (heavy) await Scene.dim(0, 8); return; } }
-  await W(all ? 24 : 6); B.s = 0; B.v = 0; await Scene.move(B, 'dx', 0, 16); if (heavy) await Scene.dim(0, 8); sync(); paint();
+    else if (e.t === 'lose') { await W(30); if (Z && Z.end) await Z.end(X); if (heavy) await Scene.dim(0, 8); return; } }
+  await W(all ? 24 : 6); if (Z && Z.end) await Z.end(X); B.s = 0; B.v = B.rot = B.chain = B.te = 0; B.sq = 1; B.leg = ''; if (B.z > 1) Scene.move(B, 'z', 0, 9); await Scene.move(B, 'dx', 0, 16); B.z = 0; if (heavy) await Scene.dim(0, 8); sync(); paint();
 }
 // 倒れた敵が消える。手合わせの相手は、消えずに参ったをする
 async function fall(i) { const B = Scene.foes[i], F = S.foes[i], [x, y] = Scene.face(i); B.s = 3; B.gone = 0; cry(i, 'Die', 'die'); if (F.neko) { Scene.text('まいった!', x, y - 30, { size: 17, c: '#ffe0a0', len: 90 }); await W(50); return; } if (F.calm) { Scene.flash(1); await W(40); return; } const n = F.art === 'oboro' ? 6 : F.art === 'amano' ? 4 : 1; if (n > 1) { Bgm.play(null); Scene.shake(16); } for (let k = 0; k < n; k++) { Scene.burst('火', x + (Math.random() - .5) * 14 * n, y + (Math.random() - .5) * 8 * n, n > 1); if (n > 1) snd('boom'); await W(n > 1 ? 12 : 4); } if (n > 1) Scene.flash(1); await Scene.move(B, 'gone', 1, n > 1 ? 40 : 18); }
-async function win() { sync(); paint(); if (opt.trial) Bgm.play(null); await Scene.dim(0); for (const c of Scene.cats) { c.dx = c.dy = 0; c.leg = 'idle'; if (!c.down) { c.arm = 'up'; c.at = 200; } } if (opt.trial) try { Snd.announce('clear'); } catch (e) { } else snd('win'); await W(opt.trial ? 70 : 46); }
+async function win() { sync(); paint(); if (opt.trial) Bgm.play(null); await Scene.dim(0); for (const c of Scene.cats) { c.dx = c.dy = c.z = c.rot = c.trail = c.split = 0; c.leg = 'idle'; if (!c.down) { c.arm = 'up'; c.at = 200; } } if (opt.trial) try { Snd.announce('clear'); } catch (e) { } else snd('win'); await W(opt.trial ? 70 : 46); }
 function finish(ok) { const t = S.turn, up = S.alive().length; if (!ok) Bgm.play(null); $('#etitle').textContent = ok ? '討伐完了' : '全員倒れてしまった'; $('#emsg').textContent = ok ? `${t}ターンで討伐。構え崩し${S.breaks}回、立っていた猫は${up}匹。` : S.breaks ? '大車輪の前に構えを崩すか、みんなで守ると耐えやすくなります。' : '「?」の弱点を見つけて構えを0にすると、朧車は動けなくなります。'; $('#end').hidden = false; app.classList.remove('fight'); $('#again').focus(); }
 
 /* ---------- 進行 ---------- */

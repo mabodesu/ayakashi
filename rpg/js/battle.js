@@ -19,9 +19,7 @@ const Battle = (() => {
       { id: 'yatsugi', name: '矢継ぎ早', kind: '弓', pow: .6, hits: 3, cost: 8, note: '矢を3本続けて放つ' },
       { id: 'oikaze', name: '追い風', ally: true, cost: 6, note: '仲間一匹の気合いを1増やす。自分が使った気合いの分も渡す' }] }
   ];
-  // 敵の技は moves から w の割合で選ぶ。to one=一匹 all=全員、n 回数、fx 追加の効き目(kiai 気合いを1へらす、heal 敵が回復)。
-  // tame は every ターンごとに力をため、次の番に出す大技。masks があれば、立ち直るたびに面をつけ替え、弱点と技が変わる
-  // 敵の技は moves から w の割合で選ぶ。to one=一匹 all=全員、n 回数、fx 追加の効き目(kiai 気合いを1へらす、heal 敵が回復)。
+  // 敵の技は moves から w の割合で選ぶ。to one=一匹 all=全員、n 回数、fx 追加の効き目(kiai 気合いを1へらす、heal 敵が回復)、an 動き(waza.js)。
   // tame は every ターンごとに力をため、次の番に出す大技。masks があれば、立ち直るたびに面をつけ替え、弱点と技が変わる
   const OBORO = { name: '朧車', art: 'oboro', hp: 4500, shield: 6, spd: 9, atk: 66, acts: 2, weak: ['刀', '爆', '火'],
     moves: [{ k: 'tosshin', name: '突進', w: .5, pow: 1 }, { k: 'hi', name: '恨みの火', w: .3, pow: .6, n: 2 }, { k: 'kishimi', name: '恨みのうなり', w: .2, pow: .45, to: 'all' }],
@@ -108,7 +106,7 @@ const Battle = (() => {
     function heal(ev, n, raise) { for (const c of cats) { if (c.hp <= 0 && !raise) continue; const up = c.hp <= 0, v = Math.round(n * yure()), h = Math.min(c.max, c.hp + v); ev.push({ t: 'heal', who: c.i, n: h - c.hp, up, hp: h }); c.hp = h; if (up && S.next.length) S.next.push(c.i); } }
     // 敵の番。ためた次の番は大技、そうでなければ技を割合で選ぶ。崩せばためは止まる
     function foeAct() {
-      const ev = [], b = foeOf(S.actor); if (S.over || b.broken || b.hp <= 0) return ev; const w = 'f' + b.i, say = m => ev.push({ t: 'foe', f: b.i, k: m.k, name: m.name, all: m.to === 'all' });
+      const ev = [], b = foeOf(S.actor); if (S.over || b.broken || b.hp <= 0) return ev; const w = 'f' + b.i, say = m => ev.push({ t: 'foe', f: b.i, k: m.k, an: m.an, name: m.name, all: m.to === 'all' });
       const use = m => { say(m); if (m.fx === 'heal') { const h = Math.min(b.max, b.hp + Math.round(b.max * m.heal)); ev.push({ t: 'fheal', f: b.i, n: h - b.hp, hp: h }); b.hp = h; } if (!m.pow) return; if (m.to === 'all') for (const c of alive()) hitCat(ev, b, c, m); else for (let i = 0; i < (m.n || 1) && !S.over; i++) hitCat(ev, b, pick(alive()), m); };
       if (b.charge) { b.charge = false; use(b.tame.then); return ev; }
       if (b.tame && S.turn % b.tame.every === 0 && !S.order.includes(w, S.i + 1)) { b.charge = true; say({ k: 'tame', name: b.tame.name }); return ev; }
