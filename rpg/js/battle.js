@@ -26,11 +26,11 @@ const Battle = (() => {
     tame: { every: 3, name: '車輪がうなりだした', then: { k: 'sharin', name: '大車輪', pow: 1.55, to: 'all' } } };
   const ITEMS = { onigiri: { name: 'おにぎり', hp: 120, cost: 12, note: '体力を120回復' }, ocha: { name: 'お茶', sp: 30, cost: 15, note: '技力を30回復' }, dango: { name: '力だんご', kiai: 2, cost: 25, note: '気合いを2増やす' } };
 
-  // ougiOn が false の猫は、まだ奥義を使えない。cut は受けるダメージの倍率。bag は持ち物の数(使うと減る)。flee は逃げられるか。tsure は道づれ(一度だけ助けてくれる)
-  function create({ rnd = Math.random, cats: from = NEKO, foes: foeDefs = [OBORO], bag = null, flee = false, tsure = null } = {}) {
-    const cats = from.map((n, i) => ({ cut: 1, ougiOn: true, ...n, i, who: n.id, max: n.max || n.hp, spMax: n.spMax || n.sp, kiai: 1, used: false, guard: false, cover: false, first: false, atkUp: 0, seal: {}, haya: false }));
+  // ougiOn が false の猫は、まだ奥義を使えない。cut は受けるダメージの倍率。bag は持ち物の数(使うと減る)。flee は逃げられるか。tsure は道づれ(一度だけ助けてくれる)。tsunagi は、ちがう猫が弱点を続けて突くと強くなる「つなぎ」
+  function create({ rnd = Math.random, cats: from = NEKO, foes: foeDefs = [OBORO], bag = null, flee = false, tsure = null, tsunagi = false } = {}) {
+    const cats = from.map((n, i) => ({ cut: 1, ougiOn: true, ...n, i, who: n.id, max: n.max || n.hp, spMax: n.spMax || n.sp, kiai: 1, used: false, guard: false, cover: false, first: false, atkUp: 0, seal: {}, haya: false, jo: 0, kage: 0 }));
     const foes = foeDefs.map((d, i) => { const f = { ...d, i, max: d.hp, shieldMax: d.shield, known: [...(d.known || [])], miss: [], broken: 0, charge: false, soft: 0, hot: 0, mask: 0, seen: {}, told: false }; if (f.masks) wear(f, 0); return f; });
-    const S = { cats, foes, get boss() { return foes[0]; }, turn: 0, order: [], i: -1, next: [], ki: 0, over: null, breaks: 0, bag, flee, tsure: tsure && { ...tsure, used: false } };
+    const S = { cats, foes, get boss() { return foes[0]; }, turn: 0, order: [], i: -1, next: [], ki: 0, over: null, breaks: 0, bag, flee, tsure: tsure && { ...tsure, used: false }, te: tsunagi ? [] : null };
     const alive = () => cats.filter(c => c.hp > 0), foesUp = () => foes.filter(f => f.hp > 0), pick = a => a[Math.floor(rnd() * a.length)], yure = () => .95 + rnd() * .1, isFoe = w => typeof w === 'string', foeOf = w => foes[+w.slice(1)];
 
     // 面をつけ替える。分かった弱点は、面ごとに覚えておく
@@ -48,13 +48,15 @@ const Battle = (() => {
       if (!b || b.hp <= 0 || S.hold) return;
       const weak = b.weak.includes(kind), was = b.broken > 0;
       let reveal = false; if (weak && !b.known.includes(kind)) { b.known.push(kind); reveal = true; } if (!weak && kind && !b.miss.includes(kind)) b.miss.push(kind);
-      const dmg = Math.max(1, Math.round(c.atk * pow * (c.atkUp ? 1.5 : 1) * (b.soft ? 1.3 : 1) * (weak ? 1.3 : 1) * (was ? 2 : 1) * (b.heat && kind === '火' && !was ? .5 : 1) * yure()));
+      // つなぎ。まだつないでいない猫が弱点を突くたびに一手ふえ、四の手で終わる。弱点でない攻撃をすると切れる
+      let te = 0; if (S.te && kind) { if (!weak) { if (!was) S.te = []; } else { if (S.te.length === 4 && S.te[3] !== c.i || S.te.includes(c.i) && S.te[S.te.length - 1] !== c.i) S.te = []; if (!S.te.includes(c.i)) { S.te.push(c.i); if (S.te.length > 1) te = S.te.length; if (te === 4) addKi(15); } } }
+      const dmg = Math.max(1, Math.round(c.atk * pow * (S.te && weak ? 1 + .15 * (S.te.length - 1) : 1) * (c.jo ? 1.25 : 1) * (c.atkUp ? 1.5 : 1) * (b.soft ? 1.3 : 1) * (weak ? 1.3 : 1) * (was ? 2 : 1) * (b.heat && kind === '火' && !was ? .5 : 1) * yure()));
       // 好物の攻撃は、食べて回復してしまう。崩れている間は食べられない
       if (b.eats === kind && !was) { const h = Math.min(b.max, b.hp + Math.round(dmg * .6)); ev.push({ t: 'hit', who: c.i, f: b.i, kind, eat: true, dmg: h - b.hp, weak: false, reveal: false, broken: false, shield: b.shield, hp: h }); b.hp = h; b.ate = kind; if (!b.miss.includes(kind)) b.miss.push(kind); return; }
       // 物語の場面がある敵は、その体力まで減った所で一度止まる
       const stop = b.story && !b.told && b.hp - dmg <= b.max * b.story.at; b.hp = stop ? Math.ceil(b.max * b.story.at) : Math.max(0, b.hp - dmg); let broke = false; const n = was ? 0 : shave !== null ? shave : weak ? 1 : 0;
       if (n) { b.shield = Math.max(0, b.shield - n); addKi(7 * n); if (!b.shield) { broke = true; b.hot = 0; b.broken = 2; b.charge = false; S.breaks++; drop('f' + b.i); } }
-      ev.push({ t: 'hit', who: c.i, f: b.i, kind, dmg, weak, reveal, broken: was, shield: b.shield, hp: b.hp }); if (broke && b.hp > 0) { ev.push({ t: 'break', f: b.i }); for (const x of cats) modosu(ev, x); } if (b.heat && kind === '火' && !was && b.hp > 0) heatUp(ev, b);
+      ev.push({ t: 'hit', who: c.i, f: b.i, kind, dmg, te, weak, reveal, broken: was, shield: b.shield, hp: b.hp }); if (broke && b.hp > 0) { ev.push({ t: 'break', f: b.i }); for (const x of cats) modosu(ev, x); } if (b.heat && kind === '火' && !was && b.hp > 0) heatUp(ev, b);
       if (stop) { b.told = S.hold = true; ev.push({ t: 'story', f: b.i, id: b.story.id }); }
       if (b.hp <= 0) { drop('f' + b.i); ev.push({ t: 'fall', f: b.i }); if (!foesUp().length) { S.over = 'win'; ev.push({ t: 'win' }); } }
     }
@@ -63,7 +65,7 @@ const Battle = (() => {
     // 猫にダメージ。利休がかばっていれば、利休が半分で受ける(全体への攻撃はかばえない)
     function hitCat(ev, b, c, m) {
       const all = m.to === 'all', cov = !all && cats.find(x => x.cover && x.hp > 0); let to = c, k = 1; if (cov) { to = cov; k = .5; } else if (c.guard) k = .5;
-      const dmg = Math.max(1, Math.round(b.atk * m.pow * k * to.cut * (1 + b.hot * (b.heat ? b.heat.pow : 0)) * yure())); to.hp = Math.max(0, to.hp - dmg); addKi(2);
+      const dmg = Math.max(1, Math.round(b.atk * m.pow * k * to.cut * (to.kage ? .7 : 1) * (1 + b.hot * (b.heat ? b.heat.pow : 0)) * yure())); to.hp = Math.max(0, to.hp - dmg); addKi(2);
       ev.push({ t: 'ouch', who: to.i, dmg, cover: !!cov && cov !== c ? c.i : null, guard: k < 1, hp: to.hp });
       if (m.fx === 'kiai' && to.hp && to.kiai && k === 1) { to.kiai--; ev.push({ t: 'drain', who: to.i, n: 1 }); }
       if (m.fx === 'saru' && to.hp && k === 1) saru(ev, to);
@@ -79,7 +81,7 @@ const Battle = (() => {
     // もう一度動く。一ターンに一度だけ
     const again = c => { c.haya = true; S.order.splice(S.i + 1, 0, c.i, c.i); };
     function startTurn(ev) {
-      if (S.turn) for (const c of cats) { if (c.hp > 0 && !c.used) c.kiai = Math.min(KIAI_MAX, c.kiai + 1); c.used = c.haya = false; if (c.atkUp) c.atkUp--; for (const k in c.seal) if (!--c.seal[k]) delete c.seal[k]; }
+      if (S.turn) for (const c of cats) { if (c.hp > 0 && !c.used) c.kiai = Math.min(KIAI_MAX, c.kiai + 1); c.used = c.haya = false; if (c.atkUp) c.atkUp--; if (c.jo) c.jo--; if (c.kage) c.kage--; for (const k in c.seal) if (!--c.seal[k]) delete c.seal[k]; }
       S.turn++; for (const b of foesUp()) { if (S.turn > 1 && b.soft) b.soft--; if (b.broken) { b.broken--; if (!b.broken) { b.shield = b.shieldMax; ev.push({ t: 'recover', f: b.i }); if (b.masks) { wear(b, (b.mask + 1) % b.masks.length); ev.push({ t: 'mask', f: b.i, mask: b.mask, name: b.masks[b.mask].name }); } } } else if (S.turn > 1 && b.heat) heatUp(ev, b); }
       S.order = S.next.length ? S.next : makeOrder(0); for (const c of cats) c.first = false; S.i = -1; S.next = []; ev.unshift({ t: 'turn', n: S.turn });
     }
@@ -113,6 +115,7 @@ const Battle = (() => {
       } else {
         const s = c.skills[a.i], b = aim(); c.sp -= s.cost; if (s.all) each(f => hitFoe(ev, c, f, s.kind, s.pow * BAI[bst])); else if (s.kind) for (let i = 0; i < s.hits; i++) hitFoe(ev, c, aim(), s.kind, s.pow * BAI[bst]);
         if (s.id === 'tsuki') { c.atkUp = 4; ev.push({ t: 'up', who: c.i, s: '攻撃が上がった' }); }
+        if (s.id === 'jo') for (const x of alive()) { x.jo = 4; ev.push({ t: 'up', who: x.i, s: '攻撃が上がった' }); } if (s.id === 'sumigakure') for (const x of alive()) { x.kage = 3; ev.push({ t: 'up', who: x.i, s: '守りが上がった' }); }
         if (s.id === 'utsushi' && b.hp > 0) { b.soft = 4; const u = b.weak.find(k => !b.known.includes(k)); if (u) b.known.push(u); ev.push({ t: 'see', f: b.i, kind: u || null }); }
         if (s.id === 'ippuku') heal(ev, s.heal * (1 + bst * .5), bst >= 2);
         if (s.cool && b.hp > 0) { const stop = b.charge, n = Math.min(b.hot, s.cool + bst); b.hot -= n; b.charge = false; ev.push({ t: 'cool', f: b.i, n, stop }); }

@@ -47,6 +47,15 @@ const Scene = (() => {
     sekimori: { z: 1.5, face: [2, -20], w: 17, neko: true, draw: neko('sekimori') }, nowaki: { z: 1.34, face: [2, -20], w: 15, glow: '#50a088', neko: true, draw: neko('nowaki') },
     kamai: { z: 1.75, fz: 1.3, face: [4, -26], w: 24, up: 24, glow: '#80e0c8', kao: [-4, -28, 42], draw: (g, f, T) => { if (!f.face && !f.yasu) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const a = T / 9 + i * .9, y = -24 + i * 7; g.beginPath(); g.ellipse(-2, y, 22 + Math.abs(i - 3) * 3, 5, 0, a, a + 3.2); fs(g, null, i % 2 ? 'rgba(200,255,236,.5)' : 'rgba(130,220,200,.4)', 1.7); } g.globalCompositeOperation = 'source-over'; } drawKamaiHD(g, { s: 2, no: 2, t: T }, T); } }
   });
+  // 第二章の敵。n2 と n3 は、四つ辻で手合わせする利休と芭蕉
+  Object.assign(ART, {
+    kumatetsu: { z: 1.66, face: [2, -20], w: 18, neko: true, draw: neko('kumatetsu') }, n2: { z: 1.42, face: [2, -20], w: 15, neko: true, draw: neko('2') }, n3: { z: 1.42, face: [2, -20], w: 15, neko: true, draw: neko('3') },
+    moku: { z: 1.3, face: [0, -2], w: 26, up: 26, fz: 1, kao: [-22, -22, 44], draw: yo('moku', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s, k: ato(f, T) }))) },
+    shami: { z: 1.2, fz: .9, face: [2, -42], w: 16, glow: '#b070c0', kao: [-26, -80, 52], draw: yo('shami', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 1 ? 1 : f.s === 2 ? 2 : 0, k: ato(f, T) }))) },
+    makura: { z: 1.45, face: [0, -18], w: 13, kao: [-20, -46, 40], draw: yo('makura', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s, k: ato(f, T) }))) },
+    tenjo: { z: 1.2, face: [2, -4], w: 16, up: 44, fz: 1, kao: [-22, -24, 44], draw: (g, f, T) => { if (!f.face) { hwood(g, -44, -55, 88, 8, '#8c5c48', '#3c2430', rng(3), 44); g.strokeStyle = '#160e1c'; g.lineWidth = .9; g.strokeRect(-44, -55, 88, 8); } HFOE.tenjo(g, { t: T, s: f.s, k: 0 }, 0); } },
+    chirizuka: { z: 1.02, face: [3, -42], w: 62, glow: '#a070d0', kao: [-28, -72, 60], draw: (g, f, T) => drawChirizukaHD(g, { s: f.men || 0, k: f.s === 1 ? 1 : 0, st: f.s, yasu: f.yasu }, T) }
+  });
   const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, chain: 0, trail: 0, split: 0, old: [] });
   const mkFoe = (art, n, x, y) => { const A = ART[art]; return { art, n, A, x, y, s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0, men: 0, at: 0, z: 0, rot: 0, sq: 1, chain: 0 }; };
   let cats = [], foes = [], aim = -1;
@@ -68,7 +77,7 @@ const Scene = (() => {
     hama(q) { umiB(q); hpine(q, 16, 118, 84, 7, .1); hpine(q, 366, 116, 92, 4, -.12); },
     sakai(q) { umiB(q, 0); const keep = MAE; MAE = [p => { shirokabe(p, -10, 150, -10, 150); kuraHD(p, 262, 104, '蔵'); hfence(p, 150, 262, 30); hcrate(p, 12, GY - 26); }]; q.save(); q.translate(0, -84); MAE[0](q); q.restore(); MAE = keep; BG.tsuchi(q); },
     funa(q) { sokoE(q, 0, VW, 112, 3); tawaraE(q, 6, 116, 3); tawaraE(q, 306, 116, 2); for (const x of [96, 290]) { glowAt(q, '#ffa040', x, 62, 56, .5); hlantern(q, x, 50); } const r = rng(4); hwood(q, 0, 110, VW, VH - 110, '#84604a', '#241824', r, 46); for (let y = 120, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(16,6,12,.55)'; q.fillRect(0, y, VW, 1); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.55)'); q.fillRect(0, 0, VW, VH); },
-    kaido: BGkaido, seki: BGseki, touge: BGtouge,
+    yami: BG5.yami, tsuji: BG5.tsuji, chika: BG5.chika, okuno: BG5.okuno, kaido: BGkaido, seki: BGseki, touge: BGtouge,
     // 竹林の山道
     yama(q) { const s = hsky2(), f = hfar2(); di(q, s, 0, 0); di(q, f, -120, -52, 640, 150); di(q, moriT(), -90, -52, 640, 150); for (const c of [s, f]) c.c.width = c.c.height = 0; const r = rng(12); for (let i = 0; i < 26; i++) { const x = i < 13 ? i * 11 + r() * 8 - 8 : 262 + (i - 13) * 11 + r() * 8; takeHD(q, x, 101 + r() * 6, 130, i, .7 + r() * .5); } BG.tsuchi(q); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#b8d8c8'; q.fillRect(0, 98, VW, VH); q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 46; i++) { const x = r() * VW, y = 102 + r() * r() * 108; q.save(); q.translate(x, y); q.rotate(r() * 3); ell(q, 0, 0, 4, .9); fs(q, i % 3 ? 'rgba(110,170,110,.55)' : 'rgba(216,208,120,.5)'); q.restore(); } },
     // 古い経蔵。棚には、字の消えた巻物
@@ -140,7 +149,7 @@ const Scene = (() => {
     cutin: (who, name) => new Promise(end => { cut = { who, name, t: 0, len: 78, end }; }), move: (o, k, to, n) => { const a = o[k]; return over(n, u => { o[k] = lerp(a, to, ease(u)); }).then(() => { o[k] = to; }); }, over,
     fly(kind, i, to, n = 15) { const c = cats[i], x0 = c.x - 16, y0 = c.y - 20, [x1, y1] = face(to), arc = kind === '爆' ? 34 : kind === '弓' ? 10 : 0; return over(n, u => { const x = lerp(x0, x1, u), y = lerp(y0, y1, u) - Math.sin(u * Math.PI) * arc; g.translate(x, y); TAMA[kind](x, y, Math.atan2(y1 - y0 - Math.cos(u * Math.PI) * arc * 3, x1 - x0), u); }); },
     // 戦いの支度。who は猫の番号の配列、arts は敵の絵の名の配列
-    reset(who = [0, 1, 2, 3], arts = ['oboro']) { fx = []; cut = null; on = aim = -1; pick = false; dark = flash = shake = turn = 0; cats = who.map((w, i) => mkCat(who.length > 1 ? HOME[i] : HOME1, i, w)); foes = arts.map((a, i) => a === 'oboro' ? mkFoe(a, i, 86, 150) : arts.length > 1 ? mkFoe(a, i, [176, 138, 100][i], [138, 166, 136][i]) : mkFoe(a, i, 142, 156)); },
+    reset(who = [0, 1, 2, 3], arts = ['oboro']) { fx = []; cut = null; on = aim = -1; pick = false; dark = flash = shake = turn = 0; cats = who.map((w, i) => mkCat(who.length > 1 ? HOME[i] : HOME1, i, w)); foes = arts.map((a, i) => a === 'oboro' ? mkFoe(a, i, 86, 150) : a === 'chirizuka' ? mkFoe(a, i, 92, 166) : arts.length > 1 ? mkFoe(a, i, [176, 138, 100][i], [138, 166, 136][i]) : mkFoe(a, i, 142, 156)); },
     g, T: () => T, calm, ART, BG, view0: () => view, mae(fn, n) { const k = MAE; MAE = [fn]; try { return n(); } finally { MAE = k; } } };
   // 画面の更新が速い端末でも、1秒に60コマで進める
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(100, t - (last || t)); last = t; acc += dt * api.speed * .06; let n = 0; while (acc >= 1 && n++ < 12) { acc--; tick(); } if (acc > 1) acc = 0; draw(); } requestAnimationFrame(loop); return api;

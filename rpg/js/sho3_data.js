@@ -6,9 +6,10 @@ const Sho3 = (() => {
   const WAZA = {
     ippuku: { ...IPPUKU, lv: 1, note: '茶を一服たてて、体力を85回復' }, hisyaku: { id: 'hisyaku', name: '柄杓の湯', kind: '火', pow: 1.7, hits: 1, cost: 8, lv: 2, note: '煮えた湯を、柄杓で大きくあびせる' },
     juumonji: { id: 'juumonji', name: '十文字', kind: '槍', pow: .9, hits: 2, cost: 7, lv: 3, note: '横と縦に、続けて2回。構えを2減らせる' }, chasen: { id: 'chasen', name: '大茶せん', kind: '槍', pow: 2.1, hits: 1, cost: 10, lv: 4, note: '巨大な茶せんを回して突く、重い一撃' },
-    uchimizu: { id: 'uchimizu', name: '打ち水', cool: 3, cost: 5, note: '水をまいて、敵の熱を3下げる。力をためていれば、それも止める' }
+    uchimizu: { id: 'uchimizu', name: '打ち水', cool: 3, cost: 5, note: '水をまいて、敵の熱を3下げる。力をためていれば、それも止める' },
+    kabau: N.skills[1] // 第二章で覚える
   };
-  const NEED = [0, 18, 50, 100, 170, 260, 380, 530];
+  const NEED = [0, 18, 50, 100, 170, 260, 380, 530, 720, 950, 1230, 1560];
   const SOUBI = { kama: { name: '鎌つきの手槍', atk: 7, cost: 90, note: '攻撃が7上がる' }, juttoku: { name: '厚手の十徳', cut: .85, cost: 80, note: '受けるダメージが15%へる' } };
   const SHINA = { cha: { name: '茶葉', cost: 8, unit: '服分', note: '「もてなす」で一つ使う' } };
   const level = exp => NEED.filter(n => exp >= n).length;
