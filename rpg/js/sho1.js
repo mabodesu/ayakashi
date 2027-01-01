@@ -1,43 +1,14 @@
-// 第一章「面のない舞台」: 場所の絵、町の猫、出来事、進みぐあい(セーブ)。数字は sho1_data.js
+// 第一章「面のない舞台」: 場所の絵、町の猫、出来事。数字は sho1_data.js、どの章でも使う部分は kyoutsu.js
 (() => {
-const { $, app, snd, Bgm, layout } = RPG, { say, ask, lines, fade, card, toast } = Talk, KEY = 'ayakashi-rpg-sho1';
+const { $, snd, Bgm } = RPG, { say, ask, lines, fade, card, toast } = Talk, { jimen, akari, yuka, ashi } = Sho;
 // 面霊気と天邪鬼の声(あやかし討伐の声は rou.js にあるので、似た音をここで作る)
 Object.assign(CRY, { menreiIn: () => { Snd.tone(700, 690, .8, 'sine', .5); Snd.tone(466, 460, 1.1, 'sine', .5, .18); }, menreiHit: () => Snd.tone(500, 340, .12, 'triangle', .35), menreiGo: () => { Snd.tone(620, 300, .25, 'triangle', .35); Snd.noise(.15, 1800, 600, .3); }, menreiGrowl: () => Snd.tone(170, 90, .8, 'sawtooth', .22), menreiCry: () => { Snd.tone(620, 470, .6, 'sine', .35); Snd.tone(560, 400, .7, 'sine', .3, .3); }, menreiDie: () => { Snd.tone(466, 460, 1.2, 'sine', .5); Snd.tone(700, 694, 1.4, 'sine', .4, .3); }, amanoGo: () => Snd.tone(700, 1200, .1, 'square', .12), amanoHit: () => Snd.tone(900, 500, .1, 'square', .14) });
 
-/* ---------- 進みぐあい ---------- */
-const fresh = () => ({ v: 1, exp: 0, mon: 40, hp: 170, sp: 30, bag: { onigiri: 2, ocha: 1 }, eq: {}, waza: [], ougi: false, f: {}, area: 'gaku', x: 120, n: 0 });
-let d = fresh(), mem = null; // mem: 保存できない端末では、閉じるまで覚えておく
-const load = () => { try { const s = localStorage.getItem(KEY); if (s) { const o = JSON.parse(s); if (o && o.v === 1) return { ...fresh(), ...o }; } } catch (e) { } return mem; };
-function save() { d.x = Math.round(Field.hero.x); mem = JSON.parse(JSON.stringify(d)); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { } }
-const me = () => Sho1.zeami(d), rest = () => { const c = me(); d.hp = c.max; d.sp = c.spMax; };
 const goal = () => { const f = d.f; return f.end ? '京の北へ旅立つ(つづきは、次の章で)' : f.boss ? '楽屋へもどり、師匠に話す' : f.amano ? '蔵の奥の気配をたしかめる' : f.kura ? '面の蔵の奥へ進む' : f.gate ? '裏通りをぬけて、東のはずれの蔵へ' : f.iwa ? '門番の岩丸に通してもらう。手合わせで勝つか、ほかの手を探す' : f.start ? '町に出て、黒い足あとを追う。東へ続いている' : ''; };
-const showGoal = () => { $('#goal').textContent = goal(); };
-const take = (id, n = 1) => { d.bag[id] = (d.bag[id] || 0) + n; };
-
-/* ---------- 戦い ---------- */
-// 戻り値は win、lose、flee。負けても物語は止めない
-async function battle(ids, o = {}) {
-  Talk.hold(); const lv = Sho1.level(d.exp), names = me().skills.length; try {
-    const S = await RPG.fight({ cats: [me()], foes: Sho1.teki(ids).map(t => ({ ...t, ...o.foe })), bag: d.bag, flee: !o.stay, bg: o.bg || 'machi', bgm: o.bgm || 'mid', intro: o.intro, story: o.story }); d.n++;
-    d.hp = S.cats[0].hp; d.sp = S.cats[0].sp; Bgm.play(Field.area ? Field.area.song : null);
-    if (S.over === 'win') { const e = S.foes.reduce((a, f) => a + f.exp, 0), m = S.foes.reduce((a, f) => a + f.mon, 0); d.exp += e; d.mon += m; toast(`経験 +${e}${m ? `　${m}文をひろった` : ''}`); const now = Sho1.level(d.exp); if (now > lv) { rest(); snd('save'); await say(null, `世阿弥は${now}段になった。体力と技力がすべて戻った。`); for (const w of me().skills.slice(0)) if (w.lv > lv && w.lv <= now) await say(null, `新しい技「${w.name}」をひらめいた。${w.note}。`); } }
-    return S.over;
-  } finally { Talk.free(); }
-}
-// うろつく妖怪との戦い。負けたら、その場所の入り口で目をさます
-const wild = bg => async f => { const r = await battle(f.ids, { bg, intro: f.intro }); if (r === 'lose') { rest(); await fade(true); Field.hero.x = Field.area.home; save(); await fade(false); await say(0, '……う。気を失っていたのか。情けない。だれにも見られていないな?'); } else save(); return r; };
-const foes = L => L.map(([ids, x0, r = 46]) => ({ ids, art: Sho1.TEKI[ids[0]].art, x0, r }));
-async function duel(k, win, lose) { const r = await battle([k], { stay: true, bg: 'machi', intro: Sho1.TEKI[k].name + 'と手合わせ' }); if (r === 'win') { await win(); } else { d.hp = 1; await lines(lose); toast('体力が1になった。お地蔵さまか、おにぎりで回復できる'); } showGoal(); save(); }
-
-/* ---------- 場所の絵 ---------- */
-const jimen = (g, a, b, C, seed, dots = 1) => { g.fillStyle = grad(g, 0, GY, 0, VH, ...C); g.fillRect(a, GY, b - a, VH - GY); const r = rng(seed + (a | 0)); for (let i = 0; i < 260 * dots; i++) { const t = r(), y = GY + 2 + t * 30, x = a + r() * (b - a), w = .8 + t * 3 + r() * 2; fude(g, [[x, y], [x + w / 2, y + .25], [x + w, y]], .3 + t * .35, i % 3 ? 'rgba(30,18,46,.4)' : 'rgba(255,220,214,.2)', .2, .1, 2); } g.fillStyle = 'rgba(255,226,206,.5)'; g.fillRect(a, GY - .2, b - a, .8); };
-const akari = (g, x, y, r = 70) => { g.save(); g.translate(x, GY + 3); g.scale(1, .24); g.fillStyle = rgrad(g, 0, 0, 4, r, 'rgba(255,186,96,.55)', 'rgba(255,150,70,0)'); g.fillRect(-r, -8, r * 2, r * 1.6); g.restore(); };
-const yuka = (g, a, b, c0, c1) => { const r = rng(7); hwood(g, Math.floor(a / 40) * 40, GY, b - a + 80, VH - GY, c0, c1, r, 40); for (const y of [8, 18]) { g.fillStyle = 'rgba(30,12,16,.45)'; g.fillRect(a, GY + y, b - a, .8); } g.fillStyle = 'rgba(255,236,200,.5)'; g.fillRect(a, GY, b - a, .8); };
-const ashi = (g, X) => { for (let i = 0; i < X.length; i++) { g.save(); g.translate(X[i], GY + 12 + i % 2 * 5); g.rotate(.1); ell(g, 0, 0, 3.4, 1.5); fs(g, 'rgba(10,6,16,.75)'); ell(g, 3.6, 0, 1.3, 1); fs(g, 'rgba(10,6,16,.75)'); g.restore(); } }; // 黒足袋の足あと
+const K = Sho.make({ no: 0, key: 'ayakashi-rpg-sho1', D: Sho1, title: '面のない舞台', area0: 'gaku', x0: 150, fresh: () => ({ mon: 40, bag: { onigiri: 2, ocha: 1 }, area: 'gaku', x: 120 }), areas: () => AREAS, goal: () => goal(), opening: () => opening(), lost: '……う。気を失っていたのか。情けない。だれにも見られていないな?',
+  async arrive(a) { if (a === 'kura' && !d.f.kura) { d.f.kura = 1; showGoal(); await lines([[0, '棚という棚に、古い面……。どれも、こちらを見ている。'], [0, '(気のせいだ。役者が面をこわがって、どうする)']]); save(); } if (a === 'tori' && !d.f.tori) { d.f.tori = 1; await say(0, '黒い足あとは、通りを東へ続いている。'); save(); } } });
+const { d, me, save, rest, showGoal, take, battle, wild, foes, duel, yasumu, hako, go, refresh, home } = K;
 function kido(g, x, open) { const I = '#1c1018', C = ['#a87452', '#6c4434', '#2e1a1e']; for (const s of [0, 52]) { g.fillStyle = grad(g, x + s, 0, x + s + 8, 0, ...C); g.fillRect(x + s, GY - 74, 8, 76); g.strokeStyle = I; g.lineWidth = .9; g.strokeRect(x + s, GY - 74, 8, 76); } kawara(g, x - 12, GY - 88, 84, 14); hsign(g, '東木戸', x + 5, GY - 76); if (!open) { hwood(g, x + 8, GY - 52, 44, 52, '#8c5c44', '#4a2e2a', rng(3), 11); g.strokeRect(x + 8, GY - 52, 44, 52); g.fillStyle = '#4c3428'; g.fillRect(x + 8, GY - 30, 44, 5); } }
-const jizo = { h: 44, draw: g => { g.translate(0, -GY); hjizo(g, 0); } };
-const yasumu = id => ({ id, label: 'お地蔵さま', ...jizo, acts: () => [{ n: '手を合わせる', fn: async () => { rest(); snd('save'); await say(null, '手を合わせると、体の疲れが消えていく。体力と技力がすべて戻った。ここまでを記録した。'); save(); } }] });
-const hako = (id, x, y, text, get) => ({ id, x, y, h: 40, label: 'つづら', draw: g => { const o = d.f[id]; hwood(g, -13, -17, 26, 17, '#b8804c', '#5c3824', rng(5), 6); g.strokeStyle = '#22141a'; g.lineWidth = .9; g.strokeRect(-13, -17, 26, 17); if (o) { g.fillStyle = '#1a1018'; g.fillRect(-11, -19, 22, 4); } else { hwood(g, -14.4, -21, 28.8, 6, '#d89c60', '#7c4c30', rng(6), 7); g.strokeRect(-14.4, -21, 28.8, 6); fude(g, [[0, -21], [0, -1]], 1.6, '#c83c48', 1, 1, 2); } }, acts: () => d.f[id] ? [] : [{ n: 'あける', fn: async () => { d.f[id] = 1; snd('item'); get(); await say(null, text); save(); } }] });
 
 /* ---------- 場所 ---------- */
 const AREAS = {
@@ -55,7 +26,7 @@ const AREAS = {
       jimen(g, a, b, ['#8c7088', '#5c4868', '#33264a'], 40); for (const x of [144, 400, 560, 774]) akari(g, x); ashi(g, [420, 440, 462, 484, 830, 852, 874, 1096, 1118, 1140]); if (near(1186, 74)) kido(g, 1186, !!d.f.gate); },
     wall: () => d.f.gate ? 1e9 : 1162, npcs: [
       { id: 'osome', k: 'osome', x: 262, y: GY + 9, dir: -1, label: 'お染', noppe: () => !d.f.boss, acts: () => [{ n: '話す', fn: osome }] },
-      { id: 'ofuku', k: 'ofuku', x: 392, y: GY + 5, dir: 1, label: '団子屋 お福', acts: () => [{ n: '買い物', fn: async () => { await say('ofuku', d.f.boss ? 'いらっしゃい。今朝の団子は、とくべつ丸くできたよ。' : 'いらっしゃい。力だんごは、食べると気合いがわくよ。今夜は物騒だからねえ。'); await Talk.shop(d); save(); } }, { n: '話す', fn: () => say('ofuku', d.f.boss ? 'お染ちゃんの顔、戻ってよかったねえ。' : '門番の岩丸さん? うちの力だんごが大好物さ。仕事中は我慢してるけど、腹の虫は正直だよ。') }] },
+      { id: 'ofuku', k: 'ofuku', x: 392, y: GY + 5, dir: 1, label: '団子屋 お福', acts: () => [{ n: '買い物', fn: async () => { await say('ofuku', d.f.boss ? 'いらっしゃい。今朝の団子は、とくべつ丸くできたよ。' : 'いらっしゃい。力だんごは、食べると気合いがわくよ。今夜は物騒だからねえ。'); await Talk.shop(d, Sho1, '団子屋'); save(); } }, { n: '話す', fn: () => say('ofuku', d.f.boss ? 'お染ちゃんの顔、戻ってよかったねえ。' : '門番の岩丸さん? うちの力だんごが大好物さ。仕事中は我慢してるけど、腹の虫は正直だよ。') }] },
       { id: 'hinoban', k: 'hinoban', x: 585, y: GY + 20, walk: 44, label: '火の番', acts: () => [{ n: '話す', fn: () => d.f.boss ? say('hinoban', '火の用心。おや、町がいつもの顔に戻った。') : lines([['hinoban', '火の用心。……と言いたいが、今夜は火より妙なものを見た。'], ['hinoban', '黒い足袋の猫が、屋根から屋根へ。面を抱えて、東のほうへ走っていったよ。'], [0, '面を? いつのことだ。'], ['hinoban', '夕の鐘のころさ。東の木戸の先は、古い蔵しかないんだがねえ。']]) }] },
       { id: 'gonbei', k: 'gonbei', x: 742, y: GY + 9, dir: -1, label: '浪人 権兵衛', acts: () => [{ n: '話す', fn: () => say('gonbei', d.f.gonbei ? 'その二の太刀、もう拙者より速い。くやしいが、見ていて気持ちがいい。' : '拙者の剣は二度斬る。一の太刀をしのいでも、二の太刀が届く。役者どの、ためしてみるか。') }, ...(d.f.gonbei ? [] : [{ n: '手合わせ', duel: 1, fn: gonbei }])] },
       { id: 'yakusha', k: 'yakusha', x: 930, y: GY + 8, dir: 1, label: '役者', noppe: () => !d.f.boss, acts: () => [{ n: '話す', fn: () => d.f.boss ? say('yakusha', '鏡を見るのが、こんなに楽しいとは。世阿弥さん、ありがとう。') : lines([['yakusha', '……わたしは、だれの役をやる役者だったかね。鏡を見ても、だれもいないんだ。', { no: true }], [0, '(お染と同じだ。面をつけて舞う者から、顔が消えていく)']]) }] },
@@ -82,8 +53,6 @@ const AREAS = {
       for (const x of [0, 364]) { g.fillStyle = grad(g, x, 0, x + 20, 0, '#d89c60', '#8c5838', '#4c2c20'); g.fillRect(x, 0, 20, GY); g.strokeStyle = I; g.strokeRect(x, 0, 20, GY); } g.fillStyle = grad(g, 0, 0, 0, 20, '#8c2434', '#c83c48'); g.fillRect(0, 0, 384, 15); for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#f0c860' : '#fff2d0'; g.fillRect(i * 16 + 2, 15, 12, 3); } yuka(g, a, b, '#f0c890', '#b07c4c'); },
     live(g, t) { glowAt(g, '#fff0c0', 192, 130, 150, .35); }, front(g, t) { for (let i = 0; i < 13; i++) { const x = 8 + i * 31, y = VH + 5 + Math.sin(t / 16 + i * 1.7) * 1.2 + i % 2 * 3; g.fillStyle = '#1c1228'; ell(g, x, y, 12, 11); g.fill(); for (const s of [-1, 1]) { polyP(g, [[x + s * 10, y - 4], [x + s * 9, y - 17], [x + s * 2, y - 10]]); g.fill(); } } }, npcs: [], things: [] })
 };
-async function go(a, x, dir = 1, quiet) { Talk.hold(); try { await fade(true); d.area = a; Field.enter(AREAS[a](), x, dir); showGoal(); if (!quiet) Bgm.play(Field.area.song); save(); await fade(false); } finally { Talk.free(); } if (a === 'kura' && !d.f.kura) { d.f.kura = 1; showGoal(); await lines([[0, '棚という棚に、古い面……。どれも、こちらを見ている。'], [0, '(気のせいだ。役者が面をこわがって、どうする)']]); save(); } if (a === 'tori' && !d.f.tori) { d.f.tori = 1; await say(0, '黒い足あとは、通りを東へ続いている。'); save(); } }
-const refresh = () => { const h = { ...Field.hero }, a = AREAS[d.area](); Field.enter(a, h.x, h.dir); Field.hero.y = h.y; showGoal(); };
 
 /* ---------- 出来事 ---------- */
 async function shisho() {
@@ -118,11 +87,11 @@ async function sugao(S) {
   S.awaken(S.cats[0]); d.ougi = true; Scene.flash(1); snd('kiFull'); c.arm = 'up'; c.at = 60; Scene.add(90, (u, t) => hanafubuki(Scene.g, t + 40, 40, Math.min(1, (1 - u) * 4))); Scene.text('素顔の舞', 192, 110, { size: 30, c: ['#fff6c0', '#ffb030'], o: '#5a1410', len: 90, pop: true }); await RPG.W(70); await lines([[null, '奥義「乱れ舞」が使えるようになった。気が満ち、体力が戻った。']]); await Scene.dim(0); Bgm.play('boss8');
 }
 async function opening() {
-  Talk.hold(); try { d = fresh(); $('#title').hidden = true; $('#fade').classList.add('on'); Field.enter(AREAS.gaku(), 150, 1); Field.open(); showGoal(); Bgm.play('mono'); await card('第一章', '世阿弥'); await card('面のない舞台', '京の芝居町、大舞台の前の夜'); await fade(false);
+  Bgm.play('mono'); await card('第一章', '世阿弥'); await card('面のない舞台', '京の芝居町、大舞台の前の夜'); await fade(false);
     await lines([['shisho', '世阿弥。明日は、いよいよ大舞台じゃな。'], [0, 'ええ。この「月の面」をつけて舞えば、京の猫はみな、おれに見とれます。'], ['shisho', '面をつけて、か。お前の舞は見事じゃ。だが、だれの顔で舞うておる。'], [0, '……? 師匠から受け継いだ、月の面の顔です。'], ['shisho', 'ふむ。……さて、その面は、どこにあるのかな。']]);
     Field.hero.dir = 1; snd('slam'); Scene.shake(6); await lines([[0, '何を言うんです。面なら、そこの棚に……。'], [0, '……ない。'], [null, '棚の、いちばん良い場所だけが、ぽっかりと空いていた。']]); d.f.start = 1; refresh(); Field.hero.x = 170; snd('creak');
     await lines([['kotetsu', 'た、大変です! お染姉さんが、自分の顔を思い出せないって!'], ['kotetsu', 'ほかの役者さんも、みんな顔がのっぺりして……。床に、黒い足あとがあります!'], [0, '(夕方、面の番をしていたのは……おれだ。稽古に出て、ここを空けた)'], ['shisho', '世阿弥。何か、知っておるのか。'], [0, '……いえ。何も。おれが行って、取り戻してきます。明日の幕が上がる前に。']]); save();
-    toast('押した所へ歩く。近くの猫には話しかけられる'); } finally { Talk.free(); }
+    toast('押した所へ歩く。近くの猫には話しかけられる');
 }
 async function ending() {
   Talk.hold(); try {
@@ -143,12 +112,5 @@ async function mai() {
   snd('taiko'); await W(40); await walk(110, 70); await cut('up', 16, 46); snd('taiko'); await walk(270, 90); snd('slash'); await cut('slash', 17, 34); await walk(192, 50); H.dir = 1; snd('taiko'); await cut('up', 16, 60); for (let i = 0; i < 3; i++) { H.dir *= -1; snd('slash'); await cut('slash', 17, 20); } H.dir = 1; snd('taiko'); Field.arm = 'up'; Field.at = 5; Scene.flash(.8); await say(null, '顔をかくす物は、もう何もない。世阿弥は、世阿弥の顔で舞った。'); snd('win'); await W(50); Field.arm = null; Field.at = 0; Field.over = null;
 }
 
-/* ---------- はじめの画面 ---------- */
-function home() { Field.shut(); app.classList.remove('fight'); $('#end').hidden = true; $('#title').hidden = false; const s = load(), on = s && s.f && s.f.start; $('#cont').hidden = !on; $('#cont').textContent = on && s.f.end ? '第一章のあとから' : 'つづきから'; const n = $('#new'); n.disabled = false; n.textContent = on ? 'はじめから' : '物語を始める'; n.classList.toggle('sub', !!on); (on ? $('#cont') : n).focus(); layout.mode = ''; Scene.setBg('machi'); Scene.reset([0], []); layout(); }
-$('#new').onclick = async () => { if (!$('#cont').hidden && !$('#new').dataset.ok) { $('#new').dataset.ok = 1; $('#new').textContent = '記録を消して、はじめから始める'; return; } delete $('#new').dataset.ok; Snd.unlock(); await opening(); };
-$('#cont').onclick = async () => { Snd.unlock(); d = load(); $('#title').hidden = true; if (!AREAS[d.area]) d.area = 'gaku'; Field.enter(AREAS[d.area](), d.x || 130); Field.open(); showGoal(); Bgm.play(Field.area.song); };
-$('#home').onclick = () => { Bgm.play(null); home(); };
-$('#bagB').onclick = async () => { if (Talk.busy() || Field.stop) return; snd('pick'); await Talk.bag(d, goal() || '物語は、ここまで'); save(); };
-addEventListener('keydown', e => { if ((e.key === 'b' || e.key === 'B') && app.classList.contains('walk') && !Talk.busy()) $('#bagB').click(); });
-RPG.ready.then(home); RPG.sho1 = { get d() { return d; }, set d(v) { d = v; }, go, AREAS, battle, save, refresh, home };
+RPG.sho1 = K;
 })();

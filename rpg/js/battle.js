@@ -29,7 +29,7 @@ const Battle = (() => {
   // ougiOn が false の猫は、まだ奥義を使えない。cut は受けるダメージの倍率。bag は持ち物の数(使うと減る)。flee は逃げられるか
   function create({ rnd = Math.random, cats: from = NEKO, foes: foeDefs = [OBORO], bag = null, flee = false } = {}) {
     const cats = from.map((n, i) => ({ cut: 1, ougiOn: true, ...n, i, who: n.id, max: n.max || n.hp, spMax: n.spMax || n.sp, kiai: 1, used: false, guard: false, cover: false, first: false, atkUp: 0 }));
-    const foes = foeDefs.map((d, i) => { const f = { ...d, i, max: d.hp, shieldMax: d.shield, known: [], miss: [], broken: 0, charge: false, soft: 0, mask: 0, seen: {}, told: false }; if (f.masks) wear(f, 0); return f; });
+    const foes = foeDefs.map((d, i) => { const f = { ...d, i, max: d.hp, shieldMax: d.shield, known: [...(d.known || [])], miss: [], broken: 0, charge: false, soft: 0, mask: 0, seen: {}, told: false }; if (f.masks) wear(f, 0); return f; });
     const S = { cats, foes, get boss() { return foes[0]; }, turn: 0, order: [], i: -1, next: [], ki: 0, over: null, breaks: 0, bag, flee };
     const alive = () => cats.filter(c => c.hp > 0), foesUp = () => foes.filter(f => f.hp > 0), pick = a => a[Math.floor(rnd() * a.length)], yure = () => .95 + rnd() * .1, isFoe = w => typeof w === 'string', foeOf = w => foes[+w.slice(1)];
 
@@ -49,6 +49,8 @@ const Battle = (() => {
       const weak = b.weak.includes(kind), was = b.broken > 0;
       let reveal = false; if (weak && !b.known.includes(kind)) { b.known.push(kind); reveal = true; } if (!weak && kind && !b.miss.includes(kind)) b.miss.push(kind);
       const dmg = Math.max(1, Math.round(c.atk * pow * (c.atkUp ? 1.5 : 1) * (b.soft ? 1.3 : 1) * (weak ? 1.3 : 1) * (was ? 2 : 1) * yure()));
+      // 好物の攻撃は、食べて回復してしまう。崩れている間は食べられない
+      if (b.eats === kind && !was) { const h = Math.min(b.max, b.hp + Math.round(dmg * .6)); ev.push({ t: 'hit', who: c.i, f: b.i, kind, eat: true, dmg: h - b.hp, weak: false, reveal: false, broken: false, shield: b.shield, hp: h }); b.hp = h; b.ate = kind; if (!b.miss.includes(kind)) b.miss.push(kind); return; }
       // 物語の場面がある敵は、その体力まで減った所で一度止まる
       const stop = b.story && !b.told && b.hp - dmg <= b.max * b.story.at; b.hp = stop ? Math.ceil(b.max * b.story.at) : Math.max(0, b.hp - dmg); let broke = false; const n = was ? 0 : shave !== null ? shave : weak ? 1 : 0;
       if (n) { b.shield = Math.max(0, b.shield - n); addKi(7 * n); if (!b.shield) { broke = true; b.broken = 2; b.charge = false; S.breaks++; drop('f' + b.i); } }
@@ -96,7 +98,7 @@ const Battle = (() => {
         if (s.id === 'tsuki') { c.atkUp = 4; ev.push({ t: 'up', who: c.i, s: '攻撃が上がった' }); }
         if (s.id === 'utsushi' && b.hp > 0) { b.soft = 4; const u = b.weak.find(k => !b.known.includes(k)); if (u) b.known.push(u); ev.push({ t: 'see', f: b.i, kind: u || null }); }
         if (s.id === 'ippuku') heal(ev, s.heal * (1 + bst * .5), bst >= 2);
-        if (s.id === 'ikitsugi') mend(ev, c, c.max * s.self * (1 + bst * .5));
+        if (s.self) mend(ev, c, c.max * s.self * (1 + bst * .5));
         if (s.id === 'kabau') { c.cover = true; ev.push({ t: 'cover', who: c.i }); }
         if (s.id === 'oikaze') { const to = cats[a.ally]; if (to && to.hp > 0) { to.kiai = Math.min(KIAI_MAX, to.kiai + 1 + bst); ev.push({ t: 'kiai', who: to.i, n: 1 + bst }); } }
       }

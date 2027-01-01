@@ -1,13 +1,13 @@
 // 町を歩く画面。Scene の画布を借りて描き、歩き、話しかけ、出入り、うろつく妖怪との出会いを受け持つ
-// 場所の中身(絵、人、出入り口)は sho1.js が渡す
+// 場所の中身(絵、人、出入り口)は、章のファイル(sho1.js など)が渡す
 const Field = (() => {
   const { $, el, app, snd, layout } = RPG, CHW = 320, LANE = [GY + 5, GY + 25]; // 奥と手前、歩ける幅
   const keys = {}, hero = { x: 60, y: GY + 14, dir: 1, go: null, leg: 'idle', an: 0 };
-  let A = null, cam = 0, view = { w: VW, h: VH }, T = 0, near = null, held = false, safe = 0, chunks = new Map(), back = null, stepN = 0, shown = '';
+  let A = null, cam = 0, view = { w: VW, h: VH }, T = 0, near = null, held = false, safe = 0, chunks = new Map(), stepN = 0, shown = '';
   const busy = () => Talk.busy() || !A || api.stop;
 
   // 空と遠くの町。場所を移っても使い回す
-  const sky = () => back ||= { s: hsky(), f: hfar(), m: hmid() };
+  const sky = () => { const k = A.back || 'machi'; return backs[k] ||= BACK[k](); }, backs = {}, BACK = { machi: () => ({ s: hsky(), f: hfar(), m: hmid(), fy: 4, my: 0 }), yama: () => ({ s: hsky2(), f: hfar2(), m: moriT(), fy: 22, my: 52 }) };
   // 場所の絵は、横 CHW ずつ描いて持つ。見えている所と、その隣だけ
   function chunk(k) { let c = chunks.get(k); if (c) return c; const x0 = k * CHW; c = hs(CHW + 1, VH, g => { g.translate(-x0, 0); g.beginPath(); g.rect(x0, 0, CHW + 1, VH); g.clip(); A.paint(g, x0, x0 + CHW + 1); }, Math.min(HA, 4)); chunks.set(k, c); return c; }
   const drop = () => { for (const c of chunks.values()) c.c.width = c.c.height = 0; chunks.clear(); };
@@ -40,11 +40,11 @@ const Field = (() => {
 
   function draw(g, v, t) {
     view = v; if (!A) return; const k = v.w / 2, to = clamp(hero.x - k, 0, Math.max(0, A.w - v.w)); cam += (to - cam) * (Math.abs(to - cam) > 300 ? 1 : .14); G.cam = cam; const ox = A.w < v.w ? (v.w - A.w) / 2 : 0;
-    if (A.sky !== false) { const s = sky(); di(g, s.s, Math.min(0, v.w - VW), 0); g.save(); g.globalAlpha = .55; for (const [i, y, u] of [[0, 26, .05], [1, 48, .08]]) di(g, hcloud(i), (t * u + i * 210 - cam * .03 + 9999 * (VW + 200)) % (VW + 200) - 195, y); g.restore(); const tile = (im, u, y) => { const o = cam * u % im.w; for (let x = -o; x < v.w; x += im.w) di(g, im, x, y); }; tile(s.f, .12, 4); tile(s.m, .35, 0); }
+    if (A.sky !== false) { const s = sky(); di(g, s.s, Math.min(0, v.w - VW), 0); g.save(); g.globalAlpha = .55; for (const [i, y, u] of [[0, 26, .05], [1, 48, .08]]) di(g, hcloud(i), (t * u + i * 210 - cam * .03 + 9999 * (VW + 200)) % (VW + 200) - 195, y); g.restore(); const tile = (im, u, y) => { const o = cam * u % im.w; for (let x = -o; x < v.w; x += im.w) di(g, im, x, y); }; tile(s.f, .12, s.fy); tile(s.m, .35, s.my); }
     else { g.fillStyle = '#0c0814'; g.fillRect(0, 0, v.w, VH); }
     g.save(); g.translate(ox - cam, 0); for (let c = Math.floor(cam / CHW); c * CHW < cam + v.w && c * CHW < A.w; c++) di(g, chunk(c), c * CHW, 0); if (A.live) A.live(g, t, cam);
     const L = []; for (const n of A.npcs) if (see(n)) L.push([n.y || GY + 8, () => man(g, n, t)]); for (const f of A.foes) if (!f.out) L.push([f.y, () => foe(g, f, t)]); for (const o of A.things) if (o.draw && see(o)) L.push([o.y || GY + 3, () => { g.save(); g.translate(o.x, o.y || GY + 3); o.draw(g, t); g.restore(); }]);
-    L.push([hero.y, () => { if (safe > 0 && safe < 100 && (t >> 2) % 2 && A.foes.length) g.globalAlpha = .55; sh(g, hero.x, hero.y); g.save(); g.translate(hero.x, hero.y); g.scale(hero.dir * 1.12, 1.12); drawCatHD(g, { leg: hero.leg, anim: hero.an % 8, arm: api.arm || 'none', at: api.at || 0, t, who: 0, flip: hero.dir < 0, key: 'hero' }); g.restore(); g.globalAlpha = 1; }]);
+    L.push([hero.y, () => { if (safe > 0 && safe < 100 && (t >> 2) % 2 && A.foes.length) g.globalAlpha = .55; sh(g, hero.x, hero.y); g.save(); g.translate(hero.x, hero.y); g.scale(hero.dir * 1.12, 1.12); drawCatHD(g, { leg: hero.leg, anim: hero.an % 8, arm: api.arm || 'none', at: api.at || 0, t, who: api.who, flip: hero.dir < 0, key: 'hero' }); g.restore(); g.globalAlpha = 1; }]);
     L.sort((a, b) => a[0] - b[0]).forEach(x => x[1]()); if (A.front) A.front(g, t, cam);
     if (near && !busy()) { const x = near.x + (near.dx || 0), y = (near.y || GY + 8) - (near.h || 46) + Math.sin(t / 12) * 1.5; if (near.label) ht(g, near.label, x, y - 12, { a: .5, size: 11, c: '#ffe9b0' }); polyP(g, [[x, y + 6], [x - 4, y + 1], [x + 4, y + 1]]); fs(g, '#ffd060', '#2a1020', .9); }
     if (hero.go && !hero.go.spot && !held && !busy()) { ell(g, hero.go.x, hero.go.y, 7 + Math.sin(t / 6), 2.2); fs(g, null, 'rgba(255,230,160,.8)', 1); } g.restore();
@@ -52,7 +52,7 @@ const Field = (() => {
   }
   const sh = (g, x, y, w = 13) => { g.fillStyle = 'rgba(10,6,30,.4)'; ell(g, x, y + .5, w, w * .2); g.fill(); };
   function man(g, n, t) { const x = n.x + (n.dx || 0), y = n.y || GY + 8; if (x < cam - 30 || x > cam + view.w + 30) return; sh(g, x, y); g.save(); g.translate(x, y); g.scale((n.look || n.dir || 1) * (n.z || 1.08), n.z || 1.08); Neko.draw(g, n.k, { t: t + (n.x | 0), leg: n.leg || 'idle', anim: t * .3 % 8, arm: n.arm || 'none', at: n.arm ? 5 : 0, flip: (n.look || n.dir || 1) < 0, noppe: n.noppe && n.noppe(), key: 'm' + n.id }); g.restore(); }
-  function foe(g, f, t) { if (f.x < cam - 40 || f.x > cam + view.w + 40) return; const S = Scene.ART[f.art], z = S.z * .8; sh(g, f.x, f.y, S.w * .8); g.save(); g.translate(f.x, f.y - (S.up || 0) * z); g.scale(z * f.dir, z); f.v ||= { art: f.art, n: 1, s: 0, men: 0 }; S.draw(g, f.v, t + f.x0); g.restore(); if (f.saw) ht(g, '!', f.x, f.y - 62, { a: .5, size: 18, c: '#ff8060' }); }
+  function foe(g, f, t) { if (f.x < cam - 40 || f.x > cam + view.w + 40) return; const S = Scene.ART[f.art], z = (S.fz || S.z * .8); sh(g, f.x, f.y, S.w * .8); g.save(); g.translate(f.x, f.y - (S.up || 0) * z); g.scale(z * f.dir, z); f.v ||= { art: f.art, n: 1, s: 0, men: 0 }; S.draw(g, f.v, t + f.x0); g.restore(); if (f.saw) ht(g, '!', f.x, f.y - 62, { a: .5, size: 18, c: '#ff8060' }); }
 
   /* ---------- 操作 ---------- 押した所へ歩く。押したままなら、指を追う。人や物を押すと、近づいて話す */
   const cv = $('#scene'), at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.x) / r.width * view.w + cam - (A.w < view.w ? (view.w - A.w) / 2 : 0), (e.clientY - r.y) / r.height * view.h]; };
@@ -62,6 +62,6 @@ const Field = (() => {
   addEventListener('keydown', e => { if (!app.classList.contains('walk') || busy()) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^Arrow/.test(k)) e.preventDefault(); if (!e.repeat && (k === 'Enter' || k === ' ') && near) { const L = near.acts(), a = e.shiftKey && L.find(x => x.duel) || L[0]; e.preventDefault(); e.stopImmediatePropagation(); if (a) run(a); return; } keys[k] = true; });
   addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   for (const b of $('#pad').children) { const set = v => e => { e.preventDefault(); keys[b.dataset.k] = v; b.classList.toggle('on', v); }; b.addEventListener('pointerdown', set(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave', 'contextmenu']) b.addEventListener(n, set(false)); }
-  const api = { tick, draw, enter, acts, hero, run, stop: false, pose: null, arm: null, at: 0, over: null, get area() { return A; }, get near() { return near; }, spots, open() { Scene.field = api; layout(); }, shut() { Scene.field = null; A = null; drop(); layout(); } };
+  const api = { tick, draw, enter, acts, hero, run, stop: false, pose: null, arm: null, at: 0, over: null, who: 0, get area() { return A; }, get near() { return near; }, spots, open() { Scene.field = api; layout(); }, shut() { Scene.field = null; A = null; drop(); layout(); } };
   return api;
 })();
