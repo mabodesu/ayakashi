@@ -74,6 +74,14 @@ const Scene = (() => {
     yasuke: { z: 1.5, face: [2, -20], w: 15, neko: true, draw: neko('yasuke') }, machi1: { z: 1.4, face: [2, -20], w: 14, neko: true, draw: neko('machi1') }, machi2: { z: 1.4, face: [2, -20], w: 14, neko: true, draw: neko('machi2') },
     hidaru: { z: .94, face: [3, -98], w: 58, glow: '#8060c0', kao: [-32, -136, 68], draw: (g, f, T) => drawHidaruHD(g, { s: f.men || 0, k: f.s === 1 ? 1 : 0, st: f.s, yasu: f.yasu }, T) }
   });
+  // 巻物「名札のない子」の敵
+  Object.assign(ART, {
+    shimi: { z: 1.3, face: [32, -14], w: 32, kao: [10, -38, 46], draw: (g, f, T) => drawShimiHD(g, { s: f.s }, T) },
+    shubiki: { z: 1.4, face: [8, -54], w: 20, kao: [-14, -78, 46], draw: (g, f, T) => drawShubikiHD(g, { s: f.s }, T) },
+    okurumi: { z: 1.4, face: [0, -36], w: 16, kao: [-22, -62, 44], draw: (g, f, T) => drawOkurumiHD(g, { s: f.s }, T) },
+    matsuzo: { z: 1.6, face: [2, -20], w: 15, neko: true, draw: neko('matsuzo') }, bannin: { z: 1.5, face: [2, -20], w: 14, neko: true, draw: neko('bannin') }, dotewaka: { z: 1.45, face: [2, -20], w: 14, neko: true, draw: neko('dotewaka') },
+    obariyon: { z: .92, face: [4, -96], w: 54, glow: '#b06878', kao: [-38, -146, 76], draw: (g, f, T) => drawObariyonHD(g, { s: f.men || 0, st: f.s, yasu: f.yasu }, T) }
+  });
   // 巻物「川上と川下」の敵
   Object.assign(ART, {
     hibigame: { z: 1.35, face: [14, -24], w: 30, kao: [6, -46, 48], draw: (g, f, T) => drawHibigameHD(g, { s: f.s }, T) },
@@ -127,7 +135,7 @@ const Scene = (() => {
     hama(q) { umiB(q); hpine(q, 16, 118, 84, 7, .1); hpine(q, 366, 116, 92, 4, -.12); },
     sakai(q) { umiB(q, 0); const keep = MAE; MAE = [p => { shirokabe(p, -10, 150, -10, 150); kuraHD(p, 262, 104, '蔵'); hfence(p, 150, 262, 30); hcrate(p, 12, GY - 26); }]; q.save(); q.translate(0, -84); MAE[0](q); q.restore(); MAE = keep; BG.tsuchi(q); },
     funa(q) { sokoE(q, 0, VW, 112, 3); tawaraE(q, 6, 116, 3); tawaraE(q, 306, 116, 2); for (const x of [96, 290]) { glowAt(q, '#ffa040', x, 62, 56, .5); hlantern(q, x, 50); } const r = rng(4); hwood(q, 0, 110, VW, VH - 110, '#84604a', '#241824', r, 46); for (let y = 120, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(16,6,12,.55)'; q.fillRect(0, y, VW, 1); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.55)'); q.fillRect(0, 0, VW, VH); },
-    karakawa: BG11.karakawa, tanbo: BG11.tanbo, wakeishi: BG11.wakeishi, fukiya: BG10.fukiya, ichomachi: BG10.ichomachi, kuramae: BG10.kuramae, idosoko: BG9.idosoko, nagaame: BG9.nagaame, idobata: BG9.idobata, yukashita: BG8.yukashita, kazami: BG8.kazami, kaji: BG8.kaji, tawara: BG7.tawara, tawarahiru: BG7.tawarahiru, komegura: BG7.kura, tera: BG6.tera, mibu: BG6.mibu, kawara: BG6.kawara, kyogen: BG6.kyogen, yami: BG5.yami, tsuji: BG5.tsuji, chika: BG5.chika, okuno: BG5.okuno, kaido: BGkaido, seki: BGseki, touge: BGtouge,
+    fudatsuji: BG12.fudatsuji, hogogura: BG12.hogogura, doteshita: BG12.doteshita, karakawa: BG11.karakawa, tanbo: BG11.tanbo, wakeishi: BG11.wakeishi, fukiya: BG10.fukiya, ichomachi: BG10.ichomachi, kuramae: BG10.kuramae, idosoko: BG9.idosoko, nagaame: BG9.nagaame, idobata: BG9.idobata, yukashita: BG8.yukashita, kazami: BG8.kazami, kaji: BG8.kaji, tawara: BG7.tawara, tawarahiru: BG7.tawarahiru, komegura: BG7.kura, tera: BG6.tera, mibu: BG6.mibu, kawara: BG6.kawara, kyogen: BG6.kyogen, yami: BG5.yami, tsuji: BG5.tsuji, chika: BG5.chika, okuno: BG5.okuno, kaido: BGkaido, seki: BGseki, touge: BGtouge,
     // 竹林の山道
     yama(q) { const s = hsky2(), f = hfar2(); di(q, s, 0, 0); di(q, f, -120, -52, 640, 150); di(q, moriT(), -90, -52, 640, 150); for (const c of [s, f]) c.c.width = c.c.height = 0; const r = rng(12); for (let i = 0; i < 26; i++) { const x = i < 13 ? i * 11 + r() * 8 - 8 : 262 + (i - 13) * 11 + r() * 8; takeHD(q, x, 101 + r() * 6, 130, i, .7 + r() * .5); } BG.tsuchi(q); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#b8d8c8'; q.fillRect(0, 98, VW, VH); q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 46; i++) { const x = r() * VW, y = 102 + r() * r() * 108; q.save(); q.translate(x, y); q.rotate(r() * 3); ell(q, 0, 0, 4, .9); fs(q, i % 3 ? 'rgba(110,170,110,.55)' : 'rgba(216,208,120,.5)'); q.restore(); } },
     // 古い経蔵。棚には、字の消えた巻物
