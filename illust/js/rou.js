@@ -27,7 +27,7 @@ function yuFloorIn(n, first) {
   G.coins = F.coin.flatMap(([s, k]) => Array.from({ length: k }, (_, i) => { const x = yuX(s + i * 16); return { x, y: yuG(x) - 14 - Math.sin(i / Math.max(1, k - 1) * Math.PI) * 20 }; })); if (first) { G.coinAll = YUF.slice(n).reduce((a, f) => a + f.coin.reduce((b, c) => b + c[1], 0), 0); G.nekoAll = 0; }
   G.caps = F.cap ? [{ cage: n % 2 ? CAGE : 0, x: yuX(F.cap), y: yuG(yuX(F.cap)), item: n % 2 ? 'bomb' : 'maki', v: n % 3, s: 0, t: 0, slot: n }] : []; G.fue = F.fue ? [{ i: 0, lay: 0, x: yuX(F.fue), y: yuG(yuX(F.fue)), who: [0, 1, 2, 3].filter(i => i !== p.who)[R0() * 3 | 0] }] : [];
   for (const s of F.b) { const e = yuPut('byobu', yuX(s)); e.dir = -F.d; } if (F.fish) drop(yuX(F.fish), yuG(yuX(F.fish)) - 10, 'fish');
-  if (!first) { p.hp = Math.min(p.C.hp, p.hp + 3); G.jz[n - 1] = 1; Tsuzuki.put(n - 1); } if (first && n) showCard(STAGE7.zones[n][1]);
+  wanaIn(); if (!first) { p.hp = Math.min(p.C.hp, p.hp + 3); G.jz[n - 1] = 1; Tsuzuki.put(n - 1); } if (first && n) showCard(STAGE7.zones[n][1]);
 }
 function yuFrom(i) { startYu(i); G.falls = 1; G.hurts = 1; for (let j = 0; j < i; j++) G.jz[j] = 1; }
 const yuPut = (type, x) => { const e = { type, x, y: yuG(x), vx: 0, vy: 0, dir: 1, t: R0() * 40 | 0, s: 0, k: 0, cd: 40, flash: 0, on: true, hp: FOES[type].hp }; G.en.push(e); return e; };
@@ -40,13 +40,13 @@ const yuShut = () => { const t = G.yu.tr; return !t ? 0 : t < 24 ? 0 : t < 44 ? 
 
 /* ---------- つかまれる、振りほどく ---------- */
 function yuPre(k) {
-  const Y = G.yu, p = G.pl, raw = { l: k.left, r: k.right, f: k.fire, j: k.jump }, H = G.en.filter(e => e.type === 'kosode' && e.s === 1); if (H.length && !p.dead) {
+  wanaPre(k); const Y = G.yu, p = G.pl, raw = { l: k.left, r: k.right, f: k.fire, j: k.jump }, H = G.en.filter(e => e.type === 'kosode' && e.s === 1); if (H.length && !p.dead) {
     for (const n of ['l', 'r', 'f', 'j']) if (raw[n] && !Y.pk[n]) { Y.shake++; for (const e of H) e.j = 8; Snd.play('furi', p.x); }
     if (Y.shake >= 4) { Y.shake = 0; Y.throws++; p.inv = Math.max(p.inv, 46); Snd.play('nuke', p.x); G.shake = 6; for (const e of H) { e.x += e.sd * 12; killE(e); } for (let i = 0; i < 10; i++) fx('petal', p.x, p.y - 18, { vx: (R0() - .5) * 7, vy: -R0() * 4, c: i % 2 ? '#ffb0c8' : '#ffe890', life: 32 }); k.fire = 0; }
     else { k.left = k.right = k.jump = k.fire = k.bomb = k.down = 0; if (raw.f || raw.j) prev.fire = prev.jump = 1; }
   } else Y.shake = 0; Y.pk = raw; Y.hold = H.length;
 }
-function yuWall(p) { const Y = G.yu, F = Y.F, D = Y.door; let lo = 14, hi = F.w - 14; for (const d of D) if (d.c) { if (F.d > 0 && p.x < d.x) hi = Math.min(hi, d.x - 17); if (F.d < 0 && p.x > d.x) lo = Math.max(lo, d.x + 17); } if (Y.lock) { lo = Math.max(lo, Y.lock[0] + 12); hi = Math.min(hi, Y.lock[1] - 12); } p.x = clamp(p.x, lo, hi); }
+function yuWall(p) { const Y = G.yu, F = Y.F, D = Y.door; let lo = 14, hi = F.w - 14; for (const d of D) if (d.c) { if (F.d > 0 && p.x < d.x) hi = Math.min(hi, d.x - 17); if (F.d < 0 && p.x > d.x) lo = Math.max(lo, d.x + 17); } if (Y.lock) { lo = Math.max(lo, Y.lock[0] + 12); hi = Math.min(hi, Y.lock[1] - 12); } if (Y.wlo !== null) { if (F.d > 0) lo = Math.max(lo, Y.wlo); else hi = Math.min(hi, F.w - Y.wlo); } p.x = clamp(p.x, lo, hi); }
 
 /* ---------- 妖怪 ---------- */
 const yuOn = e => { e.y = yuG(e.x); e.vy = 0; e.on = true; }, yuBox = (w, h) => e => ({ x: e.x - w / 2, y: e.y - h, w, h }), yuSide = e => { e.dir = Math.sign(G.pl.x - e.x) || 1; };
@@ -95,11 +95,11 @@ HENKA.hinoko = (s, pb) => { if (hitBox(pb, { x: s.x - 9, y: s.y - 7, w: 18, h: 1
 
 /* ---------- 寄せてくる流れ、襖、灯籠 ---------- */
 function yuSpawn() {
-  const Y = G.yu, F = Y.F, p = G.pl, s = yuS(p.x), end = F.mid ? yuArena() - 30 : 480, N = F.g.length, near = G.en.filter(e => !FOES[e.type].mid && e.type !== 'byobu').length; if (Y.md || G.boss) return; Y.gt--; // 進むか、しばらくたつと、次の組が来る
-  if (Y.q < N && !p.dead && (s > 90 + (end - 120) * Y.q / N || Y.gt < -200 && near === 0) && near < 5 && s < end + 20) { [...F.g[Y.q++]].forEach((c, i) => Y.pop.push({ c, t: i * 26 })); Y.gt = 0; }
+  const Y = G.yu, F = Y.F, p = G.pl, s = yuS(p.x), end = F.mid ? yuArena() - 30 : 480, N = F.g.length, near = G.en.filter(e => !FOES[e.type].mid && e.type !== 'byobu').length; if (Y.md || G.boss || Y.wz || Y.wbz) return; Y.gt--; // 進むか、しばらくたつと、次の組が来る
+  if (Y.q < N && !p.dead && (s > (F.gs ? F.gs[Y.q] : 90 + (end - 120) * Y.q / N) || Y.gt < -200 && near === 0) && near < 5 && s < (F.gs ? yuArena() : end + 20)) { [...F.g[Y.q++]].forEach((c, i) => Y.pop.push({ c, t: i * 26 })); Y.gt = 0; }
   Y.pop = Y.pop.filter(o => { if (o.t-- > 0) return true; const c = o.c.toLowerCase(), back = c !== o.c, sd = back ? -F.d : F.d, x = sd > 0 ? G.cam + VW + 18 : G.cam - 18; if (x < -20 || x > F.w + 20) o.x = 1; const e = yuPut(c === 'k' ? 'kosode' : 'amano', clamp(o.x ? (sd > 0 ? G.cam - 18 : G.cam + VW + 18) : x, -20, F.w + 20)); if (c === 'n') { e.v = 1; e.cd = 30; } else if (c === 'a') e.hp = 1; e.dir = Math.sign(p.x - e.x) || 1; return false; });
 }
-function yuTargets() { return G.yu.door.filter(d => d.c && d.x > G.cam - 10 && d.x < G.cam + VW + 10).map(d => ({ ref: d, box: { x: d.x - 10, y: yuG(d.x) - 80, w: 20, h: 80 }, hit: v => { d.hp -= Math.min(v, 3); d.hitT = 8; Snd.play('tobiraHit', d.x); if (d.hp <= 0) { d.c = 0; d.br = 1; d.t = 0; addScore(300); Snd.play('cartBreak', d.x); G.shake = 6; for (let i = 0; i < 12; i++) fx('wood', d.x, yuG(d.x) - 40 + i * 3, { vx: G.yu.F.d * (1 + R0() * 4), vy: -R0() * 4, life: 34 }); } } })); }
+function yuTargets() { return karaT().concat(kagamiT(), G.yu.door.filter(d => d.c && d.x > G.cam - 10 && d.x < G.cam + VW + 10).map(d => ({ ref: d, box: { x: d.x - 10, y: yuG(d.x) - 80, w: 20, h: 80 }, hit: v => { d.hp -= Math.min(v, 3); d.hitT = 8; Snd.play('tobiraHit', d.x); if (d.hp <= 0) { d.c = 0; d.br = 1; d.t = 0; addScore(300); Snd.play('cartBreak', d.x); G.shake = 6; for (let i = 0; i < 12; i++) fx('wood', d.x, yuG(d.x) - 40 + i * 3, { vx: G.yu.F.d * (1 + R0() * 4), vy: -R0() * 4, life: 34 }); } } }))); }
 function yuGate() {
   const Y = G.yu, F = Y.F, p = G.pl, s = yuS(p.x); for (const d of Y.door) { if (d.hitT) d.hitT--; if (d.br) d.t++; else if (!d.c && s > yuS(d.x) - 74 && s < yuS(d.x) - 20) { d.c = 1; d.t = 0; Snd.play('fusumaZ', d.x); } else if (d.c) d.t++; }
   for (const o of Y.dr) { const g0 = yuG(o.x); if (o.s === 0) { if (Math.abs(p.x - o.x) < 26 && !p.dead) { o.s = 1; o.t = 0; Snd.play('kishimu', o.x); } } else if (o.s === 1) { if (++o.t > 38) { o.s = 2; o.v = 1; o.y = 0; } } else if (o.s === 2) { o.v = Math.min(o.v + .42, 8.5); o.y += o.v; const y = g0 - 122 + o.y, b = { x: o.x - 13, y: y - 26, w: 26, h: 26 }; if (!p.dead && hitBox(pbox(), b)) hurt(); for (const e of [...G.en]) if (hitBox(b, ebox(e))) { e.hp -= 8; e.flash = 5; if (e.hp <= 0) killE(e); } if (y >= g0) { o.s = 3; o.t = 0; G.shake = 6; Snd.play('cartBreak', o.x); boom(o.x, g0 - 8, 1); for (let i = 0; i < 3; i++) G.coins.push({ x: o.x + (i - 1) * 12, y: g0 - 20, vy: -3 - R0(), loose: 1 }); G.coinAll += 3; } } else o.t++; }
@@ -108,10 +108,10 @@ function yuWorld() {
   const Y = G.yu, F = Y.F, p = G.pl, s = yuS(p.x), A = yuArena(); Y.ft++; if (G.zname && ++G.zname.t > 150) G.zname = null;
   // 強敵の間。入ると、画面が止まる
   if (F.mid && !Y.met && s > A + 90) { Y.met = 1; const c = F.d > 0 ? A : F.w - A - VW; Y.lock = [c, c + VW]; Y.pop = []; const e = yuPut(F.mid, yuX(A + VW + 30)); e.met = 1; e.n = 0; e.dir = -F.d; e.come = 1; showCard(FOES[F.mid].name); Snd.play(F.mid + 'In', e.x); for (const d of Y.door) d.c = 0; }
-  const m = G.en.find(e => FOES[e.type].mid); if (m && m.come) { m.x -= F.d * 1.6; if (yuS(m.x) < A + VW - 60) m.come = 0; } if (F.mid && Y.met && !m && !Y.md) { Y.md = 1; Y.lock = null; G.en = G.en.filter(e => e.type === 'byobu'); const v = Math.round((3000 + Math.max(0, 100 - Y.ft / 60) * 260) / 100) * 100; addScore(v / G.mul); fx('msg', p.x, p.y - 66, { s: '階を制した +' + v, vy: -.25, life: 110, size: 24 }); G.go = 200; }
+  const m = G.en.find(e => FOES[e.type].mid); if (m && m.come) { m.x -= F.d * 1.6; if (yuS(m.x) < A + VW - 60) m.come = 0; } if (F.mid && Y.met && !m && !Y.md) { Y.md = 1; Y.lock = null; G.en = G.en.filter(e => e.type === 'byobu'); const v = Math.round((3000 + Math.max(0, 115 - Y.ft / 60) * 260) / 100) * 100; addScore(v / G.mul); fx('msg', p.x, p.y - 66, { s: '階を制した +' + v, vy: -.25, life: 110, size: 24 }); G.go = 200; }
   if (!F.mid && !G.boss && s > A + 100) { const c = A; Y.lock = [c, c + VW]; Y.met = 1; G.en = []; Y.pop = []; shuStart(c + VW / 2); }
-  yuSpawn(); yuGate(); if (G.boss) shuStep(G.boss);
-  let to = Y.lock ? Y.lock[0] : clamp(p.x - VW / 2 + F.d * 46, 0, F.w - VW); G.cam += clamp((to - G.cam) * .12, -4, 4); G.cam = clamp(G.cam, 0, F.w - VW);
+  yuSpawn(); yuGate(); wanaStep(); if (G.boss) shuStep(G.boss);
+  let to = Y.lock ? Y.lock[0] : clamp(p.x - VW / 2 + F.d * Y.cmo, 0, F.w - VW); G.cam += clamp((to - G.cam) * .12, -4, 4); G.cam = clamp(G.cam, 0, F.w - VW);
   if (F.mid && Y.md && p.on && !p.dead && s > F.w - 62 && !Y.tr) { Y.tr = 1; G.shots = []; G.es = []; }
 }
 
