@@ -5,9 +5,10 @@ const Sho1 = (() => {
   // lv の段で覚える技。two は手合わせで教わる
   const WAZA = {
     iai: { ...IAI, lv: 1 }, tsuki: { ...TSUKI, lv: 2 }, ikitsugi: { id: 'ikitsugi', name: '息つぎ', self: .35, cost: 9, lv: 3, note: '舞の呼吸で、自分の体力を最大の35%回復' },
-    tsukikage: { id: 'tsukikage', name: '月影', kind: '光', pow: 2.2, hits: 1, cost: 10, lv: 4, note: '月の光をまとった重い一撃' }, two: { id: 'two', name: '二の太刀', kind: '刀', pow: .9, hits: 2, cost: 7, note: '続けて2回斬る。構えを2減らせる' }
+    tsukikage: { id: 'tsukikage', name: '月影', kind: '光', pow: 2.2, hits: 1, cost: 10, lv: 4, note: '月の光をまとった重い一撃' }, two: { id: 'two', name: '二の太刀', kind: '刀', pow: .9, hits: 2, cost: 7, note: '続けて2回斬る。構えを2減らせる' },
+    jo: { id: 'jo', name: '序破急', cost: 9, note: '拍子をとって舞い、3ターンの間、みんなの攻撃が1.25倍' } // 第二章で覚える
   };
-  const NEED = [0, 18, 50, 100, 170, 260, 380, 530]; // その段になるのに要る経験
+  const NEED = [0, 18, 50, 100, 170, 260, 380, 530, 720, 950, 1230, 1560]; // その段になるのに要る経験
   const SOUBI = { hagane: { name: 'はがねの刀', atk: 7, cost: 90, note: '攻撃が7上がる' }, haori: { name: '刺し子の羽織', cut: .85, cost: 80, note: '受けるダメージが15%へる' } };
   const level = exp => NEED.filter(n => exp >= n).length;
   const hpAt = lv => 170 + (lv - 1) * 26, spAt = lv => 30 + (lv - 1) * 5, atkAt = lv => 30 + (lv - 1) * 4;

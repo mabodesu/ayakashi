@@ -7,9 +7,10 @@ const Sho4 = (() => {
     yatsugi: { ...YATSUGI, lv: 1 }, tsumuji: { id: 'tsumuji', name: 'つむじ風', kind: '風', pow: 1.7, hits: 1, cost: 8, lv: 2, note: '風を巻きおこし、敵を高く吹きあげる' },
     hayaashi: { id: 'hayaashi', name: '早足', haya: true, cost: 6, lv: 3, note: '続けて2回動ける。1ターンに一度だけ' }, ipponsugi: { id: 'ipponsugi', name: '一本杉', kind: '弓', pow: 2.1, hits: 1, cost: 10, lv: 4, note: '杉より高く射上げた矢が、真上から落ちる' },
     kogarashi: { id: 'kogarashi', name: '木枯らし', kind: '風', pow: 1.3, hits: 1, all: true, cost: 9, lv: 5, note: '枯葉まじりの風で、敵みんなを吹く' },
-    yomikae: { id: 'yomikae', name: '詠み返し', words: true, self: .22, cost: 5, note: 'さらわれた言葉をすべて取り返し、体力も少し回復' }
+    yomikae: { id: 'yomikae', name: '詠み返し', words: true, self: .22, cost: 5, note: 'さらわれた言葉をすべて取り返し、体力も少し回復' },
+    oikaze: N.skills[1] // 第二章で覚える
   };
-  const NEED = [0, 18, 50, 100, 170, 260, 380, 530];
+  const NEED = [0, 18, 50, 100, 170, 260, 380, 530, 720, 950, 1230, 1560];
   const SOUBI = { yumi: { name: '籐巻きの弓', atk: 7, cost: 90, note: '攻撃が7上がる' }, mino: { name: '旅の蓑', cut: .85, cost: 80, note: '受けるダメージが15%へる' } };
   // 道づれ。一つの戦いで一度だけ助けてくれる。b は、なくした言葉を思い出したあとの強さ
   const TSURE = {

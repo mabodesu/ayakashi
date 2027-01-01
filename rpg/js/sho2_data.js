@@ -5,9 +5,10 @@ const Sho2 = (() => {
   // lv の段で覚える技。tsurane は石切りの源を見抜くと分かる
   const WAZA = {
     horoku: { ...HOROKU, lv: 1 }, utsushi: { ...UTSUSHI, lv: 2 }, shakyo: { id: 'shakyo', name: '写経', self: .35, cost: 9, lv: 3, note: '心をしずめて一字ずつ書き、自分の体力を最大の35%回復' },
-    oofude: { id: 'oofude', name: '大筆', kind: '墨', pow: 2.1, hits: 1, cost: 10, lv: 4, note: '身の丈より大きな筆で、ひと息に線を引く重い一撃' }, tsurane: { id: 'tsurane', name: '連ね玉', kind: '爆', pow: .9, hits: 2, cost: 7, note: 'ひもでつないだ玉が、続けて2回はじける。構えを2減らせる' }
+    oofude: { id: 'oofude', name: '大筆', kind: '墨', pow: 2.1, hits: 1, cost: 10, lv: 4, note: '身の丈より大きな筆で、ひと息に線を引く重い一撃' }, tsurane: { id: 'tsurane', name: '連ね玉', kind: '爆', pow: .9, hits: 2, cost: 7, note: 'ひもでつないだ玉が、続けて2回はじける。構えを2減らせる' },
+    sumigakure: { id: 'sumigakure', name: '墨隠れ', cost: 9, note: '墨の霧でみんなを包み、2ターンの間、受けるダメージを3割へらす' } // 第二章で覚える
   };
-  const NEED = [0, 18, 50, 100, 170, 260, 380, 530];
+  const NEED = [0, 18, 50, 100, 170, 260, 380, 530, 720, 950, 1230, 1560];
   const SOUBI = { shikage: { name: '鹿毛の太筆', atk: 7, cost: 90, note: '攻撃が7上がる' }, wataire: { name: '綿入れの羽織', cut: .85, cost: 80, note: '受けるダメージが15%へる' } };
   const level = exp => NEED.filter(n => exp >= n).length;
   const hpAt = lv => 165 + (lv - 1) * 26, spAt = lv => 34 + (lv - 1) * 5, atkAt = lv => 31 + (lv - 1) * 4;
