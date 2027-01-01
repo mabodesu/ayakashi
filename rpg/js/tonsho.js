@@ -42,7 +42,7 @@ K.owaru = async (e, kokoro, ato) => {
   const m = yomi(), q = d.m[m.id] || { n: 0, es: [] }, hajime = !q.n; Talk.hold(); try {
     Bgm.play('roll'); await fade(true); const f = { ...d.f }; delete f.start; d.m[m.id] = { n: q.n + 1, e, es: [...new Set([...q.es, e])].sort(), f }; if (hajime) { d.kokoro.push(kokoro); d.kisetsu++; } d.maki = null; d.f = { start: 1 }; const n = d.e.length; d.e = []; rest(); d.area = 'tonsho'; d.x = 400; save();
     await card(`「${m.title}」おわり`, `${m.owari[e]}　聞き集めた話 ${n}/${m.hanashi}　見た結末 ${d.m[m.id].es.length}/${m.owari.length}`, 3600); K.AREA('tonsho', 300); await fade(false); await ato(hajime);
-    await lines([[null, `世阿弥が筆をとり、巻物の終わりに、一行、書いた。`], [0, `「${kokoro.s}」`]]); if (hajime) { snd('save'); toast('心得帖に、一つ書きとめた'); await say(null, `季節がめぐり、屯所は${Maki.KISETSU[ki()]}になった。心得帖には、この巻のもとになった、本当にあった話も書いてある。`); } await say(null, `棚に、もう一本、新しい巻物がとどいた。「${Maki.TSUGI.title}」。……まだ、ひもが、ほどけない。`); save();
+    await lines([[null, `世阿弥が筆をとり、巻物の終わりに、一行、書いた。`], [0, `「${kokoro.s}」`]]); if (hajime) { snd('save'); toast('心得帖に、一つ書きとめた'); await say(null, `季節がめぐり、屯所は${Maki.KISETSU[ki()]}になった。心得帖には、この巻のもとになった、本当にあった話も書いてある。`); } const yo = MAKI.find(x => !d.m[x.id]); await say(null, yo ? `棚には、まだ読んでいない巻物がある。「${yo.title}」。` : `棚に、もう一本、新しい巻物がとどいた。「${Maki.TSUGI.title}」。……まだ、ひもが、ほどけない。`); save();
   } finally { Talk.free(); }
 };
 const tsuzuki = K.resume; K.resume = () => { tsuzuki(); const m = yomi(); if (m && m.tsuzuki) m.tsuzuki(); };
