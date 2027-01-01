@@ -20,7 +20,8 @@ const samuiTa = (g, a, b, t = 0) => { for (let x = Math.floor(a / 9) * 9; x < b;
 
 // 日のささない、冷たい夏の昼。空も山も、灰色をかぶっている
 const samuiSora = () => hs(VW, VH, g => { const r = rng(63); g.fillStyle = grad(g, 0, 0, 0, 190, '#66789c', [.4, '#93a3bc'], [.75, '#c0c8d0'], [1, '#d8d8d4']); g.fillRect(0, 0, VW, VH); glowAt(g, '#f4f4ec', 270, 52, 60, .7); ell(g, 270, 52, 12, 12); fs(g, 'rgba(255,255,250,.75)'); for (let i = 0; i < 22; i++) { const x = r() * VW, y = 12 + r() * 100, w = 50 + r() * 80; fude(g, [[x - w, y + 3], [x - w * .3, y - 4], [x + w * .3, y + 2], [x + w, y - 1]], 8 + r() * 10, i % 2 ? 'rgba(226,232,240,.5)' : 'rgba(92,108,142,.32)', .05, .05, 5); } }, 2);
-const iroE = (s, c) => hs(s.w, s.h, g => { di(g, s, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = c; g.fillRect(0, 0, s.w, s.h); s.c.width = s.c.height = 0; }, 2);
+// nokosu は、ほかでも使う絵(moriT など)を、消さずに残す
+const iroE = (s, c, nokosu) => hs(s.w, s.h, g => { di(g, s, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = c; g.fillRect(0, 0, s.w, s.h); if (!nokosu) s.c.width = s.c.height = 0; }, 2);
 
 /* ---------- 蔵の中 ---------- */
 function kuraE(g, a, b) { g.fillStyle = grad(g, 0, 0, 0, GY, '#241c34', '#443850', '#342840'); g.fillRect(a, 0, b - a, GY); for (let x = Math.floor(a / 74) * 74; x < b; x += 74) { hwood(g, x, 0, 9, GY, '#6c4c48', '#2c1c28', rng(x + 3), 9); g.fillStyle = 'rgba(255,230,200,.05)'; g.fillRect(x + 12, 12, 58, GY - 14); } for (const y of [34, 96]) hwood(g, a, y, b - a, 6, '#6c4c48', '#2c1c28', rng(y), 60); g.fillStyle = grad(g, 0, 0, 0, GY, 'rgba(8,2,20,.7)', 'rgba(8,2,20,0)'); g.fillRect(a, 0, b - a, GY); }
