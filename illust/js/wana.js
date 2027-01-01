@@ -5,7 +5,7 @@
   const ins = (n, at, len) => { const F = YUF[n], q = s => s > at ? s + len : s; F.h = F.h.map(([s, y]) => [q(s), y]); F.w += len; for (const k of ['b', 'f', 'l']) F[k] = F[k].map(q); F.cap = q(F.cap); F.fish = q(F.fish); F.coin = F.coin.map(([s, c]) => [q(s), c]); if (F.fue) F.fue = q(F.fue); };
   ins(1, 870, 160); ins(1, 1090, 200); YUF[1].b.pop(); ins(2, 1120, 330); ins(3, 60, 190); ins(3, 890, 190); ins(3, 1595, 1010); YUF[3].b.pop();
   Object.assign(YUF[4], { w: 2600, h: [[0, 0], [110, 0], [222, 56], [2600, 56]], b: [], g: ['kK', 'aK', 'kkKK', 'nA', 'kaK'], gs: [90, 220, 1900, 1990, 2080], fish: 1400, coin: [[116, 7], [500, 5], [660, 5], [820, 5], [960, 5], [1110, 5], [1930, 8]] });
-  YUF[0].wana = [['hari', 330], ['hari', 480], ['yari', 930], ['sasoi', 566], ['hari', 1110]];
+  YUF[0].wana = [['hari', 330], ['hari', 452], ['yari', 930], ['sasoi', 566], ['hari', 1110]];
   YUF[1].wana = [['ya', 210], ['kama', 560], ['sasoi', 940, 1], ['kama', 1100], ['kama', 1290, 150], ['ya', 1405]];
   YUF[2].wana = [['mari', 333, 497], ['kama', 560], ['mari', 819, 983], ['sasoi', 1034, 2], ['shishi', 1215], ['kama', 1310], ['kama', 1458, 175], ['mari', 1559, 1687]];
   YUF[3].wana = [['hiwa', 160], ['sasoi', 350, 1], ['shishi', 620], ['hiwa', 985], ['kagami', 1600], ['hiwa', 2665], ['tenjo', 2062]];
@@ -97,7 +97,7 @@ WANA.kagami = (o, s) => {
 };
 const kagamiT = () => { const o = G.yu.wana.find(o => o.k === 'kagami'); if (!o || o.on !== 2 || o.br) return []; const c = G.yu.lock[0]; return KAGX.map((x, i) => ({ ref: o.H && (o['m' + i] = o['m' + i] || {}), i, box: { x: c + x - 14, y: o.g - 80, w: 28, h: 80 }, hit() {} })).filter(q => !o.ng.includes(q.i)); };
 const F7 = () => -G.yu.F.d, wanaHold = () => G.yu.wana.find(o => o.k === 'sasoi' && (o.on === 1 || o.on === 2 && o.a === 2));
-function wanaPre(k) { const p = G.pl; if (wanaHold()) { for (const n of ['left', 'right', 'up', 'down', 'fire', 'jump', 'bomb', 'sp']) k[n] = 0; return; } const o = G.yu.wana.find(o => o.k === 'sasoi' && !o.on && o.near); if (o && k.up && !prev.up && p.on && !p.hurt && !G.yu.hold) { o.on = 1; o.t = 0; k.up = 0; Snd.play('sasou', o.x); } }
+function wanaPre(k) { const p = G.pl; if (wanaHold()) { for (const n of ['left', 'right', 'up', 'down', 'fire', 'jump', 'bomb', 'sp']) k[n] = 0; return; } const o = G.yu.wana.find(o => o.k === 'sasoi' && !o.on && o.near); if (o) o.up = k.up && !k.left && !k.right ? (o.up || 0) + 1 : 0; if (o && o.up > 2 && p.on && !p.hurt && !G.yu.hold) { o.on = 1; o.t = 0; k.up = 0; Snd.play('sasou', o.x); } }
 function wanaStep() {
   const Y = G.yu, p = G.pl, s = yuS(p.x), tr = Y.wana; Y.wt++; for (const o of tr) { if (Y.lock && o.k !== 'kara' && o.k !== 'kagami') continue; if (o.k !== 'oni' && o.k !== 'kara' && o.k !== 'tenjo' && o.k !== 'mari' && o.k !== 'ya' && o.k !== 'sasoi' && o.k !== 'kagami' && Math.abs(s - o.s) > 420) continue; WANA[o.k](o, s); }
   const kg = tr.find(o => o.k === 'kagami' && o.on === 2), near = Y.lock && !kg && !tr.some(o => o.k === 'kara' && o.on === 2) ? null : tr.find(o => !(Y.wseen[o.k] > 260) && !(o.k === 'sasoi' && (o.near || o.on)) && (o.k === 'kara' || o.k === 'kagami' ? o.on === 2 : o.k === 'oni' ? o.on === 1 && o.t > 70 : s > o.s - 130 && s < (o.k === 'tenjo' ? o.s + 300 : o.s + 70))); Y.wtip = near ? WTIP[near.k] : null; Y.wq = tr.some(o => o.k === 'sasoi' && (o.near || o.on === 1 || o.on === 2)); if (kg && !kg.br && kg.u > 560) Y.wtip = KAGH[kg.kd]; if (near) Y.wseen[near.k] = (Y.wseen[near.k] || 0) + 1;
