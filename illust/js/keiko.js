@@ -55,7 +55,7 @@ const MOVES = [ // 初めの「操作のしかた」の表。[光らせる場所
 function keikoStart(who, auto) { newGame(who, 'keiko'); G.intro = 0; G.ks = { n: -1, t: 0, ok: 0, mx: 290, face: -1, auto, shot: 0, cut: 0 }; }
 function keikoEnd() {
   const u = G.ks; if (!u) return; keikoSeen = true; try { localStorage.setItem('ayakashi-keiko', '1'); } catch (e) {}
-  G.ks = null; if (u.auto) newGame(G.pl.who, G.start || 0); else toMenu('select');
+  G.ks = null; if (u.auto) newGame(G.pl.who, G.start || 0), monoOpen(); else toMenu('select');
 }
 function keikoNext(u) { u.n++; u.t = u.ok = u.shot = u.cut = 0; G.en = []; G.es = []; G.shots = []; const L = LESSON[u.n]; if (L) { u.goal = L.m; L.init?.(); Snd.play('pick'); } else { Snd.play('win'); } }
 // 真を返した時は、その回は世界を動かさない
