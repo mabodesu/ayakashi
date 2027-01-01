@@ -58,7 +58,7 @@ function rankLink() {
 }
 const RB = () => [mine() && ['LINEで送る', rankSend], ['点を加える', rankAdd], [G.rank.view ? (STAGES[G.rank.stage + 1] ? '次の幕' : '戻る') : STAGES[G.stage + 1] ? STAGES[G.stage + 1].num + 'へ' : st.bk ? 'エンドロールへ' : 'タイトルへ', rankNext]];
 function rankView(i = 0) { if (!STAGES[i]) return toMenu('title'); Board.load(i, L => { G.rank = { list: L, at: -1, stage: i, view: 1, s: 0, sel: 2 }; G.state = 'rank'; G.t = 0; }); }
-function rankNext() { if (G.rank.view) return rankView(G.rank.stage + 1); if (STAGES[G.stage + 1]) newGame(G.pl.who, G.stage + 1, G.pl); else if (st.bk) rollOpen(); else toMenu('title'); }
+function rankNext() { if (G.rank.view) return rankView(G.rank.stage + 1); if (STAGES[G.stage + 1]) newGame(G.pl.who, G.stage + 1, G.pl), monoOpen(); else if (st.bk) rollOpen(); else toMenu('title'); }
 // 送る画面を出すには、指を離した時(click)に呼ぶ必要がある
 function rankClick(x, y) { if (G.t < 25 || y < 176) return; const i = clamp(Math.floor((x - 9) / 122), 0, 2), b = RB()[i]; if (b) { Snd.play('pick'); b[1](); } }
 
