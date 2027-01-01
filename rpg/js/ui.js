@@ -130,6 +130,7 @@ async function showFoe(ev) {
       if (!Z && E.k === 'men') { snd('throw'); const n = heavy ? 9 : 3; await Scene.over(heavy ? 30 : 15, u => { for (let k = 0; k < n; k++) { const v = clamp(u * (1 + n * .09) - k * .09, 0, 1), a = k / n * TAU + u * 6, R = heavy ? 46 * (1 - v) : 12; g.save(); g.translate(lerp(FACE[0], c.x, v) + Math.cos(a) * R, lerp(FACE[1], c.y - 18, v) + Math.sin(a) * R); g.rotate(u * 7 + k); di(g, men7(heavy ? k % 4 : B.men), -11, -12.6, 22, 25); g.restore(); } }); }
       if (Z) ; else if (E.k === 'kiru') { B.s = 2; B.at = 17; await W(7); snd('slash'); Scene.burst('刀', c.x, c.y - 20, heavy); } else if (E.k === 'ate') { B.s = 2; B.at = 17; await W(4); }
       if (e.cover !== null) Scene.say(e.who, 'かばった', '#a0d8ff', 11); c.hurt = e.guard ? 8 : 20; c.hit = 14; Scene.shake(e.guard ? 3 : heavy ? 12 : 6); snd(e.guard ? 'clang' : 'hurt'); if (heavy && !big) { Scene.flash(.6); snd('boom'); } Scene.text(String(e.dmg), c.x, c.y - 30, { size: heavy ? 22 : 17, c: ['#ffe0e0', '#ff6060'], pop: true }); paint(); if (!all) await W(16); }
+    else if (e.t === 'up') { Scene.say(e.who, e.s, '#ffe070', 15); snd('kiFull'); paint(); await W(26); }
     else if (e.t === 'drain') { Scene.say(e.who, `気合い −${e.n}`, '#c0a0ff', 13); snd('drip'); paint(); await W(16); }
     else if (e.t === 'saru') { const c = Scene.cats[e.who]; snd('kaze'); Waza.sarau && await Waza.sarau(X, c, e.name); Scene.say(e.who, `「${e.name}」をさらわれた`, '#d0c0ff', 14); paint(); await W(30); }
     else if (e.t === 'fheal') { Scene.text('+' + e.n, FACE[0], FACE[1] - 20, { size: 16, c: '#90f0a0' }); snd('save'); paint(); await W(26); }
@@ -145,7 +146,7 @@ function finish(ok) { const t = S.turn, up = S.alive().length; if (!ok) Bgm.play
 /* ---------- 進行 ---------- */
 // 一戦する。o: cats と foes(決まりごとの形)、bag 持ち物、flee 逃げられるか、bg 背景、bgm 曲、intro 始めの文、story 途中の場面、trial お試し版
 async function fight(o = {}) {
-  opt = o; const keep = Scene.field; $('#toast').classList.remove('on'); S = Battle.create({ cats: o.cats, foes: o.foes, bag: o.bag, flee: o.flee, tsure: o.tsure, tsunagi: o.tsunagi }); RPG.S = S; aim = 0; if (o.trial) shownTip = {};
+  opt = o; const keep = Scene.field; $('#toast').classList.remove('on'); S = Battle.create({ cats: o.cats, foes: o.foes, bag: o.bag, flee: o.flee, tsure: o.tsure, tsunagi: o.tsunagi, chikai: o.chikai }); RPG.S = S; aim = 0; if (o.trial) shownTip = {};
   Scene.setBg(o.bg || 'machi'); Scene.reset(S.cats.map(c => c.who), S.foes.map(f => f.art)); Scene.field = null; layout.mode = S.cats.length > 1 ? 'four' : 'one'; layout(); for (const f of S.foes) if (f.masks) Scene.foes[f.i].men = f.masks[0].s;
   makeParty(); makeFoes(); $('#title').hidden = $('#end').hidden = true; app.classList.add('fight'); Scene.cats.forEach(c => { c.dx = 120; c.leg = 'run'; }); busy = true; S.preview(); sync(); paint(); note(''); Bgm.play(o.bgm || 'boss'); cry(0, 'In', 'kaze'); banner(o.intro || S.foes.map(f => f.name).join('と') + 'があらわれた', true);
   await Promise.all(Scene.cats.map((c, i) => Scene.move(c, 'dx', 0, 34 + i * 6))); Scene.cats.forEach(c => { c.leg = 'idle'; }); if (o.trial) try { Snd.announce('start'); } catch (e) { } await W(o.trial ? 40 : 16);
