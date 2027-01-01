@@ -17,6 +17,6 @@ const WAYS = {
   'でたらめ': (S, c) => { const L = [...c.kinds.map(kind => ({ type: 'atk', kind })), { type: 'skill', i: 0 }, { type: 'skill', i: 1, ally: any(S.alive().filter(x => x !== c))?.id }, { type: 'guard' }, { type: 'ougi' }].filter(a => !S.why(c, a)); return { ...any(L), boost: Math.random() < .4 ? 1 + Math.floor(Math.random() * 3) : 0 }; },
   '弱点も気合いも使わない': (S, c) => ({ type: 'atk', kind: c.kinds.find(k => !S.boss.weak.includes(k)), boost: 0 })
 };
-function fight(way) { const S = Battle.create(); for (let n = 0; n < 900 && !S.over; n++) { S.advance(); if (S.actor === 'boss') S.bossAct(); else if (!S.act(way(S, S.cats[S.actor]))) throw new Error('選べない行動'); } return S; }
+function fight(way) { const S = Battle.create(); for (let n = 0; n < 900 && !S.over; n++) { S.advance(); if (S.isFoe(S.actor)) S.foeAct(); else if (!S.act(way(S, S.cats[S.actor]))) throw new Error('選べない行動'); } return S; }
 if (require.main === module) for (const k in WAYS) { let w = 0, br = 0, down = 0; const T = []; for (let i = 0; i < N; i++) { const S = fight(WAYS[k]); w += S.over === 'win'; br += S.breaks; down += S.cats.filter(c => !c.hp).length; T.push(S.turn); } T.sort((a, b) => a - b); console.log(`${k}: 勝ち ${(w / N * 100).toFixed(0)}%  ターン ${T[N >> 1]} (${T[N * .1 | 0]}〜${T[N * .9 | 0]})  崩し ${(br / N).toFixed(1)}回  倒れた猫 ${(down / N).toFixed(1)}`); }
 module.exports = { WAYS, fight };

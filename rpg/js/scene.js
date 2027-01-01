@@ -1,34 +1,60 @@
-// 戦いの場面の絵。猫と朧車は「あやかし討伐」の絵を使い、並びと動き、攻撃の光だけをここで描く
+// 戦いの場面の絵。猫と妖怪は「あやかし討伐」の絵を使い、並びと動き、攻撃の光だけをここで描く。町を歩く時は、同じ画布を field.js に貸す
 const Scene = (() => {
   const cv = document.getElementById('scene'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const HOME = [[220, 109], [264, 117], [229, 150], [276, 157]], BX = 86, BY = 150, BZ = 1.32, FACE = [BX + 30 * BZ, BY - 38 * BZ]; // 猫の立つ所、朧車の足もとと大きさ、顔の所
-  let view = { x: 0, y: 0, w: VW, h: VH }, bg = null, T = 0, last = 0, shake = 0, flash = 0, dark = 0, acc = 0;
-  const cats = HOME.map(([x, y], i) => ({ i, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0 })), boss = { s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0 };
+  const HOME = [[220, 109], [264, 117], [229, 150], [276, 157]], HOME1 = [256, 146]; // 四匹の時と一匹の時の、猫の立つ所
+  let view = { x: 0, y: 0, w: VW, h: VH }, bg = null, T = 0, last = 0, shake = 0, flash = 0, dark = 0, acc = 0, turn = 0;
+  // 敵の絵。z 大きさ、face 攻撃が当たる所(足もとから、大きさをかける前)、w 影の幅、glow 後ろの光
+  const neko = n => (g, f, T) => { const lunge = f.s === 2; Neko.draw(g, n, { leg: f.leg || 'idle', anim: T * .32 % 8, arm: f.s === 3 ? 'hurt' : lunge ? f.te ? 'throw' : 'slash' : f.s === 1 ? 'up' : 'none', at: lunge ? f.at : f.s === 1 ? 5 : 0, chain: f.chain, t: T, key: 'teki' + n }); };
+  const yo = (k, o) => (g, f, T) => HFOE[k](g, o(f, T), 0);
+  const ART = {
+    oboro: { z: 1.32, face: [30, -38], w: 59, sx: 11, glow: '#9060ff', draw: (g, f, T) => { f.k = f.s === 1 ? 30 : 0; drawOboroHD(g, f, T); } },
+    zori: { z: 1.35, face: [2, -18], w: 13, draw: yo('zori', (f, T) => (f.e ||= { x: 0, dir: 1 }, Object.assign(f.e, { t: T, on: f.s !== 2 }))) },
+    chochin: { z: 1.25, face: [2, -32], w: 13, up: 32, draw: yo('chochin', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 2 || f.s === 1 ? 20 : 0 }))) },
+    karakasa: { z: 1.2, face: [2, -34], w: 17, draw: yo('karakasa', (f, T) => (f.e ||= { x: 0, y: 0, vx: 0, dir: 1 }, Object.assign(f.e, { t: T, on: f.s !== 2, s: 10 }))) },
+    kosode: { z: 1.35, face: [2, -28], w: 16, draw: yo('kosode', (f, T) => (f.e ||= { id7: 0 }, Object.assign(f.e, { t: T, s: f.s === 2 ? 1 : 0 }))) },
+    amano: { z: 1.55, face: [2, -30], w: 16, glow: '#70c040', draw: yo('amano', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: 0 }))) },
+    men: { z: 1.3, face: [0, -30], w: 11, up: 12, glow: '#a080ff', draw: (g, f, T) => { g.translate(0, -24 + Math.sin(T / 12) * 4); g.rotate(Math.sin(T / 17) * .16 + (f.s === 2 ? .4 : 0)); di(g, men7(f.n % 2 ? 1 : 0), -20, -24); } },
+    menrei: { z: 1.34, face: [2, -42], w: 32, glow: '#b070e0', draw: (g, f, T) => { hc('m7me4', () => hs(40, 46, () => { }, 1)); drawMenreiHD(g, { s: f.s === 3 ? 4 : f.men || 0, k: 0 }, T); if (f.s === 3) { g.save(); g.translate(30, -8); g.rotate(1.2); di(g, men7(f.men || 0), -15, -17, 30, 34.5); g.restore(); } } },
+    gonbei: { z: 1.3, face: [2, -20], w: 15, draw: neko('gonbei') }, iwamaru: { z: 1.6, face: [2, -20], w: 17, draw: neko('iwamaru') }
+  };
+  const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, chain: 0, trail: 0, split: 0, old: [] });
+  const mkFoe = (art, n, x, y) => { const A = ART[art]; return { art, n, A, x, y, s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0, men: 0, at: 0, z: 0, rot: 0, sq: 1, chain: 0 }; };
+  let cats = [], foes = [], aim = -1;
+  const face = i => { const f = foes[i] || foes[0], A = f.A; return [f.x + f.dx + A.face[0] * A.z, f.y + A.face[1] * A.z]; };
   let fx = [], on = -1, pick = false, cut = null; const waits = [];
 
-  function makeBg() { return hs(VW, VH, q => {
+  let MAE = [q => { hhouse(q, [-22, 132, null, '茶屋', 1]); hhouse(q, [276, 132, null, '宿', 0]); hfence(q, 110, 276, 22); }];
+  const BG = { machi(q) {
     di(q, hsky(), 0, 0); const f = hfar(), m = hmid(); q.drawImage(f.c, -150, -66, f.w, f.h); q.drawImage(m.c, -40, -84, m.w, m.h);
     for (const c of [f, m]) c.c.width = c.c.height = 0;
-    q.save(); q.translate(0, -84); hhouse(q, [-22, 132, null, '茶屋', 1]); hhouse(q, [276, 132, null, '宿', 0]); hfence(q, 110, 276, 22); q.restore();
+    q.save(); q.translate(0, -84); MAE[0](q); q.restore();
     q.fillStyle = grad(q, 0, 98, 0, VH, '#4a3a70', [.25, '#3a2e62'], [1, '#1c1640']); q.fillRect(0, 98, VW, VH - 98); const r = rng(8);
     for (let i = 0; i < 420; i++) { const d = Math.pow(r(), 1.5), y = 99 + d * (VH - 99), x = r() * VW, w = (1.5 + r() * 4) * (.5 + d * 1.6); q.globalAlpha = .1 + r() * .16; ell(q, x, y, w, w * .22); fs(q, r() < .5 ? '#a890d0' : '#0e0a28'); } q.globalAlpha = 1;
     q.fillStyle = rgrad(q, 44, 104, 4, 90, 'rgba(255,170,90,.34)', 'rgba(255,150,80,0)'); q.fillRect(0, 98, VW, 90); q.fillStyle = rgrad(q, 340, 104, 4, 90, 'rgba(255,170,90,.34)', 'rgba(255,150,80,0)'); q.fillRect(0, 98, VW, 90);
     q.fillStyle = grad(q, 0, 92, 0, 106, 'rgba(190,120,170,0)', [.5, 'rgba(190,120,170,.3)'], [1, 'rgba(190,120,170,0)']); q.fillRect(0, 92, VW, 14);
-  }, 4); }
+  },
+    ura(q) { const keep = MAE; MAE = [q => { shirokabe(q, -10, 240, -10, 240); kuraHD(q, 210, 92, '蔵'); hfence(q, 300, 394, 34); hcrate(q, 40, GY - 26); hcrate(q, 68, GY - 26); hbark(q, 150, rng(150)); }]; BG.machi(q); MAE = keep; },
+    kura(q) { const r = rng(9); di(q, naraku(), 0, -58, 480, 184); q.fillStyle = 'rgba(14,6,26,.34)'; q.fillRect(0, 0, VW, 110); for (let i = 0; i < 15; i++) { const x = 12 + i * 26 + r() * 6, y = 22 + (i * 37 % 46); q.globalAlpha = .9; di(q, men7(i % 4), x - 9, y, 18, 20.7); } q.globalAlpha = 1; q.fillStyle = grad(q, 0, 84, 0, 112, 'rgba(10,4,20,0)', 'rgba(10,4,20,.6)'); q.fillRect(0, 84, VW, 28);
+      hwood(q, 0, 108, VW, VH - 108, '#8c5c44', '#2c1a24', r, 32); for (let y = 118, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(20,8,14,.5)'; q.fillRect(0, y, VW, .9); } for (const [x, y] of [[40, 128], [340, 128]]) { glowAt(q, '#ffa040', x, y - 14, 60, .55); hlantern(q, x, y - 24); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.6)'); q.fillRect(0, 0, VW, VH); }
+  };
   const shadow = (x, y, w) => { g.fillStyle = 'rgba(10,6,30,.42)'; ell(g, x, y, w, w * .2); g.fill(); };
 
+  // 猫の絵だけ。影分身と残像にも使う
+  const nekoE = (c, x, y, a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y - 15); g.rotate(c.rot); g.translate(0, 15); g.scale(-1, 1); drawCatHD(g, { leg: c.leg, anim: T * .32 % 8, arm: c.hurt ? 'hurt' : c.arm, at: c.at, chain: c.chain, t: T + c.i * 47, who: c.who, flip: true, key: 'rpg' + c.i }); g.restore(); };
   function drawCat(c) {
-    const x = c.x + c.dx - c.step, y = c.y + c.dy; shadow(x, c.y + .5, 15); if (c.glow) { g.save(); g.globalCompositeOperation = 'lighter'; glowAt(g, c.glow, x, y - 18, 34, .45 + Math.sin(T / 9) * .12); g.restore(); }
+    const x = c.x + c.dx - c.step, y = c.y + c.dy - c.z; shadow(x, y + c.z + .5, 15 * (1 - Math.min(.5, c.z / 110)));
+    c.old.forEach(([X, Y], i) => nekoE(c, X, Y, .1 + i * .07)); if (c.split > 1) for (const s of [-1, 1]) nekoE(c, x + s * c.split, y + 3, .5); if (c.glow) { g.save(); g.globalCompositeOperation = 'lighter'; glowAt(g, c.glow, x, y - 18, 34, .45 + Math.sin(T / 9) * .12); g.restore(); }
     if (on === c.i || pick && !c.down) { const a = .55 + Math.sin(T / 10) * .3; g.save(); g.globalAlpha = a; ell(g, x, c.y + .5, 17, 4); fs(g, null, '#ffd870', 1.3); g.restore(); }
-    g.save(); g.translate(x + (c.hit ? Math.sin(c.hit * 2) * 1.6 : 0), y); if (c.down) { g.translate(6, -3); g.rotate(1.45); g.globalAlpha = .8; } g.scale(-1, 1);
-    drawCatHD(g, { leg: c.leg, anim: T * .32 % 8, arm: c.down ? 'hurt' : c.hurt ? 'hurt' : c.arm, at: c.at, t: T + c.i * 47, who: c.i, flip: true, key: 'rpg' + c.i }); g.restore();
+    if (!c.down) return nekoE(c, x + (c.hit ? Math.sin(c.hit * 2) * 1.6 : 0), y);
+    g.save(); g.translate(x + 6, y - 3); g.rotate(1.45); g.globalAlpha = .8; g.scale(-1, 1); drawCatHD(g, { leg: c.leg, anim: 0, arm: 'hurt', at: c.at, t: T + c.i * 47, who: c.who, flip: true, key: 'rpg' + c.i }); g.restore();
   }
-  function drawBoss() {
-    if (boss.gone >= 1) return; const x = BX + boss.dx + (boss.hit ? Math.sin(boss.hit * 2.2) * 2.4 : 0); g.save(); g.globalAlpha = 1 - boss.gone; shadow(x + 14, BY + 1, 78);
-    g.save(); g.globalCompositeOperation = 'lighter'; glowAt(g, boss.s === 1 ? '#ff5030' : '#9060ff', x + 20, BY - 50, 92, boss.s === 1 ? .5 + Math.sin(T / 5) * .2 : .22); g.restore();
-    g.translate(x, BY); g.scale(BZ, BZ); boss.k = boss.s === 1 ? 30 : 0; drawOboroHD(g, boss, T); g.restore();
+  function drawFoe(f, i) {
+    if (f.gone >= 1) return; const A = f.A, z = A.z, x = f.x + f.dx + (f.hit ? Math.sin(f.hit * 2.2) * 2.4 : 0), hot = f.s === 1; g.save(); g.globalAlpha = 1 - f.gone; shadow(x + (A.sx || 0) * z, f.y + 1, A.w * z * (1 - Math.min(.5, f.z / 110)));
+    if (A.glow || hot) { const [, fy] = A.face; g.save(); g.globalCompositeOperation = 'lighter'; glowAt(g, hot ? '#ff5030' : A.glow, x + (A.sx || 0), f.y + fy * z - f.z, (A.w + 11) * z, hot ? .5 + Math.sin(T / 5) * .2 : .22); g.restore(); }
+    g.save(); g.translate(x, f.y - (A.up || 0) * z * (f.s === 3 ? .5 : 1) - f.z); if (f.rot) { g.translate(0, A.face[1] * z); g.rotate(f.rot); g.translate(0, -A.face[1] * z); } if (f.s === 3 && f.art !== 'oboro' && f.art !== 'menrei' && !A.neko) g.rotate(-.18); g.scale(z * f.sq, z); A.draw(g, f, T + i * 31); g.restore(); g.restore();
+    if (aim === i && foes.filter(q => !q.gone).length > 1) { const [X, Y] = face(i), b = Math.abs(Math.sin(T / 12)) * 3, y = Y - 26 * z - b; polyP(g, [[X, y + 9], [X - 7, y], [X + 7, y]]); fs(g, grad(g, 0, y, 0, y + 9, '#fff6b8', '#ffb030'), '#2a1020', 1.2); }
   }
-  // 攻撃の形。x, y から朧車の顔へ飛ぶ物と、当たった時の光
+  // 攻撃の形。x, y から敵の顔へ飛ぶ物と、当たった時の光
   const IRO = { 刀: '#e8f4ff', 光: '#fff2a0', 爆: '#ff9a40', 墨: '#5a6a90', 槍: '#c8d8f0', 火: '#ff7030', 弓: '#ffe8b0', 風: '#a8f0c0' };
   const TAMA = {
     槍: (x, y, a) => { g.rotate(a); polyP(g, [[-26, -.9], [10, -.9], [10, .9], [-26, .9]]); fs(g, '#8a4a34', '#1d1420', .6); polyP(g, [[10, -2.4], [22, 0], [10, 2.4]]); fs(g, '#eef4ff', '#1d1420', .6); },
@@ -39,7 +65,8 @@ const Scene = (() => {
     風: () => { for (let i = 0; i < 3; i++) { const q = T / 3 + i * 2; fude(g, [[-10, Math.sin(q) * 6], [0, Math.cos(q) * 8], [12, Math.sin(q + 1) * 6]], 2, 'rgba(200,255,220,.85)', .1, .05, 4); } },
     光: () => { g.globalCompositeOperation = 'lighter'; glowAt(g, '#fff0a0', 0, 0, 22); g.beginPath(); g.arc(0, 0, 9, .6, 5.2); g.arc(4, 0, 7, 5, .8, true); g.closePath(); fs(g, '#fffbe0'); }
   };
-  const add = (len, fn) => { fx.push({ t: 0, len, fn }); };
+  const add = (len, fn) => { fx.push({ t: 0, len, fn }); }, back = (len, fn) => { fx.push({ t: 0, len, fn, ura: 1 }); }; // back は猫のうしろ
+  const paintFx = ura => { for (const f of fx) if (!f.ura === !ura) { g.save(); f.fn(Math.min(1, f.t / f.len), f.t); g.restore(); } };
   const text = (s, x, y, o = {}) => add(o.len || 52, u => { const up = ease(Math.min(1, u * 3)) * 12, z = o.pop ? 1 + Math.max(0, 1 - u * 7) * .9 : 1; g.save(); g.globalAlpha = Math.min(1, (1 - u) * 4); g.translate(x, y - up); g.scale(z, z); ht(g, s, 0, -(o.size || 14) * .7, { a: .5, size: o.size || 14, c: o.c || '#fff', o: o.o || '#1a1030' }); g.restore(); });
   function burst(kind, x, y, big) {
     const C = IRO[kind] || '#fff', sd = Math.random() * 9;
@@ -49,29 +76,33 @@ const Scene = (() => {
   }
   // f 枚のコマを待つ。速さの設定で、進むコマの数が変わる
   const wait = f => new Promise(r => waits.push({ n: f, r })), over = (n, fn) => new Promise(r => fx.push({ t: 0, len: n, fn, end: r }));
-  const say = (i, s, c, size) => text(s, cats[i].x, cats[i].y - 46, { c, size: size || 13 });
+  const say = (i, s, c, size) => text(s, cats[i].x + cats[i].dx, cats[i].y + cats[i].dy - cats[i].z - 46, { c, size: size || 13 });
 
   function draw() {
     const k = cv.width / view.w, sh = calm ? 0 : shake; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#120f33'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, (-view.x + (Math.random() - .5) * sh) * k, (-view.y + (Math.random() - .5) * sh) * k); g.lineJoin = g.lineCap = 'round';
-    if (!bg) return; di(g, bg, 0, 0); g.save(); g.globalAlpha = .55; for (const [i, y, v] of [[0, 26, .05], [1, 48, .08]]) di(g, hcloud(i), (T * v + i * 210) % (VW + 200) - 195, y); g.restore();
-    drawBoss(); if (dark > .01) { g.fillStyle = `rgba(8,4,26,${dark * .55})`; g.fillRect(-10, -10, VW + 20, VH + 20); }
-    for (const c of cats) drawCat(c); for (const f of fx) { g.save(); f.fn(Math.min(1, f.t / f.len), f.t); g.restore(); }
+    if (api.field) { g.translate(view.x, view.y); api.field.draw(g, view, T); return; }
+    if (!bg) return; if (turn && !calm) { const X = view.x + view.w / 2, Y = view.y + view.h / 2; g.translate(X, Y); g.rotate(turn); g.translate(-X, -Y); } di(g, bg, 0, 0); if (bgName === 'machi' && cats.length > 1) { g.save(); g.globalAlpha = .55; for (const [i, y, v] of [[0, 26, .05], [1, 48, .08]]) di(g, hcloud(i), (T * v + i * 210) % (VW + 200) - 195, y); g.restore(); }
+    foes.forEach(drawFoe); if (dark > .01) { g.fillStyle = `rgba(8,4,26,${dark * .55})`; g.fillRect(-10, -10, VW + 20, VH + 20); }
+    paintFx(1); for (const c of cats) drawCat(c); paintFx(0);
     if (flash > .01) { g.fillStyle = `rgba(255,255,255,${flash * (calm ? .2 : .6)})`; g.fillRect(-10, -10, VW + 20, VH + 20); }
     if (cut) { const q = view.w / VW; g.setTransform(k * q, 0, 0, k * q, 0, (cv.height - VH * k * q) / 2); const u = cut.t / cut.len; obiMe(g, cut.who, cut.t, u); obiJi(g, cut.who, u, CATS[cut.who].name + '、奥義', cut.name); }
   }
   function tick() {
-    T++; G.t = T; shake *= .86; flash *= .86; boss.roll += boss.v * 4; if (boss.hit) boss.hit--; for (const c of cats) { if (c.hit) c.hit--; if (c.hurt) c.hurt--; if (c.at > 0) { c.at--; if (!c.at) c.arm = 'none'; } const to = on === c.i && !c.down ? 9 : 0; c.step += (to - c.step) * .18; }
+    T++; G.t = T; shake *= .86; flash *= .86; if (api.field) api.field.tick(T); for (const f of foes) { f.roll += f.v * 4; if (f.hit) f.hit--; if (f.at > 0) f.at--; } for (const c of cats) { if (c.trail) { c.old.push([c.x + c.dx - c.step, c.y + c.dy - c.z]); if (c.old.length > 5) c.old.shift(); } else if (c.old.length) c.old.shift(); if (c.hit) c.hit--; if (c.hurt) c.hurt--; if (c.at > 0) { c.at--; if (!c.at) c.arm = 'none'; } const to = on === c.i && !c.down ? 9 : 0; c.step += (to - c.step) * .18; }
     for (const f of fx) { f.t++; if (f.t >= f.len && f.end) { f.end(); f.end = null; } } fx = fx.filter(f => f.t < f.len); if (cut && ++cut.t >= cut.len) { const e = cut.end; cut = null; e(); }
     for (const w of [...waits]) if (--w.n <= 0) { waits.splice(waits.indexOf(w), 1); w.r(); }
   }
-  const api = { cats, boss, text, burst, wait, say, add, FACE, view: () => view, speed: 1, setOn(i) { on = i; }, setPick(v) { pick = v; }, shake(n) { shake = n; }, flash(n) { flash = n; },
+  let bgName = '';
+  const api = { get cats() { return cats; }, get foes() { return foes; }, field: null, text, burst, wait, say, add, face, setAim(i) { aim = i; }, view: () => view, speed: 1, setOn(i) { on = i; }, setPick(v) { pick = v; }, shake(n) { shake = n; }, flash(n) { flash = n; },
     setView(v) { view = v; }, size(w, h) { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.min(1600, Math.round(w * d)); cv.height = Math.round(cv.width * h / w); },
-    load() { bg = makeBg(); for (let i = 0; i < 4; i++) for (const e of [0, 1, 2, 3]) { catHead(e, i); catMark(i); } },
-    dim: (v, n = 12) => { const a = dark; return over(n, u => { dark = lerp(a, v, u); }); }, dimNow(v) { dark = v; },
-    cutin: (who, name) => new Promise(end => { cut = { who, name, t: 0, len: 78, end }; }), move: (o, k, to, n) => { const a = o[k]; return over(n, u => { o[k] = lerp(a, to, ease(u)); }); }, over,
-    fly(kind, i, n = 15) { const c = cats[i], x0 = c.x - 16, y0 = c.y - 20, [x1, y1] = FACE, arc = kind === '爆' ? 34 : kind === '弓' ? 10 : 0; return over(n, u => { const x = lerp(x0, x1, u), y = lerp(y0, y1, u) - Math.sin(u * Math.PI) * arc; g.translate(x, y); TAMA[kind](x, y, Math.atan2(y1 - y0 - Math.cos(u * Math.PI) * arc * 3, x1 - x0), u); }); },
-    reset() { fx = []; cut = null; on = -1; pick = false; dark = flash = shake = 0; for (const c of cats) Object.assign(c, { dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0 }); Object.assign(boss, { s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0 }); },
-    g, T: () => T, calm };
+    load() { for (let i = 0; i < 4; i++) for (const e of [0, 1, 2, 3]) { catHead(e, i); catMark(i); } },
+    setBg(n) { if (n === bgName && bg) return; if (bg) bg.c.width = bg.c.height = 0; bg = hs(VW, VH, BG[n], 4); bgName = n; },
+    dim: (v, n = 12) => { const a = dark; return over(n, u => { dark = lerp(a, v, u); }).then(() => { dark = v; }); }, get dark() { return dark; }, setTurn(v) { turn = v; }, back, tama(kind, x, y, a, u, z = 1) { g.save(); g.translate(x, y); g.scale(z, z); TAMA[kind](x, y, a, u); g.restore(); }, dimNow(v) { dark = v; },
+    cutin: (who, name) => new Promise(end => { cut = { who, name, t: 0, len: 78, end }; }), move: (o, k, to, n) => { const a = o[k]; return over(n, u => { o[k] = lerp(a, to, ease(u)); }).then(() => { o[k] = to; }); }, over,
+    fly(kind, i, to, n = 15) { const c = cats[i], x0 = c.x - 16, y0 = c.y - 20, [x1, y1] = face(to), arc = kind === '爆' ? 34 : kind === '弓' ? 10 : 0; return over(n, u => { const x = lerp(x0, x1, u), y = lerp(y0, y1, u) - Math.sin(u * Math.PI) * arc; g.translate(x, y); TAMA[kind](x, y, Math.atan2(y1 - y0 - Math.cos(u * Math.PI) * arc * 3, x1 - x0), u); }); },
+    // 戦いの支度。who は猫の番号の配列、arts は敵の絵の名の配列
+    reset(who = [0, 1, 2, 3], arts = ['oboro']) { fx = []; cut = null; on = aim = -1; pick = false; dark = flash = shake = turn = 0; cats = who.map((w, i) => mkCat(who.length > 1 ? HOME[i] : HOME1, i, w)); foes = arts.map((a, i) => a === 'oboro' ? mkFoe(a, i, 86, 150) : arts.length > 1 ? mkFoe(a, i, [176, 138, 100][i], [138, 166, 136][i]) : mkFoe(a, i, 142, 156)); },
+    g, T: () => T, calm, ART };
   // 画面の更新が速い端末でも、1秒に60コマで進める
-  function loop(t) { const dt = Math.min(100, t - (last || t)); last = t; acc += dt * api.speed * .06; let n = 0; while (acc >= 1 && n++ < 12) { acc--; tick(); } if (acc > 1) acc = 0; draw(); requestAnimationFrame(loop); } requestAnimationFrame(loop); return api;
+  function loop(t) { requestAnimationFrame(loop); const dt = Math.min(100, t - (last || t)); last = t; acc += dt * api.speed * .06; let n = 0; while (acc >= 1 && n++ < 12) { acc--; tick(); } if (acc > 1) acc = 0; draw(); } requestAnimationFrame(loop); return api;
 })();
