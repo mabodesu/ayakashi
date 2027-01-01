@@ -207,7 +207,7 @@ function bossStep() {
   }
 }
 const CALL = 116; // 幕の名前を見せてから、この残り時間で「討伐開始」と叫ぶ
-function stageClear() { if (!G.auto) Tsuzuki.set(G.stage, null); G.state = 'clear'; G.t = 0; Snd.announce('clear'); G.prize = PRIZE[G.falls] || 0; G.pure = G.hurts ? 0 : PURE; G.heldP = heldPrize(); G.score += G.heldP + G.prize + G.pure; const v = G.score - G.base, b = stageBest(); G.record = v > b; G.stageTop = Math.max(v, b); try { localStorage.setItem('ayakashi-best2-' + (G.stage + 1), G.stageTop); } catch (e) {} (G.tops = G.tops || [])[G.stage] = G.stageTop; saveBest(); }
+function stageClear() { if (!G.auto) Tsuzuki.set(G.stage, null); G.state = 'clear'; G.t = 0; if (st.koe) Snd.play('donden'); else Snd.announce('clear'); G.prize = PRIZE[G.falls] || 0; G.pure = G.hurts ? 0 : PURE; G.heldP = heldPrize(); G.score += G.heldP + G.prize + G.pure; const v = G.score - G.base, b = stageBest(); G.record = v > b; G.stageTop = Math.max(v, b); try { localStorage.setItem('ayakashi-best2-' + (G.stage + 1), G.stageTop); } catch (e) {} (G.tops = G.tops || [])[G.stage] = G.stageTop; saveBest(); }
 // 点数のきまり: 幕ごとに数え、一度も倒れずに討った時だけ最高得点に届く。倒れるたびに褒美が減る。
 // 倒した妖怪は出直さず、飛び道具を斬る点にも上限があるので、倒れて粘っても点は増えない
 // 倒した点は、武運(foes4.js)の倍率がかかって大きくなる。数え方を変えたので、前の数え方の記録とは置き場所を分けてある
