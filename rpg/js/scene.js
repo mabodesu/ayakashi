@@ -74,6 +74,14 @@ const Scene = (() => {
     yasuke: { z: 1.5, face: [2, -20], w: 15, neko: true, draw: neko('yasuke') }, machi1: { z: 1.4, face: [2, -20], w: 14, neko: true, draw: neko('machi1') }, machi2: { z: 1.4, face: [2, -20], w: 14, neko: true, draw: neko('machi2') },
     hidaru: { z: .94, face: [3, -98], w: 58, glow: '#8060c0', kao: [-32, -136, 68], draw: (g, f, T) => drawHidaruHD(g, { s: f.men || 0, k: f.s === 1 ? 1 : 0, st: f.s, yasu: f.yasu }, T) }
   });
+  // 巻物「川上と川下」の敵
+  Object.assign(ART, {
+    hibigame: { z: 1.35, face: [14, -24], w: 30, kao: [6, -46, 48], draw: (g, f, T) => drawHibigameHD(g, { s: f.s }, T) },
+    kagerou: { z: 1.35, face: [0, -34], w: 20, kao: [-24, -58, 48], draw: (g, f, T) => drawKagerouHD(g, { s: f.s }, T) },
+    hinamazu: { z: 1.3, face: [20, -20], w: 32, kao: [-2, -44, 50], draw: (g, f, T) => drawHinamazuHD(g, { s: f.s }, T) },
+    kanta: { z: 1.55, face: [2, -20], w: 14, neko: true, draw: neko('kanta') }, kamiwaka: { z: 1.45, face: [2, -20], w: 14, neko: true, draw: neko('kamiwaka') }, shimowaka: { z: 1.45, face: [2, -20], w: 14, neko: true, draw: neko('shimowaka') },
+    hiderigami: { z: .94, face: [0, -84], w: 46, glow: '#e07030', kao: [-40, -140, 80], draw: (g, f, T) => drawHiderigamiHD(g, { s: f.men || 0, st: f.s, yasu: f.yasu }, T) }
+  });
   // 巻物「よくできた小判」の敵
   Object.assign(ART, {
     gamaguchi: { z: 1.35, face: [0, -24], w: 26, kao: [-27, -50, 54], draw: (g, f, T) => drawGamaguchiHD(g, { s: f.s }, T) },
@@ -98,7 +106,7 @@ const Scene = (() => {
     tatsu: { z: 1.55, face: [2, -20], w: 15, neko: true, draw: (g, f, T) => neko('tatsu')(g, f, T) }, hikeshi: { z: 1.45, face: [2, -20], w: 14, neko: true, draw: neko('hikeshi') },
     modashi: { z: .98, face: [3, -56], w: 54, glow: '#a06830', kao: [-42, -128, 88], draw: (g, f, T) => drawModashiHD(g, { s: f.men || 0, k: f.s === 1 ? 1 : 0, st: f.s, yasu: f.yasu }, T) }
   });
-  const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, chain: 0, trail: 0, split: 0, old: [] });
+  const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, sq: 1, chain: 0, trail: 0, split: 0, old: [] });
   const mkFoe = (art, n, x, y) => { const A = ART[art]; return { art, n, A, x, y, s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0, men: 0, at: 0, z: 0, rot: 0, sq: 1, chain: 0 }; };
   let cats = [], foes = [], aim = -1;
   const face = i => { const f = foes[i] || foes[0], A = f.A; return [f.x + f.dx + A.face[0] * A.z, f.y + A.face[1] * A.z]; };
@@ -119,7 +127,7 @@ const Scene = (() => {
     hama(q) { umiB(q); hpine(q, 16, 118, 84, 7, .1); hpine(q, 366, 116, 92, 4, -.12); },
     sakai(q) { umiB(q, 0); const keep = MAE; MAE = [p => { shirokabe(p, -10, 150, -10, 150); kuraHD(p, 262, 104, '蔵'); hfence(p, 150, 262, 30); hcrate(p, 12, GY - 26); }]; q.save(); q.translate(0, -84); MAE[0](q); q.restore(); MAE = keep; BG.tsuchi(q); },
     funa(q) { sokoE(q, 0, VW, 112, 3); tawaraE(q, 6, 116, 3); tawaraE(q, 306, 116, 2); for (const x of [96, 290]) { glowAt(q, '#ffa040', x, 62, 56, .5); hlantern(q, x, 50); } const r = rng(4); hwood(q, 0, 110, VW, VH - 110, '#84604a', '#241824', r, 46); for (let y = 120, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(16,6,12,.55)'; q.fillRect(0, y, VW, 1); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.55)'); q.fillRect(0, 0, VW, VH); },
-    fukiya: BG10.fukiya, ichomachi: BG10.ichomachi, kuramae: BG10.kuramae, idosoko: BG9.idosoko, nagaame: BG9.nagaame, idobata: BG9.idobata, yukashita: BG8.yukashita, kazami: BG8.kazami, kaji: BG8.kaji, tawara: BG7.tawara, tawarahiru: BG7.tawarahiru, komegura: BG7.kura, tera: BG6.tera, mibu: BG6.mibu, kawara: BG6.kawara, kyogen: BG6.kyogen, yami: BG5.yami, tsuji: BG5.tsuji, chika: BG5.chika, okuno: BG5.okuno, kaido: BGkaido, seki: BGseki, touge: BGtouge,
+    karakawa: BG11.karakawa, tanbo: BG11.tanbo, wakeishi: BG11.wakeishi, fukiya: BG10.fukiya, ichomachi: BG10.ichomachi, kuramae: BG10.kuramae, idosoko: BG9.idosoko, nagaame: BG9.nagaame, idobata: BG9.idobata, yukashita: BG8.yukashita, kazami: BG8.kazami, kaji: BG8.kaji, tawara: BG7.tawara, tawarahiru: BG7.tawarahiru, komegura: BG7.kura, tera: BG6.tera, mibu: BG6.mibu, kawara: BG6.kawara, kyogen: BG6.kyogen, yami: BG5.yami, tsuji: BG5.tsuji, chika: BG5.chika, okuno: BG5.okuno, kaido: BGkaido, seki: BGseki, touge: BGtouge,
     // 竹林の山道
     yama(q) { const s = hsky2(), f = hfar2(); di(q, s, 0, 0); di(q, f, -120, -52, 640, 150); di(q, moriT(), -90, -52, 640, 150); for (const c of [s, f]) c.c.width = c.c.height = 0; const r = rng(12); for (let i = 0; i < 26; i++) { const x = i < 13 ? i * 11 + r() * 8 - 8 : 262 + (i - 13) * 11 + r() * 8; takeHD(q, x, 101 + r() * 6, 130, i, .7 + r() * .5); } BG.tsuchi(q); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#b8d8c8'; q.fillRect(0, 98, VW, VH); q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 46; i++) { const x = r() * VW, y = 102 + r() * r() * 108; q.save(); q.translate(x, y); q.rotate(r() * 3); ell(q, 0, 0, 4, .9); fs(q, i % 3 ? 'rgba(110,170,110,.55)' : 'rgba(216,208,120,.5)'); q.restore(); } },
     // 古い経蔵。棚には、字の消えた巻物
@@ -130,8 +138,9 @@ const Scene = (() => {
   const shadow = (x, y, w) => { g.fillStyle = 'rgba(10,6,30,.42)'; ell(g, x, y, w, w * .2); g.fill(); };
 
   // 猫の絵だけ。影分身と残像にも使う
-  const nekoE = (c, x, y, a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y - 15); g.rotate(c.rot); g.translate(0, 15); g.scale(-1, 1); drawCatHD(g, { leg: c.leg, anim: T * .32 % 8, arm: c.hurt ? 'hurt' : c.arm, at: c.at, chain: c.chain, t: T + c.i * 47, who: c.who, flip: true, key: 'rpg' + c.i }); g.restore(); };
+  const nekoE = (c, x, y, a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y - 15); g.rotate(c.rot); g.translate(0, 15); g.scale(-(c.sq || 1), 1); drawCatHD(g, { leg: c.leg, anim: T * .32 % 8, arm: c.hurt ? 'hurt' : c.arm, at: c.at, chain: c.chain, t: T + c.i * 47, who: c.who, flip: true, key: 'rpg' + c.i }); g.restore(); };
   function drawCat(c) {
+    if (c.hide) return; // 技の絵のほうで、代わりに描いている間
     const x = c.x + c.dx - c.step, y = c.y + c.dy - c.z; shadow(x, y + c.z + .5, 15 * (1 - Math.min(.5, c.z / 110)));
     c.old.forEach(([X, Y], i) => nekoE(c, X, Y, .1 + i * .07)); if (c.split > 1) for (const s of [-1, 1]) nekoE(c, x + s * c.split, y + 3, .5); if (c.glow) { g.save(); g.globalCompositeOperation = 'lighter'; glowAt(g, c.glow, x, y - 18, 34, .45 + Math.sin(T / 9) * .12); g.restore(); }
     if (on === c.i || pick && !c.down) { const a = .55 + Math.sin(T / 10) * .3; g.save(); g.globalAlpha = a; ell(g, x, c.y + .5, 17, 4); fs(g, null, '#ffd870', 1.3); g.restore(); }
@@ -139,7 +148,7 @@ const Scene = (() => {
     g.save(); g.translate(x + 6, y - 3); g.rotate(1.45); g.globalAlpha = .8; g.scale(-1, 1); drawCatHD(g, { leg: c.leg, anim: 0, arm: 'hurt', at: c.at, t: T + c.i * 47, who: c.who, flip: true, key: 'rpg' + c.i }); g.restore();
   }
   function drawFoe(f, i) {
-    if (f.gone >= 1) return; const A = f.A, z = A.z, x = f.x + f.dx + (f.hit ? Math.sin(f.hit * 2.2) * 2.4 : 0), hot = f.s === 1; g.save(); g.globalAlpha = 1 - f.gone; shadow(x + (A.sx || 0) * z, f.y + 1, A.w * z * (1 - Math.min(.5, f.z / 110)));
+    if (f.gone >= 1 || f.hide) return; const A = f.A, z = A.z, x = f.x + f.dx + (f.hit ? Math.sin(f.hit * 2.2) * 2.4 : 0), hot = f.s === 1; g.save(); g.globalAlpha = 1 - f.gone; shadow(x + (A.sx || 0) * z, f.y + 1, A.w * z * (1 - Math.min(.5, f.z / 110)));
     if (A.glow || hot) { const [, fy] = A.face; g.save(); g.globalCompositeOperation = 'lighter'; glowAt(g, hot ? '#ff5030' : A.glow, x + (A.sx || 0), f.y + fy * z - f.z, (A.w + 11) * z, hot ? .5 + Math.sin(T / 5) * .2 : .22); g.restore(); }
     g.save(); g.translate(x, f.y - (A.up || 0) * z * (f.s === 3 ? .5 : 1) - f.z); if (f.rot) { g.translate(0, A.face[1] * z); g.rotate(f.rot); g.translate(0, -A.face[1] * z); } if (f.s === 3 && f.art !== 'oboro' && f.art !== 'menrei' && !A.neko) g.rotate(-.18); g.scale(z * f.sq, z); A.draw(g, f, T + i * 31); g.restore(); g.restore();
     if (aim === i && foes.filter(q => !q.gone).length > 1) { const [X, Y] = face(i), b = Math.abs(Math.sin(T / 12)) * 3, y = Y - 26 * z - b; polyP(g, [[X, y + 9], [X - 7, y], [X + 7, y]]); fs(g, grad(g, 0, y, 0, y + 9, '#fff6b8', '#ffb030'), '#2a1020', 1.2); }
