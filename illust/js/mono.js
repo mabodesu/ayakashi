@@ -9,10 +9,12 @@ const MONO = [
   ['城の上には、夜の明けない楼があった。', '明かりと歌で、いつまでもにぎやかだ。', '城のあるじは、ひとりの夜がこわいのだという。', '仲間を迎えに、上の階へ。'],
   ['明かりが消え、歌もやんだ。', 'さらわれた猫は、みんな無事だった。', '「あの方は、ずっと泣いているのです」', '月の大屋根へ。この長い夜を、終わらせに。']
 ];
+MONO.ura = ['江戸に、おだやかな朝がもどったころ。', '屯所に、一通の果たし状がとどいた。', '差出人の名はない。肉球の印が、ふたつ。', '待つのは京の都、夜桜の橋の上。'];
+MONO.uraEnd = ['二匹は刀と鉄砲をおさめ、からからと笑った。', '「時代が変わっても、猫は猫じゃ」', '「つぎは、ひなたぼっこで勝負だ」', '夜桜の下、六匹の笑い声がひびいた。'];
 const MOL = 200, MOB = { x: 306, y: 2, w: 76, h: 26 }; // 一つの言葉の長さ、「とばす」の場所
-function monoOpen() { if (G.auto && !G.monoOn || !MONO[G.stage]) return; G.mono = { n: 0, t: 0, T: 0, end: 0 }; G.state = 'mono'; G.t = 0; }
+function monoOpen(k = st.mk || G.stage, fin = null) { if (G.auto && !G.monoOn || !MONO[k]) return; G.mono = { k, fin, n: 0, t: 0, T: 0, end: 0 }; G.state = 'mono'; G.t = 0; }
 function monoStep(k, hit) {
-  const M = G.mono, L = MONO[G.stage]; M.t++; M.T++; if (M.end) { if (++M.end > 26) { G.mono = null; G.state = 'play'; G.t = 0; Snd.play('start'); } return; }
+  const M = G.mono, L = MONO[M.k]; M.t++; M.T++; if (M.end) { if (++M.end > 26) { G.mono = null; G.state = 'play'; G.t = 0; if (M.fin) M.fin(); else Snd.play('start'); } return; }
   const go = hit('fire') || hit('jump') || hit('start'); if (M.T > 16 && hit('bomb')) { M.end = 1; Snd.play('pick'); return; }
   if (M.T === 4) Snd.play('pick'); if (M.T > 20 && go && M.t > 8 || M.t > MOL + (M.n === L.length - 1 ? 40 : 0)) { if (M.n < L.length - 1) { M.n++; M.t = 0; if (go) Snd.play('drip'); } else { M.end = 1; } }
 }

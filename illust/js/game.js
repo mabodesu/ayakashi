@@ -17,7 +17,7 @@ function newGame(who, stage = G.start || 0, keep = null) {
   G.caps = st.captives.map(([x, y, item, v, ori]) => ({ cage: ori ? CAGE : 0, x, y: y === 'roof2' ? roof(x) : y, item, v, s: 0, t: 0 }));
   G.barrels = st.barrels.map((x, i) => ({ x, hp: 2, i }));
   for (const p of st.platforms) if (p.sink) p.sink = 0;
-  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora(); if (st.ya) startYashiki(); if (st.mt) startFes(); if (st.si) startShiro(); if (st.yu) startYu(); G.yo = G.ry = null; if (st.bk) startBake();
+  startExtras(roof, keep); startMichi(); startSuke(); if (st.sky) startSora(); if (st.ya) startYashiki(); if (st.mt) startFes(); if (st.si) startShiro(); if (st.yu) startYu(); G.yo = G.ry = null; if (st.bk) startBake(); if (st.ex) st.ex.start();
   Snd.play('start');
 }
 function fx(type, x, y, o = {}) { G.fx.push({ type, x, y, vx: 0, vy: 0, t: 0, life: 20, ...o }); }
@@ -106,7 +106,7 @@ function slashBox() { const p = G.pl, w = 38 + p.C.reach + (p.arm === 'slash' &&
 // 攻撃が当たる相手の一覧
 function targets() {
   if (st.si) return siTargets();
-  if (st.bk) return G.ry ? [] : G.boss ? bakeTargets(G.boss) : []; const L = []; if (st.yu) { L.push(...yuTargets()); if (G.boss) return L.concat(yuBossT(G.boss)); }
+  if (st.ex) return st.ex.targets(); if (st.bk) return G.ry ? [] : G.boss ? bakeTargets(G.boss) : []; const L = []; if (st.yu) { L.push(...yuTargets()); if (G.boss) return L.concat(yuBossT(G.boss)); }
   for (const e of G.en) { const b = ebox(e); if (b.x + b.w > G.cam - 4 && b.x < G.cam + VW + 4) L.push({ ref: e, box: b, hit: (d, dir) => { const low = FOES[e.type].low && G.pl.crouch && d < 8; if (low) { d *= 3; e.lowHit = 1; } if (e.guard && d < 8 && !low) { if (FOES[e.type].low && !e.hint) { e.hint = 1; fx('msg', e.x, e.y - 72, { s: '足もとを払え', vy: -.2, life: 80, size: 24 }); } if (G.time - (e.gq ?? -9) > 5) { e.gq = G.time; Snd.play('clang'); for (let i = 0; i < 5; i++) fx('spark', e.x - dir * 16, e.y - 24, { vx: -dir * R0() * 4, vy: (R0() - .6) * 3, life: 16 }); } return; } e.hp -= d * (e.soft ? 2 : 1); e.flash = 5; if (!FOES[e.type].air && !FOES[e.type].heavy) e.x += dir * 2; if (e.hp <= 0) killE(e); else { Snd.play('hit'); voiceHit(e); } } }); }
   for (const b of G.barrels) L.push({ ref: b, box: { x: b.x - 9, y: GY - 26, w: 18, h: 26 }, hit: d => { b.hp -= d; Snd.play('hit'); if (b.hp <= 0) breakBarrel(b); } });
   if (st.yu) return L.concat(cageTargets());
@@ -217,7 +217,7 @@ function bossDie() { const B = G.boss; if (B.dying) return; Zukan.add(bossName(B
 function saveBest() { G.best = Math.max(G.best, G.score); try { localStorage.setItem('ayakashi-il-best2', G.best); } catch (e) {} }
 
 function stepWorld() {
-  const p = G.pl; if (st.yu) yuWorld(); else if (st.bk) bkWorld(); else {
+  const p = G.pl; if (st.yu) yuWorld(); else if (st.bk) bkWorld(); else if (st.ex) st.ex.world(); else {
   // カメラと敵の出現
   const w = (G.lay ? st[G.lay].waves : st.waves)[G.waveI]; camStep(p, w); spawnStep();
   if (!G.wave && w && G.cam >= w.cam - .5) { G.wave = { cam: w.cam, t: 0, i: 0, list: w.list }; Snd.play('moan'); }
@@ -247,7 +247,7 @@ function step(k) {
   if (G.state === 'title') { if (hit('left') || hit('right')) { Lang.set(!Lang.en); Snd.play('pick'); } if (hit('start') || hit('fire') || hit('jump')) { G.state = 'select'; G.t = 0; Snd.play('pick'); } }
   else if (G.state === 'select') {
     if (hit('left')) { G.sel = (G.sel + 3) % 4; Snd.play('pick'); Snd.nanori(G.sel); } if (hit('right')) { G.sel = (G.sel + 1) % 4; Snd.play('pick'); Snd.nanori(G.sel); }
-    if (hit('up') || hit('down')) { G.start = ((G.start || 0) + (k.up ? STAGES.length - 1 : 1)) % STAGES.length; Snd.play('pick'); }
+    if (hit('up') || hit('down')) { G.start = ((G.start || 0) + (k.up ? openN() - 1 : 1)) % openN(); Snd.play('pick'); }
     if (G.t > 10 && (hit('start') || hit('fire') || hit('jump'))) Snd.nanori(G.sel, 1), keikoSeen ? (Tsuzuki.get(G.start || 0) !== null ? (G.state = 'jizo', G.t = 0) : (newGame(G.sel), monoOpen())) : keikoStart(G.sel, true);
   } else if (G.state === 'jizo') { if (G.t > 12 && (hit('start') || hit('fire'))) fromJizo(G.sel, G.start || 0, Tsuzuki.get(G.start || 0)); else if (G.t > 12 && hit('jump')) newGame(G.sel), monoOpen(); else if (hit('bomb')) toMenu('select');
   } else if (G.state === 'play') {

@@ -102,7 +102,7 @@ const Tsuzuki = {
 // お地蔵さまから始める。途中からなので、「倒れずに」「傷なし」の褒美は付かない
 function fromJizo(who, stage, i) { const got = Tsuzuki.cats()[stage]; jizoGo(who, stage, i); if (Array.isArray(got)) { G.got = got.filter((n, k) => n >= 0 && n < st.captives.length && got.indexOf(n) === k); G.held = G.got.length; G.caps = G.caps.filter(c => !G.got.includes(c.slot)); } }
 function jizoGo(who, stage, i) {
-  newGame(who, stage); if (st.mt) return fesFrom(i + 1); if (st.si) return siFrom(i + 1); if (st.yu) return yuFrom(i + 1); if (st.bk) return bkFrom(i + 1); const x = st.jizo[i], p = G.pl; Object.assign(p, { x, safe: x }); G.cam = clamp(x - 150, 0, st.bossX - VW); G.pc = G.cam; G.falls = 1; G.hurts = 1; for (let j = 0; j <= i; j++) G.jz[j] = 1; G.waveI = st.waves.filter(w => w.cam < G.cam).length; G.hzI = st.haz.filter(h => h[0] < G.cam).length; for (const s of st.spawns) if ((s[3] || s[0] + VW) < G.cam) G.sd.add(s);
+  newGame(who, stage); if (st.mt) return fesFrom(i + 1); if (st.si) return siFrom(i + 1); if (st.yu) return yuFrom(i + 1); if (st.bk) return bkFrom(i + 1); if (st.ex) return st.ex.from(i + 1); const x = st.jizo[i], p = G.pl; Object.assign(p, { x, safe: x }); G.cam = clamp(x - 150, 0, st.bossX - VW); G.pc = G.cam; G.falls = 1; G.hurts = 1; for (let j = 0; j <= i; j++) G.jz[j] = 1; G.waveI = st.waves.filter(w => w.cam < G.cam).length; G.hzI = st.haz.filter(h => h[0] < G.cam).length; for (const s of st.spawns) if ((s[3] || s[0] + VW) < G.cam) G.sd.add(s);
   if (st.ya) for (const R of G.yr) if (R.x < x) { R.st = 2; R.op = 1; R.open = true; G.solved++; }
 }
 {

@@ -94,7 +94,7 @@ function layStep() {
 const layName = l => l === 'up' ? (st.sea ? '雲の道' : '屋根の空') : st.down.water ? '水の底' : '地下の水路';
 // 猫の動ける横の範囲。地下は岩の壁、水の中は岩の天井がある
 function wallStep(p) {
-  if (st.ya) return yaWall(p); if (st.yu) return yuWall(p); if (st.bk) return bkWall(p);
+  if (st.ya) return yaWall(p); if (st.yu) return yuWall(p); if (st.bk) return bkWall(p); if (st.ex) return st.ex.wall(p);
   if (G.room) { p.x = clamp(p.x, 16, VW - 16); if (G.room.water && p.y < 70) { p.y = 70; p.vy = Math.max(p.vy, 0); } return; }
   if (G.lay !== 'down') return; const L = st.down; p.x = clamp(p.x, Math.max(G.cam + 12, L.x0 + 12), L.x1 - 12);
   if (!L.water) return; const open = x => st.pits.some(([a, b]) => x > a + 8 && x < b - 8) || st.climbs.some(c => c.k === 'ido' && Math.abs(c.x - x) < 12);
