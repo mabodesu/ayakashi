@@ -17,6 +17,16 @@ const Scene = (() => {
     menrei: { z: 1.34, face: [2, -42], w: 32, glow: '#b070e0', draw: (g, f, T) => { hc('m7me4', () => hs(40, 46, () => { }, 1)); drawMenreiHD(g, { s: f.s === 3 ? 4 : f.men || 0, k: 0 }, T); if (f.s === 3) { g.save(); g.translate(30, -8); g.rotate(1.2); di(g, men7(f.men || 0), -15, -17, 30, 34.5); g.restore(); } } },
     gonbei: { z: 1.3, face: [2, -20], w: 15, draw: neko('gonbei') }, iwamaru: { z: 1.6, face: [2, -20], w: 17, draw: neko('iwamaru') }
   };
+  const ato = (f, T) => { if (f.s0 !== f.s) { f.s0 = f.s; f.t0 = T; } return T - f.t0; }; // 今の形になってからのコマ数
+  Object.assign(ART, {
+    ittan: { z: 1.3, face: [2, -4], w: 22, up: 30, kao: [-22, -24, 44], draw: yo('ittan', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s }))) },
+    tsurube: { z: 1.0, face: [2, -25], w: 24, kao: [-34, -58, 68], draw: yo('tsurube', (f, T) => (f.e ||= { k: 0 }, Object.assign(f.e, { t: T, s: f.s, k: ato(f, T) }))) },
+    nuri: { z: 1.16, fz: .95, face: [2, -42], w: 26, kao: [-24, -72, 48], draw: (g, f, T) => { HFOE.nuri(g, { t: T, s: f.s === 1 ? 1 : 0, k: Math.min(30, ato(f, T)) }, 0); if (f.e2 !== undefined) kabeE(g, f.e2); } },
+    nezumi: { z: 1.7, face: [3, -11], w: 12, kao: [-14, -24, 30], draw: (g, f, T) => drawSumiNezumi(g, T, 0, f.s) },
+    byobu: { z: 1.3, face: [3, -32], w: 20, kao: [-26, -60, 54], draw: yo('byobu', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 3 ? 3 : f.s, k: Math.min(30, ato(f, T)) }))) },
+    yoimaru: { z: 1.34, face: [2, -20], w: 15, glow: '#7050c0', neko: true, draw: neko('yoimaru') },
+    tesso: { z: 1.62, face: [3, -34], w: 24, glow: '#6070a0', kao: [-20, -66, 52], draw: (g, f, T) => drawTessoHD(g, { s: f.s === 2 ? 2 : f.s === 1 && f.te ? 1 : 0, t: 18 }, T) }
+  });
   const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, chain: 0, trail: 0, split: 0, old: [] });
   const mkFoe = (art, n, x, y) => { const A = ART[art]; return { art, n, A, x, y, s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0, men: 0, at: 0, z: 0, rot: 0, sq: 1, chain: 0 }; };
   let cats = [], foes = [], aim = -1;
@@ -28,12 +38,16 @@ const Scene = (() => {
     di(q, hsky(), 0, 0); const f = hfar(), m = hmid(); q.drawImage(f.c, -150, -66, f.w, f.h); q.drawImage(m.c, -40, -84, m.w, m.h);
     for (const c of [f, m]) c.c.width = c.c.height = 0;
     q.save(); q.translate(0, -84); MAE[0](q); q.restore();
-    q.fillStyle = grad(q, 0, 98, 0, VH, '#4a3a70', [.25, '#3a2e62'], [1, '#1c1640']); q.fillRect(0, 98, VW, VH - 98); const r = rng(8);
+    BG.tsuchi(q); }, tsuchi(q) { q.fillStyle = grad(q, 0, 98, 0, VH, '#4a3a70', [.25, '#3a2e62'], [1, '#1c1640']); q.fillRect(0, 98, VW, VH - 98); const r = rng(8);
     for (let i = 0; i < 420; i++) { const d = Math.pow(r(), 1.5), y = 99 + d * (VH - 99), x = r() * VW, w = (1.5 + r() * 4) * (.5 + d * 1.6); q.globalAlpha = .1 + r() * .16; ell(q, x, y, w, w * .22); fs(q, r() < .5 ? '#a890d0' : '#0e0a28'); } q.globalAlpha = 1;
     q.fillStyle = rgrad(q, 44, 104, 4, 90, 'rgba(255,170,90,.34)', 'rgba(255,150,80,0)'); q.fillRect(0, 98, VW, 90); q.fillStyle = rgrad(q, 340, 104, 4, 90, 'rgba(255,170,90,.34)', 'rgba(255,150,80,0)'); q.fillRect(0, 98, VW, 90);
     q.fillStyle = grad(q, 0, 92, 0, 106, 'rgba(190,120,170,0)', [.5, 'rgba(190,120,170,.3)'], [1, 'rgba(190,120,170,0)']); q.fillRect(0, 92, VW, 14);
   },
     ura(q) { const keep = MAE; MAE = [q => { shirokabe(q, -10, 240, -10, 240); kuraHD(q, 210, 92, '蔵'); hfence(q, 300, 394, 34); hcrate(q, 40, GY - 26); hcrate(q, 68, GY - 26); hbark(q, 150, rng(150)); }]; BG.machi(q); MAE = keep; },
+    // 竹林の山道
+    yama(q) { const s = hsky2(), f = hfar2(); di(q, s, 0, 0); di(q, f, -120, -52, 640, 150); di(q, moriT(), -90, -52, 640, 150); for (const c of [s, f]) c.c.width = c.c.height = 0; const r = rng(12); for (let i = 0; i < 26; i++) { const x = i < 13 ? i * 11 + r() * 8 - 8 : 262 + (i - 13) * 11 + r() * 8; takeHD(q, x, 101 + r() * 6, 130, i, .7 + r() * .5); } BG.tsuchi(q); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#b8d8c8'; q.fillRect(0, 98, VW, VH); q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 46; i++) { const x = r() * VW, y = 102 + r() * r() * 108; q.save(); q.translate(x, y); q.rotate(r() * 3); ell(q, 0, 0, 4, .9); fs(q, i % 3 ? 'rgba(110,170,110,.55)' : 'rgba(216,208,120,.5)'); q.restore(); } },
+    // 古い経蔵。棚には、字の消えた巻物
+    kyozo(q) { const r = rng(9); q.fillStyle = '#140c1a'; q.fillRect(0, 0, VW, 110); for (let i = 0; i < 5; i++) kyodana(q, -14 + i * 84, -6, 78, 110, i); q.fillStyle = grad(q, 0, 0, 0, 110, 'rgba(14,8,30,.25)', 'rgba(14,8,30,.62)'); q.fillRect(0, 0, VW, 110); hwood(q, 0, 108, VW, VH - 108, '#7c6450', '#241a26', r, 32); for (let y = 118, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(20,8,14,.5)'; q.fillRect(0, y, VW, .9); } for (let i = 0; i < 9; i++) kyomaki(q, 14 + i * 44 + r() * 14, 114 + r() * 88, .8 + r() * .5, r() * 6, i); for (const [x, y] of [[40, 128], [340, 128]]) { glowAt(q, '#ffa040', x, y - 14, 60, .55); hlantern(q, x, y - 24); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.6)'); q.fillRect(0, 0, VW, VH); },
     kura(q) { const r = rng(9); di(q, naraku(), 0, -58, 480, 184); q.fillStyle = 'rgba(14,6,26,.34)'; q.fillRect(0, 0, VW, 110); for (let i = 0; i < 15; i++) { const x = 12 + i * 26 + r() * 6, y = 22 + (i * 37 % 46); q.globalAlpha = .9; di(q, men7(i % 4), x - 9, y, 18, 20.7); } q.globalAlpha = 1; q.fillStyle = grad(q, 0, 84, 0, 112, 'rgba(10,4,20,0)', 'rgba(10,4,20,.6)'); q.fillRect(0, 84, VW, 28);
       hwood(q, 0, 108, VW, VH - 108, '#8c5c44', '#2c1a24', r, 32); for (let y = 118, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(20,8,14,.5)'; q.fillRect(0, y, VW, .9); } for (const [x, y] of [[40, 128], [340, 128]]) { glowAt(q, '#ffa040', x, y - 14, 60, .55); hlantern(q, x, y - 24); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.6)'); q.fillRect(0, 0, VW, VH); }
   };
@@ -102,7 +116,7 @@ const Scene = (() => {
     fly(kind, i, to, n = 15) { const c = cats[i], x0 = c.x - 16, y0 = c.y - 20, [x1, y1] = face(to), arc = kind === '爆' ? 34 : kind === '弓' ? 10 : 0; return over(n, u => { const x = lerp(x0, x1, u), y = lerp(y0, y1, u) - Math.sin(u * Math.PI) * arc; g.translate(x, y); TAMA[kind](x, y, Math.atan2(y1 - y0 - Math.cos(u * Math.PI) * arc * 3, x1 - x0), u); }); },
     // 戦いの支度。who は猫の番号の配列、arts は敵の絵の名の配列
     reset(who = [0, 1, 2, 3], arts = ['oboro']) { fx = []; cut = null; on = aim = -1; pick = false; dark = flash = shake = turn = 0; cats = who.map((w, i) => mkCat(who.length > 1 ? HOME[i] : HOME1, i, w)); foes = arts.map((a, i) => a === 'oboro' ? mkFoe(a, i, 86, 150) : arts.length > 1 ? mkFoe(a, i, [176, 138, 100][i], [138, 166, 136][i]) : mkFoe(a, i, 142, 156)); },
-    g, T: () => T, calm, ART };
+    g, T: () => T, calm, ART, BG, view0: () => view, mae(fn, n) { const k = MAE; MAE = [fn]; try { return n(); } finally { MAE = k; } } };
   // 画面の更新が速い端末でも、1秒に60コマで進める
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(100, t - (last || t)); last = t; acc += dt * api.speed * .06; let n = 0; while (acc >= 1 && n++ < 12) { acc--; tick(); } if (acc > 1) acc = 0; draw(); } requestAnimationFrame(loop); return api;
 })();

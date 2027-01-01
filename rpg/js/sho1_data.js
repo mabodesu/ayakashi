@@ -30,6 +30,6 @@ const Sho1 = (() => {
   };
   for (const k in TEKI) TEKI[k].id = k;
   const teki = ks => ks.map(k => TEKI[k]);
-  return { WAZA, NEED, SOUBI, TEKI, teki, level, zeami, hpAt, spAt, atkAt };
+  return { who: 0, name: '世阿弥', ougi: '乱れ舞', hero: zeami, WAZA, NEED, SOUBI, TEKI, teki, level, zeami, hpAt, spAt, atkAt };
 })();
 if (typeof module !== 'undefined') module.exports = Sho1;

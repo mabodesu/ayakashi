@@ -92,5 +92,5 @@ const Waza = (() => {
   };
   const kiru = (B, n = 0) => { B.chain = n; B.s = 2; B.at = 17; };
   const ware = (x, y) => S.add(46, u => { const q = Math.min(1, u * 5); g.globalAlpha = fade(u, 2); for (const s of [-1, 1]) for (const [h, L] of [[2, 40], [6, 26], [-2, 30]]) fude(g, [[x, y], [x + s * L * .4 * q, y + h * .2 + 2], [x + s * L * .7 * q, y + h * .8 - 1], [x + s * L * q, y + h]], 2.6, '#0c0618', 1, .05); });
-  return { cat, foe };
+  return { cat, foe, H: { snd, light, anim, at, fade, star, ring, sen, kemu, suna, kage, free, cut, go, foot, tama, kami, by, mune, hop, kiru, ware } }; // H は、章ごとの技のファイル(waza2.js)でも使う道具
 })();
