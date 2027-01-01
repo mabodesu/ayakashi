@@ -1,7 +1,7 @@
 // 話す、選ぶ、知らせる、持ち物と店の画面
 const Talk = (() => {
   const { $, el, app, snd, moveFocus } = RPG, box = $('#talk'), sleep = ms => new Promise(r => setTimeout(r, ms));
-  const NAMES = { 0: '世阿弥', 1: '雪舟', shisho: '師匠', kotetsu: '小鉄', osome: 'お染', ofuku: '団子屋 お福', hinoban: '火の番', kyaku1: '芝居好きの客', kyaku2: '荷運び', gonbei: '浪人 権兵衛', iwamaru: '門番 岩丸', yakusha: '役者', amano: '天邪鬼', oshou: '和尚', koume: '小梅', ofude: '筆屋 お筆', gen: '石切り 源', hikyaku: '飛脚', kamisuki: '紙すき', yoimaru: '黒足袋の宵丸', tesso: '鉄鼠', nuri: '塗壁', namida: '涙の鼠', menrei: '面霊気', menrei1: '怒りの面', menrei2: '悲しみの面', menrei3: '笑いの面' };
+  const NAMES = { 0: '世阿弥', 1: '雪舟', 2: '利休', chata: '茶太', oren: '葉屋 お蓮', nihei: '船頭 仁平', omatsu: '火消し おまつ', zenbei: '隠居 善兵衛', oyu: 'お夕', yugiri: '黒足袋の夕霧', banzo: '木戸番 番三', bun: '分福', bunyasu: '分福', mame: '豆狸', shisho: '師匠', kotetsu: '小鉄', osome: 'お染', ofuku: '団子屋 お福', hinoban: '火の番', kyaku1: '芝居好きの客', kyaku2: '荷運び', gonbei: '浪人 権兵衛', iwamaru: '門番 岩丸', yakusha: '役者', amano: '天邪鬼', oshou: '和尚', koume: '小梅', ofude: '筆屋 お筆', gen: '石切り 源', hikyaku: '飛脚', kamisuki: '紙すき', yoimaru: '黒足袋の宵丸', tesso: '鉄鼠', nuri: '塗壁', namida: '涙の鼠', menrei: '面霊気', menrei1: '怒りの面', menrei2: '悲しみの面', menrei3: '笑いの面' };
   let key = null, depth = 0, said = 0;
   const open = () => { depth++; app.classList.add('talking'); }, close = () => { if (!--depth) app.classList.remove('talking'); };
   // 一言。文字を順に出し、押すと全部出て、もう一度押すと進む。who が null なら地の文
@@ -30,7 +30,7 @@ const Talk = (() => {
     R.append(col(`${D.name} ${c.lv}段`, [li(`体力 ${c.hp} / ${c.max}`, `技力 ${c.sp} / ${c.spMax}`), li(`攻撃 ${c.atk}`, next ? `次の段まで、経験があと${next - d.exp}` : 'この章で上がれる、いちばん上の段'), ...c.skills.map(s => li(s.name, `${s.note}(技${s.cost})`)), ...(d.ougi ? [li('奥義 ' + D.ougi, '気が満ちると使える')] : []), ...Object.keys(d.eq).map(k => li(D.SOUBI[k].name, D.SOUBI[k].note))]),
       col(`道具(${d.mon}文)`, [...Object.entries(Battle.ITEMS).map(([id, o]) => li(`${o.name} ${d.bag[id] || 0}個`, o.note + (o.kiai ? '。戦いの中で使う' : ''), o.kiai ? '' : '使う', !d.bag[id] || (o.hp ? c.hp >= c.max : c.sp >= c.spMax), () => use(id))), li('今の目的', goal), ...(notes ? [el('h3', '', notes.h), ...notes.L.map(([n, s]) => li(n, s))] : [])])); return R; }); }
   function shop(d, D, name) { return sheet(name, draw => { const R = el('div', 'cols'), buy = (n, fn) => () => { d.mon -= n; fn(); snd('coin'); draw(); };
-    R.append(col(`食べ物(持ち金 ${d.mon}文)`, Object.entries(Battle.ITEMS).map(([id, o]) => li(`${o.name} ${o.cost}文`, `${o.note}。今${d.bag[id] || 0}個`, '買う', d.mon < o.cost || (d.bag[id] || 0) >= 9, buy(o.cost, () => { d.bag[id] = (d.bag[id] || 0) + 1; })))),
+    R.append(col(`食べ物(持ち金 ${d.mon}文)`, Object.entries(Battle.ITEMS).map(([id, o]) => li(`${o.name} ${o.cost}文`, `${o.note}。今${d.bag[id] || 0}個`, '買う', d.mon < o.cost || (d.bag[id] || 0) >= 9, buy(o.cost, () => { d.bag[id] = (d.bag[id] || 0) + 1; }))).concat(Object.entries(D.SHINA || {}).map(([id, o]) => li(`${o.name} ${o.cost}文`, `${o.note}。今${d[id] || 0}${o.unit}`, '買う', d.mon < o.cost || (d[id] || 0) >= 9, buy(o.cost, () => { d[id] = (d[id] || 0) + 1; }))))),
       col('旅の品', Object.entries(D.SOUBI).map(([id, o]) => li(`${o.name} ${o.cost}文`, o.note, d.eq[id] ? '持っている' : '買う', d.eq[id] || d.mon < o.cost, buy(o.cost, () => { d.eq[id] = 1; }))))); return R; }); }
   $('#scene').addEventListener('click', () => { if (!box.hidden && box.onclick) box.onclick(); }); // 絵の方を押しても、話が進む
   addEventListener('keydown', e => { if (key) key(e); });

@@ -27,6 +27,16 @@ const Scene = (() => {
     yoimaru: { z: 1.34, face: [2, -20], w: 15, glow: '#7050c0', neko: true, draw: neko('yoimaru') },
     tesso: { z: 1.62, face: [3, -34], w: 24, glow: '#6070a0', kao: [-20, -66, 52], draw: (g, f, T) => drawTessoHD(g, { s: f.s === 2 ? 2 : f.s === 1 && f.te ? 1 : 0, t: 18 }, T) }
   });
+  // 利休の章の敵
+  Object.assign(ART, {
+    kani: { z: 1.06, fz: .8, face: [0, -18], w: 30, kao: [-26, -48, 54], draw: yo('kani', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s, k: ato(f, T) }))) },
+    kawauso: { z: 1.3, face: [2, -24], w: 16, kao: [-20, -54, 46], draw: yo('kawauso', (f, T) => (f.e ||= { met: 0, vy: 0 }, Object.assign(f.e, { t: T, s: f.s, met: f.s }))) },
+    kurage: { z: 1.35, face: [0, 0], w: 12, up: 30, kao: [-18, -18, 36], draw: yo('kurage', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 1 ? 1 : 0, k: Math.min(20, ato(f, T)) }))) },
+    yanari: { z: 1.9, face: [0, -14], w: 9, kao: [-17, -33, 34], draw: yo('yanari', (f, T) => (f.e ||= {}, Object.assign(f.e, { t: T, s: f.s === 2 ? 2 : 1 }))) },
+    mame: { z: 1.7, face: [2, -16], w: 12, kao: [-14, -40, 32], draw: (g, f, T) => drawMameHD(g, { s: f.s === 2 ? 2 : f.s === 1 ? 1 : 0, b: f.b || 0 }, f.s === 3 ? 0 : T) },
+    banzo: { z: 1.55, face: [2, -20], w: 17, neko: true, draw: neko('banzo') }, yugiri: { z: 1.34, face: [2, -20], w: 15, glow: '#c060a0', neko: true, draw: neko('yugiri') },
+    bun: { z: 1.42, face: [6, -28], w: 30, kao: [-4, -60, 44], draw: (g, f, T) => drawBunHD(g, { s: f.s, hot: f.hot || 0, yasu: f.yasu }, T) }
+  });
   const mkCat = ([x, y], i, who) => ({ i, who, x, y, dx: 0, dy: 0, arm: 'none', at: 0, leg: 'idle', hurt: 0, down: false, hit: 0, glow: null, step: 0, z: 0, rot: 0, chain: 0, trail: 0, split: 0, old: [] });
   const mkFoe = (art, n, x, y) => { const A = ART[art]; return { art, n, A, x, y, s: 0, k: 0, dx: 0, hit: 0, roll: 0, v: 0, gone: 0, men: 0, at: 0, z: 0, rot: 0, sq: 1, chain: 0 }; };
   let cats = [], foes = [], aim = -1;
@@ -44,6 +54,10 @@ const Scene = (() => {
     q.fillStyle = grad(q, 0, 92, 0, 106, 'rgba(190,120,170,0)', [.5, 'rgba(190,120,170,.3)'], [1, 'rgba(190,120,170,0)']); q.fillRect(0, 92, VW, 14);
   },
     ura(q) { const keep = MAE; MAE = [q => { shirokabe(q, -10, 240, -10, 240); kuraHD(q, 210, 92, '蔵'); hfence(q, 300, 394, 34); hcrate(q, 40, GY - 26); hcrate(q, 68, GY - 26); hbark(q, 150, rng(150)); }]; BG.machi(q); MAE = keep; },
+    // 夜の浜と、堺の町の木戸の前、船の底
+    hama(q) { umiB(q); hpine(q, 16, 118, 84, 7, .1); hpine(q, 366, 116, 92, 4, -.12); },
+    sakai(q) { umiB(q, 0); const keep = MAE; MAE = [p => { shirokabe(p, -10, 150, -10, 150); kuraHD(p, 262, 104, '蔵'); hfence(p, 150, 262, 30); hcrate(p, 12, GY - 26); }]; q.save(); q.translate(0, -84); MAE[0](q); q.restore(); MAE = keep; BG.tsuchi(q); },
+    funa(q) { sokoE(q, 0, VW, 112, 3); tawaraE(q, 6, 116, 3); tawaraE(q, 306, 116, 2); for (const x of [96, 290]) { glowAt(q, '#ffa040', x, 62, 56, .5); hlantern(q, x, 50); } const r = rng(4); hwood(q, 0, 110, VW, VH - 110, '#84604a', '#241824', r, 46); for (let y = 120, d = 9; y < VH; y += d, d += 5) { q.fillStyle = 'rgba(16,6,12,.55)'; q.fillRect(0, y, VW, 1); } q.fillStyle = rgrad(q, 192, 150, 40, 240, 'rgba(0,0,0,0)', 'rgba(8,2,18,.55)'); q.fillRect(0, 0, VW, VH); },
     // 竹林の山道
     yama(q) { const s = hsky2(), f = hfar2(); di(q, s, 0, 0); di(q, f, -120, -52, 640, 150); di(q, moriT(), -90, -52, 640, 150); for (const c of [s, f]) c.c.width = c.c.height = 0; const r = rng(12); for (let i = 0; i < 26; i++) { const x = i < 13 ? i * 11 + r() * 8 - 8 : 262 + (i - 13) * 11 + r() * 8; takeHD(q, x, 101 + r() * 6, 130, i, .7 + r() * .5); } BG.tsuchi(q); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#b8d8c8'; q.fillRect(0, 98, VW, VH); q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 46; i++) { const x = r() * VW, y = 102 + r() * r() * 108; q.save(); q.translate(x, y); q.rotate(r() * 3); ell(q, 0, 0, 4, .9); fs(q, i % 3 ? 'rgba(110,170,110,.55)' : 'rgba(216,208,120,.5)'); q.restore(); } },
     // 古い経蔵。棚には、字の消えた巻物
@@ -94,7 +108,7 @@ const Scene = (() => {
 
   function draw() {
     const k = cv.width / view.w, sh = calm ? 0 : shake; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#120f33'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, (-view.x + (Math.random() - .5) * sh) * k, (-view.y + (Math.random() - .5) * sh) * k); g.lineJoin = g.lineCap = 'round';
-    if (api.field) { g.translate(view.x, view.y); api.field.draw(g, view, T); return; }
+    if (api.field) { for (const f of fx) if (f.end) f.fn(Math.min(1, f.t / f.len), f.t); g.translate(view.x, view.y); api.field.draw(g, view, T); return; }
     if (!bg) return; if (turn && !calm) { const X = view.x + view.w / 2, Y = view.y + view.h / 2; g.translate(X, Y); g.rotate(turn); g.translate(-X, -Y); } di(g, bg, 0, 0); if (bgName === 'machi' && cats.length > 1) { g.save(); g.globalAlpha = .55; for (const [i, y, v] of [[0, 26, .05], [1, 48, .08]]) di(g, hcloud(i), (T * v + i * 210) % (VW + 200) - 195, y); g.restore(); }
     foes.forEach(drawFoe); if (dark > .01) { g.fillStyle = `rgba(8,4,26,${dark * .55})`; g.fillRect(-10, -10, VW + 20, VH + 20); }
     paintFx(1); for (const c of cats) drawCat(c); paintFx(0);
