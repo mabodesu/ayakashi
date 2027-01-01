@@ -4,7 +4,7 @@ const Sho = (() => {
 const { $, el, app, snd, Bgm, layout } = RPG, { say, lines, fade, toast } = Talk, ALL = [];
 let now = null; // 今遊んでいる章
 
-function make({ no, key, D, title, area0, x0 = 130, fresh, areas, goal, opening, arrive = async () => { }, lost }) {
+function make({ no, key, D, title, area0, x0 = 130, fresh, areas, goal, opening, arrive = async () => { }, lost, tomo = null, tsure = () => null }) {
   const first = () => ({ v: 1, exp: 0, hp: D.hpAt(1), sp: D.spAt(1), eq: {}, waza: [], ougi: false, f: {}, n: 0, ...fresh() }), d = first(); let mem = null; // mem: 保存できない端末では、閉じるまで覚えておく
   const set = o => { for (const k in d) delete d[k]; Object.assign(d, o); };
   const load = () => { try { const s = localStorage.getItem(key); if (s) { const o = JSON.parse(s); if (o && o.v === 1) return { ...first(), ...o }; } } catch (e) { } return mem; };
@@ -14,7 +14,7 @@ function make({ no, key, D, title, area0, x0 = 130, fresh, areas, goal, opening,
   // 戻り値は win、lose、flee。負けても物語は止めない
   async function battle(ids, o = {}) {
     Talk.hold(); const lv = D.level(d.exp); try {
-      const S = await RPG.fight({ cats: [me()], foes: D.teki(ids).map(t => ({ ...t, ...o.foe })), bag: d.bag, flee: !o.stay, bg: o.bg || 'machi', bgm: o.bgm || 'mid', intro: o.intro, story: o.story }); d.n++;
+      const S = await RPG.fight({ cats: [me()], foes: D.teki(ids).map(t => ({ ...t, ...o.foe })), bag: d.bag, tsure: tsure(), flee: !o.stay, bg: o.bg || 'machi', bgm: o.bgm || 'mid', intro: o.intro, story: o.story }); d.n++;
       d.hp = S.cats[0].hp; d.sp = S.cats[0].sp; Bgm.play(Field.area ? Field.area.song : null);
       if (S.over === 'win') { const e = S.foes.reduce((a, f) => a + f.exp, 0), m = S.foes.reduce((a, f) => a + f.mon, 0); d.mon += m; await grow(e, m ? `　${m}文をひろった` : '', lv); }
       return S.over;
@@ -29,7 +29,7 @@ function make({ no, key, D, title, area0, x0 = 130, fresh, areas, goal, opening,
   const hako = (id, x, y, text, get) => ({ id, x, y, h: 40, label: 'つづら', draw: g => { const o = d.f[id]; hwood(g, -13, -17, 26, 17, '#b8804c', '#5c3824', rng(5), 6); g.strokeStyle = '#22141a'; g.lineWidth = .9; g.strokeRect(-13, -17, 26, 17); if (o) { g.fillStyle = '#1a1018'; g.fillRect(-11, -19, 22, 4); } else { hwood(g, -14.4, -21, 28.8, 6, '#d89c60', '#7c4c30', rng(6), 7); g.strokeRect(-14.4, -21, 28.8, 6); fude(g, [[0, -21], [0, -1]], 1.6, '#c83c48', 1, 1, 2); } }, acts: () => d.f[id] ? [] : [{ n: 'あける', fn: async () => { d.f[id] = 1; snd('item'); get(); await say(null, text); save(); } }] });
   async function go(a, x, dir = 1, quiet) { Talk.hold(); try { await fade(true); d.area = a; Field.enter(areas()[a](), x, dir); showGoal(); if (!quiet) Bgm.play(Field.area.song); save(); await fade(false); } finally { Talk.free(); } await arrive(a); }
   const refresh = () => { const h = { ...Field.hero }, a = areas()[d.area](); Field.enter(a, h.x, h.dir); Field.hero.y = h.y; showGoal(); };
-  const enter = () => { now = K; Field.who = D.who; $('#title').hidden = true; };
+  const enter = () => { now = K; Field.who = D.who; Field.tomo = tomo; $('#title').hidden = true; };
   async function start() { enter(); Talk.hold(); try { set(first()); $('#fade').classList.add('on'); Field.enter(areas()[area0](), x0, 1); Field.open(); showGoal(); await opening(); } finally { Talk.free(); } }
   function resume() { enter(); set(load()); if (!areas()[d.area]) d.area = area0; Field.enter(areas()[d.area](), d.x || x0); Field.open(); showGoal(); Bgm.play(Field.area.song); }
   const openBag = async () => { await Talk.bag(d, goal() || '物語は、ここまで', D, K.notes ? K.notes() : null); save(); };
@@ -45,9 +45,9 @@ const ashi = (g, X) => { for (let i = 0; i < X.length; i++) { g.save(); g.transl
 const jizo = { h: 44, draw: g => { g.translate(0, -GY); hjizo(g, 0); } };
 
 /* ---------- はじめの画面 ---------- 四匹の第一章から、好きな猫を選ぶ */
-const SOON = [null, { who: 1, name: '雪舟', title: '白い絵' }, { who: 2, name: '利休', title: '冷めた茶' }, { who: 3, name: '芭蕉', title: '言葉さらい' }];
+const SOON = []; // 四匹の第一章が、すべてそろった
 function home() {
-  Field.shut(); now = null; app.classList.remove('fight'); $('#end').hidden = true; $('#title').hidden = false; const C = $('#chaps'); C.textContent = ''; let first = null, last = null;
+  Field.shut(); Field.tomo = null; now = null; app.classList.remove('fight'); $('#end').hidden = true; $('#title').hidden = false; const C = $('#chaps'); C.textContent = ''; let first = null, last = null;
   for (let i = 0; i < 4; i++) {
     const K = ALL[i], o = K ? { who: K.D.who, name: K.D.name, title: K.title } : SOON[i], s = K && K.load(), on = s && s.f && s.f.start, b = el('div', 'chap' + (K ? '' : ' soon')), im = el('img'), t = el('div', 'ct'), r = el('div', 'cb'); im.src = Neko.face(String(o.who)); im.alt = ''; t.append(el('b', '', o.name), el('span', '', `「${o.title}」`), el('small', '', !K ? 'これから作ります' : !on ? 'まだ始めていない' : s.f.end ? `おわりまで進んだ　${K.D.level(s.exp)}段` : `とちゅう　${K.D.level(s.exp)}段`)); b.dataset.ch = i;
     if (K) { const p = el('button', 'pri', on ? s.f.end ? '章のあとから' : 'つづきから' : '物語を始める'); p.type = 'button'; p.onclick = () => { Snd.unlock(); on ? K.resume() : K.start(); }; r.append(p); first ||= p; if (on && !s.f.end) last ||= p; if (on) { const q = el('button', 'sec', 'はじめから'); q.type = 'button'; q.onclick = () => { if (!q.dataset.ok) { q.dataset.ok = 1; q.textContent = '記録を消して始める'; return; } Snd.unlock(); K.start(); }; r.append(q); } }

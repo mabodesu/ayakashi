@@ -27,7 +27,7 @@ function makeFoes() { const F = $('#foe'); F.textContent = ''; F.classList.toggl
 function setAim(i) { if (!S || !S.foes[i] || S.foes[i].hp <= 0) return; const ch = i !== aim; aim = i; Scene.setAim(i); if (!busy) { if (ch) snd('drip'); choose.show(); } }
 function paint() {
   S.cats.forEach((c, i) => { const b = $('#party').children[i], hp = V.cats[i]; b.classList.toggle('now', S.actor === i && !busy); b.classList.toggle('down', hp <= 0); b.classList.toggle('low', hp > 0 && hp < c.max * .3); b.querySelector('.hp i').style.width = hp / c.max * 100 + '%'; b.querySelector('.hv').textContent = hp; b.querySelector('.sv').textContent = '技 ' + c.sp; const mine = S.actor === i && !busy ? boost : 0;
-    const K = b.querySelector('.ka'); K.setAttribute('aria-label', `気合い ${c.kiai}`); [...K.children].forEach((d, k) => { d.className = k < c.kiai ? k >= c.kiai - mine ? 'use' : 'on' : ''; }); b.querySelector('.st').textContent = hp <= 0 ? '倒れた' : [c.atkUp ? '攻↑' : '', c.guard ? '守' : '', c.cover ? 'かばう' : ''].filter(Boolean).join(' '); Scene.cats[i].glow = hp <= 0 ? null : c.cover ? '#70c0ff' : c.atkUp ? '#ffe070' : null; });
+    const K = b.querySelector('.ka'); K.setAttribute('aria-label', `気合い ${c.kiai}`); [...K.children].forEach((d, k) => { d.className = k < c.kiai ? k >= c.kiai - mine ? 'use' : 'on' : ''; }); b.querySelector('.st').textContent = hp <= 0 ? '倒れた' : [c.atkUp ? '攻↑' : '', Object.keys(c.seal).length ? `言葉−${Object.keys(c.seal).length}` : '', c.guard ? '守' : '', c.cover ? 'かばう' : ''].filter(Boolean).join(' '); Scene.cats[i].glow = hp <= 0 ? null : c.cover ? '#70c0ff' : c.atkUp ? '#ffe070' : null; });
   S.foes.forEach((o, i) => { const b = { ...o, ...V.foes[i] }, F = $('#foe').children[i], q = s => F.querySelector(s); F.classList.toggle('gone', b.hp <= 0); F.classList.toggle('aim', i === aim && S.foesUp().length > 1); const d = q('.shield'); d.textContent = b.broken ? '崩' : b.shield; d.className = 'shield' + (b.broken ? ' broken' : ''); d.setAttribute('aria-label', b.broken ? '構えが崩れている' : `構え ${b.shield}`); q('.bar i').style.width = b.hp / b.max * 100 + '%';
     q('.fst').textContent = [b.charge ? '力をためている!' : '', b.masks ? b.masks[b.mask].name : '', b.heat && b.hot ? '熱' + b.hot : '', b.soft ? '守り↓' : ''].filter(Boolean).join(' '); const W = q('.weak'); W.textContent = ''; for (const k of b.weak) { const y = b.known.includes(k), e = el('span', y ? 'k' : 'k q', y ? k : '?'); e.title = y ? KANA[k] : 'まだ分からない弱点'; W.append(e); } });
   const ki = Math.round(V.ki), can = S.cats.some(c => c.ougiOn); $('#ki').hidden = !can; $('#ki').style.setProperty('--ki', ki); $('#ki').classList.toggle('full', (ki >= 100)); $('#ki span').textContent = (ki >= 100) ? '奥義が使える' : `気 ${ki}`; order();
@@ -48,7 +48,7 @@ function commands(c, at) {
   if (at === 'skill') return [...skill, back];
   if (at === 'item') return [...Object.entries(Battle.ITEMS).map(([id, o]) => ({ a: { type: 'item', id }, n: o.name, sub: `${S.bag[id] || 0}個`, cls: 'atk', note: o.note })), back];
   const nW = skill.some(s => s.mark) ? 'good' : '', has = Object.values(S.bag).some(n => n > 0);
-  return [...atk, { n: '技', sub: `${skill.length}種`, cls: 'skill', go: 'skill', mark: nW, note: '覚えた技を使う' }, { n: '道具', sub: '', cls: 'item', go: 'item', off: !has, note: has ? '持ち物を使う' : '何も持っていない' }, mamoru, c.ougiOn || !S.flee ? ougi : { a: { type: 'flee' }, n: '逃げる', sub: '', cls: 'guard', note: '戦いをやめて、町へ戻る道を開く' }];
+  const T = S.tsure; return [...atk, { n: '技', sub: `${skill.length}種`, cls: 'skill', go: 'skill', mark: nW, note: '覚えた技を使う' }, { n: '道具', sub: '', cls: 'item', go: 'item', off: !has, note: has ? '持ち物を使う' : '何も持っていない' }, ...(T ? [{ a: { type: 'tsure' }, n: '道づれ', sub: T.used ? 'もう一度は無理' : T.name, cls: 'item', note: `${T.name}の「${T.waza}」。${T.note}。一つの戦いで一度だけ` }] : []), mamoru, c.ougiOn || !S.flee ? ougi : { a: { type: 'flee' }, n: '逃げる', sub: '', cls: 'guard', note: '戦いをやめて、町へ戻る道を開く' }];
 }
 function choose(c) { return new Promise(done => {
   boost = 0; busy = false; let at = 'top'; Scene.setOn(c.i); app.classList.add('ask'); $('#who').textContent = c.name; const box = $('#cmd'); if (!S.foes[aim] || S.foes[aim].hp <= 0) aim = S.foesUp()[0].i; Scene.setAim(aim);
@@ -56,7 +56,7 @@ function choose(c) { return new Promise(done => {
   const set = n => { n = clamp(n, 0, Math.min(3, c.kiai)); if (n !== boost) snd(n > boost ? 'combo' : 'drip'); boost = n; show(); };
   function show() {
     $('#bn').textContent = boost; $('#bminus').disabled = !boost; $('#bplus').disabled = boost >= Math.min(3, c.kiai); app.dataset.boost = boost; const was = [...box.children].indexOf(document.activeElement); box.textContent = '';
-    for (const o of commands(c, at)) { const why = o.off ? '選べない' : o.a && o.a.type && !o.go ? S.why(c, o.a) : o.go === 'ally' ? S.why(c, o.a) : '', b = el('button', `c ${o.cls} ${o.mark || ''}`); b.type = 'button'; b.append(el('b', '', o.n), el('small', '', o.sub)); b.setAttribute('aria-disabled', !!why); const tell = () => note(why ? (why === '選べない' ? o.note : `${why}。${o.note}`) : o.note); b.onfocus = b.onmouseenter = tell; b.onclick = () => { if (why) { tell(); snd('clang'); return; } snd('pick'); if (o.go) go(o.go, o.a); else end(o.a); }; box.append(b); }
+    const LC = commands(c, at); box.classList.toggle('n7', LC.length > 6); for (const o of LC) { const why = o.off ? '選べない' : o.a && o.a.type && !o.go ? S.why(c, o.a) : o.go === 'ally' ? S.why(c, o.a) : '', sl = c.seal && o.a && c.seal[o.a.type === 'atk' ? o.a.kind : o.a.type === 'skill' ? c.skills[o.a.i].id : ''], b = el('button', `c ${o.cls} ${o.mark || ''}${sl ? ' seal' : ''}`); if (sl) { o.n = '〇'.repeat([...o.n].length); o.sub = `あと${sl}ターン`; o.note = 'さらわれた言葉は、敵の構えを崩すか、時がたつともどる'; } b.type = 'button'; b.append(el('b', '', o.n), el('small', '', o.sub)); b.setAttribute('aria-disabled', !!why); const tell = () => note(why ? (why === '選べない' ? o.note : `${why}。${o.note}`) : o.note); b.onfocus = b.onmouseenter = tell; b.onclick = () => { if (why) { tell(); snd('clang'); return; } snd('pick'); if (o.go) go(o.go, o.a); else end(o.a); }; box.append(b); }
     if (was >= 0) (box.children[was] || box.children[0]).focus({ preventScroll: true }); paint();
   }
   choose.show = show;
@@ -81,9 +81,9 @@ async function swing(i, kind, to) { const c = Scene.cats[i];
 swing.n = 0;
 async function showAct(ev) {
   const A = ev.shift(), i = A.who, c = Scene.cats[i], a = A.a, hits = ev.filter(e => e.t === 'hit'), kind = hits[0] && hits[0].kind, to = hits[0] ? hits[0].f : 0, FACE = Scene.face(to); if (a.type !== 'ougi') banner((a.type === 'atk' ? KANA[a.kind] + 'の攻撃' : A.name) + (A.boost ? `  気合い${A.boost}` : '')); if (A.boost) { c.glow = '#ffb040'; Scene.say(i, '気合い!', '#ffc050', 15); snd('kiFull'); await W(18); }
-  if (a.type === 'ougi') { snd('taiko'); try { Snd.shout(i); } catch (e) { } app.classList.add('cut'); await Scene.cutin(i, A.name); app.classList.remove('cut'); await Scene.dim(1); }
+  if (a.type === 'ougi') { snd('taiko'); try { Snd.shout(S.cats[i].who); } catch (e) { } app.classList.add('cut'); await Scene.cutin(S.cats[i].who, A.name); app.classList.remove('cut'); await Scene.dim(1); }
   // 技には、技ごとの動きがある(waza.js)。ないものは、攻撃の種類ごとの動き
-  const Z = Waza.cat[a.type === 'skill' ? S.cats[i].skills[a.i].id : a.type], X = { i, c, a, to, face: FACE, boost: A.boost }; swing.n = 0; c.step = 0;
+  const Z = a.type === 'tsure' ? Waza.tsure[S.tsure.id] : Waza.cat[a.type === 'skill' ? S.cats[i].skills[a.i].id : a.type], X = { i, c, a, to, face: FACE, boost: A.boost }; swing.n = 0; c.step = 0;
   const near = Z ? Z.near : kind === '刀'; if (near) { c.leg = 'run'; await Promise.all([Scene.move(c, 'dx', FACE[0] + 44 - c.x, 12), Scene.move(c, 'dy', Math.min(160, Scene.foes[to].y) - 2 - c.y, 12)]); c.leg = 'idle'; }
   if (a.type === 'ougi') ougiArt(S.cats[i].who, FACE); if (Z && Z.start) await Z.start(X);
   let n = 0; for (const e of ev) { follow(e);
@@ -91,15 +91,16 @@ async function showAct(ev) {
     else if (e.t === 'break') { const [x, y] = Scene.face(e.f); Scene.foes[e.f].s = 3; Scene.flash(1); Scene.shake(14); cry(e.f, 'Stun', 'rattle'); snd('slam'); banner('構え崩し!'); Scene.text('崩', x, y - 34, { size: S.foes[e.f].art === 'oboro' ? 42 : 32, c: ['#fff6c0', '#ff9a30'], o: '#5a1410', len: 70, pop: true }); paint(); await W(34); }
     else if (e.t === 'story') { paint(); await W(20); await endAct(c, near, a); sync(); if (opt.story) await opt.story(S, e); sync(); paint(); return; }
     else if (e.t === 'fall') { paint(); await fall(e.f); } else if (e.t === 'flee') { snd('kaze'); banner('その場をはなれた'); c.leg = 'run'; await Scene.move(c, 'dx', 130, 26); return; }
-    else if (e.t === 'sp') { Scene.say(i, '技力 +' + e.n, '#a0d0ff', 14); snd('save'); await W(20); }
-    else if (e.t === 'heal') { const d = Scene.cats[e.who]; if (e.up) { d.down = false; try { Snd.meow('revive', e.who); } catch (x) { } } if (e.n) Scene.say(e.who, '+' + e.n, '#90f0a0', 15); Scene.add(40, u => { const g = Scene.g; g.globalCompositeOperation = 'lighter'; glowAt(g, '#70ff90', d.x, d.y - 18 - u * 10, 30, 1 - u); }); if (!n++) snd('save'); }
+    else if (e.t === 'sp') { if (a.type === 'tsure') Scene.text('技力 +' + e.n, c.x, c.y - 64, { c: '#a0d0ff', size: 14 }); else Scene.say(i, '技力 +' + e.n, '#a0d0ff', 14); snd('save'); await W(20); }
+    else if (e.t === 'heal') { const d = Scene.cats[e.who]; if (e.up) { d.down = false; try { Snd.meow('revive', S.cats[e.who].who); } catch (x) { } } if (e.n) Scene.say(e.who, '+' + e.n, '#90f0a0', 15); Scene.add(40, u => { const g = Scene.g; g.globalCompositeOperation = 'lighter'; glowAt(g, '#70ff90', d.x, d.y - 18 - u * 10, 30, 1 - u); }); if (!n++) snd('save'); }
     else if (e.t === 'guard') { c.arm = 'up'; c.at = 16; Scene.say(i, '守る', '#a0d8ff'); snd('clang'); await W(16); }
     else if (e.t === 'cover') { Scene.say(i, 'まかせて', '#a0d8ff', 15); snd('clang'); await W(20); } else if (e.t === 'up') { Scene.say(i, e.s, '#ffe070'); snd('item'); await W(14); }
     else if (e.t === 'see') { Scene.text(e.kind ? `弱点は「${e.kind}」` : '守りが弱まった', Scene.face(e.f)[0], Scene.face(e.f)[1] - 30, { size: 15, c: '#c0e0ff', len: 70 }); snd('item'); await W(22); } else if (e.t === 'kiai') { Scene.say(e.who, `気合い +${e.n}`, '#ffc050', 14); if (!Z) { c.arm = 'up'; c.at = 16; } snd('combo'); await W(24); }
+    else if (e.t === 'modoru') { c.sealed = 0; Scene.say(i, '言葉がもどった', '#fff0b0', 15); snd('item'); Waza.modoru && Waza.modoru(c, e.n); await W(26); } else if (e.t === 'haya') { Scene.say(i, 'もう一度動ける', '#b0ffd0', 14); await W(14); }
     else if (e.t === 'hot') await atsui(e); else if (e.t === 'cool') { const [x, y] = Scene.face(e.f); Scene.foes[e.f].s = 0; Scene.foes[e.f].hot = V.foes[e.f].hot; Scene.text(e.stop ? 'ためが止まった' : e.n ? '熱が下がった' : 'びっくりしている', x, y - 30, { size: 15, c: '#a0e8ff', len: 70 }); paint(); await W(26); }
     else if (e.t === 'win') return win();
   }
-  await W(hits.length ? 12 : 8); await endAct(c, near, a); sync(); paint();
+  await W(a.type === 'tsure' && hits.length ? 40 : hits.length ? 12 : 8); await endAct(c, near, a); sync(); paint();
 }
 async function atsui(e) { const [x, y] = Scene.face(e.f); Scene.foes[e.f].hot = e.n; snd('oboroFire'); Scene.text('熱 ' + e.n, x, y - 34, { size: 13 + e.n * 2, c: ['#fff0a0', '#ff6030'], o: '#4a100c', len: 60, pop: true }); paint(); await W(20); }
 // 技で動いた分を、元の所へ戻す
@@ -107,7 +108,8 @@ async function endAct(c) { const off = Math.abs(c.dx) + Math.abs(c.dy) + c.z > 1
 function ougiArt(i, [x, y]) { const g = Scene.g;
   if (i === 0) Scene.add(70, (u, t) => hanafubuki(g, t + 40, 46, Math.min(1, (1 - u) * 4))); else if (i === 1) Scene.add(86, (u, t) => drawRyuHD(g, d => { const X = 400 - t * 5.4 + d; return [X, y + 8 + Math.sin(X / 34) * 20]; }, t, { L: 250, z: .8, op: (t >> 3) % 2, a: Math.min(1, (1 - u) * 6) }));
   else if (i === 2) { Scene.add(44, (u, t) => drawKamaHD(g, x, t < 20 ? -20 + (BYK + 20) * (t / 20) ** 2 : BYK, 1.1, t, clamp((t - 20) / 22, 0, 1), 0)); W(44).then(() => Scene.add(34, u => kamaBang(g, x, BYK - 30, u, 130))); snd('slam'); }
-  else { Scene.add(92, (u, t) => kazeHD(g, t * 1.7, Math.min(1, t / 20, (1 - u) * 5))); Scene.add(80, (u, t) => { g.globalAlpha = Math.min(1, (1 - u) * 5); kuHD(g, HAIKU_, t, 262, 30, 21); }); snd('kaze'); } }
+  else { Scene.add(92, (u, t) => kazeHD(g, t * 1.7, Math.min(1, t / 20, (1 - u) * 5))); Scene.add(80, (u, t) => { g.globalAlpha = Math.min(1, (1 - u) * 5); const v = Scene.view(); if (S.cats.length > 1) kuHD(g, HAIKU_, t, 262, 30, 21); else kuHD(g, HAIKU_, t, 222, v.y + 8, 17); }); // 一匹の戦いは、絵が大きく見えるので、句を内側に書く
+    snd('kaze'); } }
 const BYK = 148, HAIKU_ = ['夏草や', '兵どもが', '夢の跡']; // 松尾芭蕉
 const LUNGE = { ate: 1, kiru: 1, tosshin: 1 };
 async function showFoe(ev) {
@@ -129,6 +131,7 @@ async function showFoe(ev) {
       if (Z) ; else if (E.k === 'kiru') { B.s = 2; B.at = 17; await W(7); snd('slash'); Scene.burst('刀', c.x, c.y - 20, heavy); } else if (E.k === 'ate') { B.s = 2; B.at = 17; await W(4); }
       if (e.cover !== null) Scene.say(e.who, 'かばった', '#a0d8ff', 11); c.hurt = e.guard ? 8 : 20; c.hit = 14; Scene.shake(e.guard ? 3 : heavy ? 12 : 6); snd(e.guard ? 'clang' : 'hurt'); if (heavy && !big) { Scene.flash(.6); snd('boom'); } Scene.text(String(e.dmg), c.x, c.y - 30, { size: heavy ? 22 : 17, c: ['#ffe0e0', '#ff6060'], pop: true }); paint(); if (!all) await W(16); }
     else if (e.t === 'drain') { Scene.say(e.who, `気合い −${e.n}`, '#c0a0ff', 13); snd('drip'); paint(); await W(16); }
+    else if (e.t === 'saru') { const c = Scene.cats[e.who]; snd('kaze'); Waza.sarau && await Waza.sarau(X, c, e.name); Scene.say(e.who, `「${e.name}」をさらわれた`, '#d0c0ff', 14); paint(); await W(30); }
     else if (e.t === 'fheal') { Scene.text('+' + e.n, FACE[0], FACE[1] - 20, { size: 16, c: '#90f0a0' }); snd('save'); paint(); await W(26); }
     else if (e.t === 'down') { Scene.cats[e.who].down = true; try { Snd.meow('down', S.cats[e.who].who); } catch (x) { } Scene.say(e.who, '倒れた', '#ff9090'); paint(); await W(20); }
     else if (e.t === 'lose') { await W(30); if (Z && Z.end) await Z.end(X); if (heavy) await Scene.dim(0, 8); return; } }
@@ -142,7 +145,7 @@ function finish(ok) { const t = S.turn, up = S.alive().length; if (!ok) Bgm.play
 /* ---------- 進行 ---------- */
 // 一戦する。o: cats と foes(決まりごとの形)、bag 持ち物、flee 逃げられるか、bg 背景、bgm 曲、intro 始めの文、story 途中の場面、trial お試し版
 async function fight(o = {}) {
-  opt = o; const keep = Scene.field; $('#toast').classList.remove('on'); S = Battle.create({ cats: o.cats, foes: o.foes, bag: o.bag, flee: o.flee }); RPG.S = S; aim = 0; if (o.trial) shownTip = {};
+  opt = o; const keep = Scene.field; $('#toast').classList.remove('on'); S = Battle.create({ cats: o.cats, foes: o.foes, bag: o.bag, flee: o.flee, tsure: o.tsure }); RPG.S = S; aim = 0; if (o.trial) shownTip = {};
   Scene.setBg(o.bg || 'machi'); Scene.reset(S.cats.map(c => c.who), S.foes.map(f => f.art)); Scene.field = null; layout.mode = S.cats.length > 1 ? 'four' : 'one'; layout(); for (const f of S.foes) if (f.masks) Scene.foes[f.i].men = f.masks[0].s;
   makeParty(); makeFoes(); $('#title').hidden = $('#end').hidden = true; app.classList.add('fight'); Scene.cats.forEach(c => { c.dx = 120; c.leg = 'run'; }); busy = true; S.preview(); sync(); paint(); note(''); Bgm.play(o.bgm || 'boss'); cry(0, 'In', 'kaze'); banner(o.intro || S.foes.map(f => f.name).join('と') + 'があらわれた', true);
   await Promise.all(Scene.cats.map((c, i) => Scene.move(c, 'dx', 0, 34 + i * 6))); Scene.cats.forEach(c => { c.leg = 'idle'; }); if (o.trial) try { Snd.announce('start'); } catch (e) { } await W(o.trial ? 40 : 16);
