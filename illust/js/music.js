@@ -5,6 +5,43 @@ function MusicLib() {
   const freq = s => { const m = /^([a-g])([b#]?)(\d)$/.exec(s); return 440 * 2 ** ((N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12 - 9) / 12); };
   const MIX = { shami: 1.55, koto: 1.3, flute: .72, bass: .85, gtr: 1.45, pad: 1 }; // 楽器ごとの音量の釣り合い
   let seed = 1; const rnd = () => { seed = Math.imul(seed ^ seed >>> 15, 2246822519) + 0x9E3779B9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2147483648 - 1; };
+  // 音の厚み。元の楽譜はそのまま、旋律の下に1オクターブ低い弦、低音の上に腹に響く音、根音と5度の合奏を重ねる
+  function atsumi(song, { st16, put, once, I }) {
+    const read = tr => { let pos = tr.at * 16; return tr.notes.trim().split(/\s+/).map(x => { const [n, l] = x.split(':'), e = { n: n.replace('!', ''), d: +l, pos, r: n === 'r' }; pos += e.d; return e; }).filter(e => !e.r); };
+    const pc = f => ((Math.round(12 * Math.log2(f / 440)) % 12) + 12) % 12, T = song.tracks.filter(t => !t.drums), all = T.map(t => ({ t, ev: read(t) })), scale = new Set(all.flatMap(a => a.ev.map(e => pc(freq(e.n)))));
+    const shizu = song.bpm < 110 ? .8 : 1, low = all.filter(a => a.t.i === 'bass'), ne = low.length ? low : all.filter(a => a.t.i === 'pad');
+    const lay = (i, f, d, pos, v, pan, wet, lag = 0) => put(pos * st16 + lag, once(i + f.toFixed(1) + '_' + d, () => I[i](f, d * st16)), v, pan, wet);
+    for (const { t, ev } of all) {
+      if (t.i === 'flute') for (const e of ev) { const f = freq(e.n); if (e.d > 1) { lay('gen', f, e.d, e.pos, t.v * .36, .5, .5, .006); if (shizu === 1) lay('horn', f / 2, e.d, e.pos, t.v * .5, -.2, .45); } }
+      if (t.i === 'bass' && shizu === 1) { let j = 0; for (const e of ev) { let f = freq(e.n); while (f < 220) f *= 2; lay('kiza', j++ % 3 === 2 ? f * 2 : f, Math.min(e.d, 2), e.pos, t.v * .62, -.45, .3); lay('kiza', f / 2, Math.min(e.d, 2), e.pos, t.v * .6, .45, .3, .008); } }
+      if (t.i === 'flute') for (const e of ev) { const f = freq(e.n) / 2; if (e.d > 1) { lay('gen', f, e.d, e.pos, t.v * .66, -.55, .4); lay('gen', f, e.d, e.pos, t.v * .66, .55, .4, .011); } }
+      if (t.i === 'shami' && t.v >= .45) for (const e of ev) { const f = freq(e.n) / 2; lay('futo', f, e.d, e.pos, t.v * 1.05, -(t.pan || 0), .25); if (e.d > 3) lay('gen', f, e.d, e.pos, t.v * .6, t.pan || 0, .4); }
+      if (t.i === 'bass') for (const e of ev) lay('hara', freq(e.n) * 2, e.d * (t.gate || 1), e.pos, t.v * .68, 0, .06);
+    }
+    // 小節の半分ごとに、いちばん長く鳴る低音を根音にする
+    const hb = {}; for (const a of ne) for (const e of a.ev) for (let p = e.pos; p < e.pos + e.d; p++) { const h = hb[p >> 3] = hb[p >> 3] || {}; h[e.n] = (h[e.n] || 0) + 1; }
+    const root = k => hb[k] && Object.keys(hb[k]).sort((a, b) => hb[k][b] - hb[k][a])[0];
+    kugiri(song, { st16, put, once, I }, root);
+    for (let k = 0; k < song.bars * 2;) {
+      const n = root(k); let m = k + 1; if (!n) { k = m; continue; } while (m < song.bars * 2 && m % 4 && root(m) === n) m++;
+      let f = freq(n); while (f < 130) f *= 2; while (f >= 261) f /= 2; const c = scale.has((pc(f) + 7) % 12) ? [f, f * 1.4983, f * 2] : [f, f * 2];
+      c.forEach((x, j) => { lay('gen', x, (m - k) * 8, k * 8, .29 * shizu, j % 2 ? .6 : -.6, .45); lay('gen', x, (m - k) * 8, k * 8, .17 * shizu, j % 2 ? -.6 : .6, .45, .013); lay('horn', x, (m - k) * 8, k * 8, .2 * shizu, .25 - j * .25, .5); });
+      for (const tr of song.tracks) if (tr.drums) for (let p = k * 8; p < m * 8; p++) { const b = tr.drums[(p >> 4) - tr.at]; if (b && b.split('|').some(l => l[p & 15] === 'O')) put(p * st16, once('timp' + f.toFixed(1), () => I.timp(f / 2 < 75 ? f : f / 2, .42)), .5 * (tr.v || 1), .2, .55); }
+      k = m;
+    }
+  }
+  // 区切り: 節の変わり目の前でティンパニが押し上げ、頭でシンバルが開く。リズムの幕(hyoshi)では、打つ拍と紛れるので押し上げは入れない
+  function kugiri(song, { st16, put, once, I }, root) {
+    if (song.bpm < 110) return; const at = [...new Set(song.tracks.map(t => t.at))].filter(a => a < song.bars);
+    for (const a of at) { const p = a * 16, n = root(a * 2) || root(a * 2 + 1); put(p * st16, once('cym', () => I.cym(1.9)), .34, .3, .5); if (!n || song.hyoshi) continue; let f = freq(n); while (f < 75) f *= 2; while (f > 150) f /= 2; for (let j = 0; j < 8; j++) put((((p - 8 + j) % (song.bars * 16)) + song.bars * 16) % (song.bars * 16) * st16, once('roll' + f.toFixed(1), () => I.timp(f, .16)), .12 + .045 * j, .2, .5); }
+  }
+  // 仕上げ。低い音から倍音を作って小さなスピーカーでも低音を感じさせ、全体をゆるくまとめる。輪の継ぎ目が出ないよう少し前から回す
+  function shiage(L, R) {
+    const len = L.length, a = 1 - Math.exp(-6.2832 * 170 / SR), h = 1 - Math.exp(-6.2832 * 190 / SR), h2 = 1 - Math.exp(-6.2832 * 900 / SR), up = 1 - Math.exp(-1 / (.012 * SR)), dn = 1 - Math.exp(-1 / (.18 * SR)); let p = 0, q = 0, x = 0, y = 0, z = 0, env = .3;
+    // 聞こえない低いうねり(25Hzより下)を除き、音の入る余地を空ける
+    const k0 = 1 - Math.exp(-6.2832 * 25 / SR); for (const b of [L, R]) { let u = 0; for (let j = -SR; j < len; j++) { const i = (j + len) % len; u += (b[i] - u) * k0; if (j >= 0) b[i] -= u; } }
+    for (let j = -SR; j < len; j++) { const i = (j + len) % len, m = (L[i] + R[i]) * .5; p += (m - p) * a; q += (p - q) * a; const s = Math.tanh(q * 3 + .5) - .4621; x += (s - x) * h; y += (s - x - y) * h2; z = y * .7; const e = Math.abs(m); env += (e - env) * (e > env ? up : dn); if (j >= 0) { const g = env > .3 ? Math.pow(.3 / env, .35) : 1; L[i] = (L[i] + z) * g; R[i] = (R[i] + z) * g; } }
+  }
   function render(song) {
     seed = 7; const st16 = 60 / song.bpm / 4, len = Math.round(song.bars * 16 * st16 * SR), L = new Float32Array(len), R = new Float32Array(len), WL = new Float32Array(len);
     // 曲の長さで折り返して書くので、余韻も含めて継ぎ目が出ない
@@ -26,18 +63,34 @@ function MusicLib() {
       wood() { const n = .12 * SR | 0, b = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / SR; b[i] = (Math.sin(6.283 * 1180 * t) + .6 * Math.sin(6.283 * 1810 * t)) * Math.exp(-t * 48); } return b; },
       pad(f, d) { const n = Math.round((d + .5) * SR), b = new Float32Array(n), a = [0, .3, .6]; let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; [1, 1.006, .994].forEach((m, k) => { a[k] = (a[k] + f * m / SR) % 1; s += a[k] * 2 - 1; }); y += (s - y) * .06; z += (y - z) * .06; b[i] = z * .5 * Math.min(1, t * 3) * Math.min(1, (d + .5 - t) * 2); } return b; }
     };
+    // 厚みのための音。弦の合奏、太い三味線、低い合奏、太鼓の胴鳴り
+    Object.assign(I, {
+      gen(f, d) { const n = Math.round((d + .16) * SR), b = new Float32Array(n), a = [0, .31, .63, .17], m = [1, 1.0055, .9945, 2.002].map(x => x * f / SR), c = 1 - Math.exp(-6.2832 * Math.min(2600, Math.max(900, f * 4.5)) / SR), at = Math.min(.05, d * .3); let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; for (let k = 0; k < 4; k++) { a[k] += m[k]; if (a[k] >= 1) a[k]--; s += (a[k] * 2 - 1) * (k === 3 ? .5 : 1); } y += (s - y) * c; z += (y - z) * c; b[i] = z * .34 * Math.min(1, t / at) * Math.min(1, (d + .16 - t) / .16); } return b; },
+      // オーケストラ: ホルン(強さにつれて明るくなる)、ヴァイオリンの刻み、ティンパニ、シンバル
+      horn(f, d) { const n = Math.round((d + .12) * SR), b = new Float32Array(n), a = [0, .37], m = [f / SR, f * 1.0035 / SR]; let y = 0, z = 0, w = 0; for (let i = 0; i < n; i++) { const t = i / SR, e = Math.min(1, t / .06) * Math.min(1, (d + .12 - t) / .12), br = e * (.62 + .38 * Math.min(1, t / .5)); let s = 0; for (let k = 0; k < 2; k++) { a[k] += m[k]; if (a[k] >= 1) a[k]--; s += a[k] * 2 - 1; } if (!(i & 15)) w = 1 - Math.exp(-6.2832 * Math.min(3200, f * (1 + 4.2 * br)) / SR); y += (s - y) * w; z += (y - z) * w; b[i] = Math.tanh(z * 1.5) * .55 * e; } return b; },
+      kiza(f, d) { const n = Math.round(Math.min(.26, Math.max(.12, d)) * SR), b = new Float32Array(n), a = [0, .4, .7], m = [1, 1.006, .9935].map(x => x * f / SR), c = 1 - Math.exp(-6.2832 * Math.min(4200, f * 7) / SR); let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / SR; let s = 0; for (let k = 0; k < 3; k++) { a[k] += m[k]; if (a[k] >= 1) a[k]--; s += a[k] * 2 - 1; } y += (s + rnd() * .5 * Math.exp(-t * 60) - y) * c; z += (y - z) * c; b[i] = z * .42 * Math.min(1, t * 160) * Math.exp(-t * 11) * Math.min(1, (n - i) / 400); } return b; },
+      timp(f, dec) { const n = Math.round(dec * 4.5 * SR), b = new Float32Array(n), M = [[1, 1, 1], [1.5, .6, .8], [1.99, .42, .6], [2.44, .24, .5]].map(q => [q[0], q[1], q[2] * dec, 0]); let lp = 0; for (let i = 0; i < n; i++) { const t = i / SR, bend = 1 + .05 * Math.exp(-t * 20); let s = 0; for (const q of M) { q[3] += 6.28318 * f * q[0] * bend / SR; s += Math.sin(q[3]) * q[1] * Math.exp(-t / q[2]); } lp += (rnd() - lp) * .15; b[i] = (s * .6 + lp * 1.8 * Math.exp(-t * 70)) * Math.min(1, t * 900); } return b; },
+      cym(d) { const n = Math.round(d * SR), b = new Float32Array(n); let p = 0, q = 0, y = 0; for (let i = 0; i < n; i++) { const t = i / SR, x = rnd(), h = x - p; p = x; y += (h - q - y) * .55; q = h; b[i] = y * .5 * (Math.exp(-t * 2.6) + .7 * Math.exp(-t * 22)) * Math.min(1, t * 700) * Math.min(1, (d - t) * 5); } return b; },
+      futo(f, d) { return I.pluck(f, Math.max(.22, Math.min(d * 1.4, 1)), .6, .99, true); },
+      hara(f, d) { const n = Math.round(d * SR), b = new Float32Array(n), c = 1 - Math.exp(-6.2832 * 950 / SR); let a = 0, e = .4, y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / SR; a += f / SR; if (a >= 1) a--; e += f * 1.004 / SR; if (e >= 1) e--; y += (Math.tanh((a + e - 1) * 2.4) - y) * c; z += (y - z) * c; b[i] = z * (.55 + .45 * Math.exp(-t * 9)) * Math.min(1, t * 300) * Math.min(1, (d - t) * 60); } return b; },
+      dou(f, dec) { const n = Math.round(dec * 5 * SR), b = new Float32Array(n); let ph = 0, lp = 0, hp = 0; for (let i = 0; i < n; i++) { const t = i / SR; ph += f * (1 + .7 * Math.exp(-t * 45)) / SR * 6.28318; lp += (rnd() - lp) * .12; hp += (lp - hp) * .03; b[i] = Math.tanh((Math.sin(ph) + .55 * Math.sin(ph * 1.5) + .4 * Math.sin(ph * 2.3)) * Math.exp(-t / dec) * 1.3) * .7 + (lp - hp) * 2.6 * Math.exp(-t * 34); } return b; }
+    });
+    // 太鼓に重ねる音 [高さ, 余韻, 音量, 響き]
+    const DA = { K: [[116, .08, .4, .1]], O: [[52, .4, .42, .35], [148, .18, .46, .5]], o: [[210, .13, .34, .45]], S: [[185, .1, .4, .45]] };
     const DR = { K: ['taiko', [58, .13], .55, 0, .08], O: ['taiko', [74, .34], .5, -.15, .4], o: ['taiko', [105, .2], .42, .3, .35], t: ['taiko', [330, .05], .42, .35, .2], S: ['snare', [], .62, 0, .22], h: ['hat', [0], .3, .3, .02], H: ['hat', [1], .32, .3, .05], k: ['bell', [2150, .07], .26, -.5, .2], W: ['wood', [], .5, .1, .5], G: ['bell', [196, .9], .5, 0, .6] };
     for (const tr of song.tracks) {
       let pos = tr.at * 16;
-      if (tr.drums) { for (const bar of tr.drums) { for (const lane of bar.split('|')) [...lane].forEach((c, i) => { const q = DR[c]; if (q) { const v = i % 4 === 0 ? 1 : .82; put((pos + i) * st16, once(c, () => I[q[0]](...q[1])), q[2] * v * (tr.v || 1), q[3], q[4]); } }); pos += 16; } continue; }
+      if (tr.drums) { for (const bar of tr.drums) { for (const lane of bar.split('|')) [...lane].forEach((c, i) => { const q = DR[c]; if (q) { const v = i % 4 === 0 ? 1 : .82; put((pos + i) * st16, once(c, () => I[q[0]](...q[1])), q[2] * v * (tr.v || 1), q[3], q[4]); if (!song.usu) (DA[c] || []).forEach(([f, dec, a, w], k) => put((pos + i) * st16, once(c + k, () => { const q = seed, b = I.dou(f, dec); seed = q; return b; }), a * v * (tr.v || 1), k ? .25 : -.1, w)); } }); pos += 16; } continue; }
       for (const tok of tr.notes.trim().split(/\s+/)) { const [n, l] = tok.split(':'), d = +l; if (n !== 'r') { const mute = n.endsWith('!'), nm = mute ? n.slice(0, -1) : n; put(pos * st16 + (tr.lag || 0), once(tr.i + n + d, () => I[tr.i](freq(nm), d * st16 * (tr.gate || 1), mute)), tr.v * MIX[tr.i], tr.pan || 0, tr.wet ?? .25); } pos += d; }
       if (pos % 16) throw new Error('小節の長さが合いません: ' + tr.i + ' ' + tr.at + ' → ' + pos);
     }
+    if (!song.usu) atsumi(song, { st16, put, once, I });
     // 響き。2周して余韻も輪にする
     const combs = [1187, 1423, 1601, 1867].map(m => ({ b: new Float32Array(m), i: 0, z: 0 })), ap = [241, 83].map(m => ({ b: new Float32Array(m), i: 0 })), off = 420;
-    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < len; i++) { let s = 0; for (const c of combs) { const y = c.b[c.i]; c.z += (y - c.z) * .55; c.b[c.i] = WL[i] + c.z * .8; c.i = (c.i + 1) % c.b.length; s += y; } for (const a of ap) { const y = a.b[a.i], x = s + y * .5; a.b[a.i] = x; s = y - x * .5; a.i = (a.i + 1) % a.b.length; } if (pass) { L[i] += s * .3; R[(i + off) % len] += s * .3; } }
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < len; i++) { let s = 0; for (const c of combs) { const y = c.b[c.i]; c.z += (y - c.z) * .55; c.b[c.i] = WL[i] + c.z * (song.usu ? .8 : .85); c.i = (c.i + 1) % c.b.length; s += y; } for (const a of ap) { const y = a.b[a.i], x = s + y * .5; a.b[a.i] = x; s = y - x * .5; a.i = (a.i + 1) % a.b.length; } if (pass) { L[i] += s * .3; R[(i + off) % len] += s * .3; } }
     if (song.raw) return { L, R, sr: SR };
-    let pk = 0; for (let i = 0; i < len; i++) { L[i] = Math.tanh(L[i] * .7); R[i] = Math.tanh(R[i] * .7); pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); } for (let i = 0; i < len; i++) { L[i] *= .9 / pk; R[i] *= .9 / pk; }
+    if (!song.usu) shiage(L, R);
+    let pk = 0; for (let i = 0; i < len; i++) { L[i] = Math.tanh(L[i] * .7); R[i] = Math.tanh(R[i] * .7); pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); } for (let i = 0; i < len; i++) { L[i] *= .9 * (song.g || .85) / pk; R[i] *= .9 * (song.g || .85) / pk; }
     return { L, R, sr: SR };
   }
   const rep = (s, n) => Array(n).fill(s).join(' '), RB = {}; // 根音の刻み
@@ -311,6 +364,9 @@ function MusicLib() {
       ] };
     })()
   };
+  for (const k of ['fes1', 'fes2', 'boss5']) SONGS[k].hyoshi = 1;
+  const VOL = { stage1: 0.87, mid: 0.95, boss: 0.93, stage3: 0.89, boss3: 0.94, stage4: 0.68, boss4: 0.92, fes1: 0.78, fes2: 0.68, boss5: 0.81, stage6: 0.78, boss6: 0.89, stage7: 0.78, boss7: 0.92, stage8: 0.80, boss8: 0.88, asa8: 0.93, roll: 0.78, stage10: 0.78, stage11: 0.73, stage12: 0.82, boss10: 0.79, stage9: 0.72, boss9: 0.88, mono: 0.82, stage2: 0.80, boss2: 0.90, erabu: 0.79, title: 0.87 };
+  for (const k in VOL) SONGS[k].g = VOL[k];
   return { SONGS, render };
 }
 if (typeof module !== 'undefined') module.exports = MusicLib;
