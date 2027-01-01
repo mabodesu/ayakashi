@@ -9,7 +9,7 @@ const Sho3 = (() => {
     uchimizu: { id: 'uchimizu', name: '打ち水', cool: 3, cost: 5, note: '水をまいて、敵の熱を3下げる。力をためていれば、それも止める' },
     kabau: N.skills[1] // 第二章で覚える
   };
-  const NEED = [0, 18, 50, 100, 170, 260, 380, 530, 720, 950, 1230, 1560];
+  const NEED = [0, 18, 50, 100, 170, 260, 380, 530, 720, 950, 1230, 1560, 1950, 2400, 2910, 3480, 4120, 4830, 5620, 6500];
   const SOUBI = { kama: { name: '鎌つきの手槍', atk: 7, cost: 90, note: '攻撃が7上がる' }, juttoku: { name: '厚手の十徳', cut: .85, cost: 80, note: '受けるダメージが15%へる' } };
   const SHINA = { cha: { name: '茶葉', cost: 8, unit: '服分', note: '「もてなす」で一つ使う' } };
   const level = exp => NEED.filter(n => exp >= n).length;
