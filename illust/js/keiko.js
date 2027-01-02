@@ -41,8 +41,11 @@ const LESSON = [
   { t: '離れた的を攻撃しよう', k: ['Z'], a: 'で手裏剣を投げる。押し続けてもよい', b: '「攻撃」で手裏剣を投げる。押し続けてもよい', lit: 'fire', m: 645, at: () => [590, GY - 48], init() { dummy('wara', 590); }, step: u => u.shot > 1 },
   { t: '近づいて、刀で斬ろう', k: ['Z'], a: 'は、相手が近いと刀になる', b: '相手が近いと、同じ「攻撃」が刀になる', lit: 'fire', m: 645, at: () => [590, GY - 48], init() { dummy('wara', 590); }, step: u => u.cut > 1 },
   { t: '真上の凧をねらおう', k: ['↑', 'Z'], a: 'を同時に押すと、真上に投げる', b: '丸を上へ倒したまま「攻撃」を押す', lit: 'stick fire', d: 'up', m: 710, at: () => [656, GY - 96], init() { dummy('tako', 656); }, step: u => u.shot + u.cut > 0 },
-  { t: 'しゃがんで、まりをよけよう', k: ['↓'], a: 'を押している間、しゃがむ', b: '丸を下へ倒している間、しゃがむ', lit: 'stick', d: 'down', m: 715, step(u, p) {
-    if (u.mx > 712 && u.t % 130 === 60) { G.es.push({ k: 'mari', x: u.mx - 14, y: GY - 29, vx: -2.3, vy: 0, t: 0, keep: 1 }); u.ok2 = 0; Snd.play('throw'); } for (const s of G.es) if (s.k === 'mari' && Math.abs(s.x - p.x) < 9 && p.y > GY - 1) { if (p.crouch && !p.hurt) s.pass = 1; } return G.es.some(s => s.pass && s.x < p.x - 16) && !p.hurt; } },
+  { t: 'しゃがんで、まりをよけよう', k: ['↓'], a: 'を押している間、しゃがむ', b: '丸を下へ倒している間、しゃがむ', lit: 'stick', d: 'down', m: 715, at: () => G.pl.y < GY - 1 ? [540, GY - 8] : null, step(u, p) {
+    // 師匠は猫から離れて立ち、猫のいる方へ投げる。猫が右の端まで来たら左へ回る(右の端では、まりが届かず先へ進めなくなるため)
+    u.hidari = p.x > (u.hidari ? 640 : 670); u.goal = u.hidari ? 565 : Math.min(715, G.cam + VW - 24);
+    u.mt = u.walk || Math.abs(u.goal - u.mx) > 3 ? 0 : (u.mt || 0) + 1; if (u.mt % 130 === 50) { const d = Math.sign(p.x - u.mx) || -1; G.es.push({ k: 'mari', x: u.mx + d * 14, y: GY - 29, vx: d * 2.3, vy: 0, t: 0, keep: 1 }); Snd.play('throw'); }
+    for (const s of G.es) if (s.k === 'mari' && Math.abs(s.x - p.x) < 9 && p.y > GY - 1 && p.crouch && !p.hurt) s.pass = 1; return G.es.some(s => s.pass && (s.x - p.x) * Math.sign(s.vx) > 16) && !p.hurt; } },
   { t: 'かたい的は、焙烙玉でこわそう', k: ['C'], a: 'で、少し離れて玉を投げる', b: '少し離れて、丸い玉の絵のボタンを押す', lit: 'bomb', m: 690, at: () => [598, GY - 50], init() { for (const x of [576, 598, 620]) dummy('wara', x, { guard: 1, hp: 8 }); }, step(u, p) { p.bombs = Math.max(p.bombs, 3); return !G.en.length; } },
   { t: '捕まった町の猫を助けよう', k: ['Z'], a: 'で檻をこわす。助けると品物をくれる', b: '「攻撃」で檻をこわす。お礼がもらえる', lit: 'fire', m: 690, at: () => G.caps.some(c => !c.s) ? [500, GY - 64] : null, init() { G.caps = [{ cage: CAGE, x: 500, y: GY, item: 'fish', v: 1, s: 0, t: 0 }]; }, step: () => G.held > 0 },
   { t: '蔦を登ろう', k: ['↑'], a: 'を、蔦の前で押し続ける', b: '蔦の前で、丸を上へ倒し続ける', lit: 'stick', d: 'up', m: 560, at: () => G.pl.climb ? null : [484, GY - 70], step: (u, p) => p.on && p.y < GY - 58 && Math.abs(p.x - 484) < 40 },
