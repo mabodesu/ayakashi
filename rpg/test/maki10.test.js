@@ -1,0 +1,17 @@
+// 巻物「わらってはいけない町」の決まりごと: 弱点、決断ごとのボス、敵の動き、物語の言葉、結末
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const Battle = require('../js/battle.js'), Maki = require('../js/maki_data.js'), Maki10 = require('../js/maki10_data.js'), { WAYS, BA, fight } = require('./shirabe16.js');
+const read = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), four = () => [0, 1, 2, 3].map(i => Maki.hero(i, Maki.hiki(i, null)));
+
+test('どの敵にも、四匹が突ける弱点がある', () => { const K = four().flatMap(c => c.kinds); for (const t of Object.values(Maki10.TEKI)) for (const w of t.masks ? t.masks.map(m => m.weak) : [t.weak]) assert.ok(w.some(k => K.includes(k)), t.name); assert.ok(Maki10.TEKI.ishibeH.weak.some(k => four()[0].kinds.includes(k))); });
+test('決断によって、ボスのはじめの姿がちがう', () => assert.equal(new Set(['A', 'B', 'C'].map(k => Maki10.TEKI['kerakera' + k].masks[0].name)).size, 3));
+test('声がとどくと、話を集めたぶんだけ構えがゆるむ', () => { const sh = n => { const b = Battle.create({ cats: four(), foes: Maki.teki(['kerakeraA']), bag: {}, tsunagi: true }).foes[0]; Maki10.yobu(b, n); return b.masks[0].shield; }; assert.ok(sh(0) > sh(1) && sh(1) > sh(3)); });
+test('仕組みを使えば勝て、攻めるだけではボスに勝てない', () => { const rate = (b, w, n) => { let k = 0; for (let i = 0; i < n; i++) k += fight(WAYS[w], b).over === 'win'; return k / n; }; for (const b of BA) assert.ok(rate(b, '仕組みを使う', 30) >= .9, b[0]); for (const b of BA.filter(b => /kerakera/.test(b[1][0]))) assert.ok(rate(b, '攻めるだけ', 20) <= .2, b[0]); });
+test('敵の動きには、一つずつ自分だけの動きがある', () => { const src = read('waza16.js'), old = ['waza.js', ...Array.from({ length: 14 }, (_, i) => `waza${i + 2}.js`)].map(read).join('\n'), name = {}; let n = 0;
+  for (const t of Object.values(Maki10.TEKI)) for (const m of [...t.moves, ...(t.tame ? [t.tame.then] : []), ...(t.masks || []).flatMap(m => m.moves)]) { assert.match(src, new RegExp(`\\b${m.an}: \\{`), m.an); assert.doesNotMatch(old, new RegExp(`\\b${m.an}: \\{`), m.an); if (!name[m.an]) n++; name[m.an] ||= m.name; assert.equal(name[m.an], m.name); } assert.equal(n, 19); });
+test('話す猫には、みな名前がある', () => { const names = read('talk.js').match(/const NAMES = \{([^}]*)\}/)[1], who = new Set([...read('maki10.js').matchAll(/(?:\[|say\()'([a-z]+\d?)', ['`][^a-z]/g)].map(m => m[1])); assert.ok(who.size > 2); for (const k of who) assert.match(names, new RegExp(`\\b${k}: '`), k); });
+test('巻物の結末は三つで、それぞれ題がある', () => assert.equal(read('maki10.js').match(/owari: \[([^\]]*)\]/)[1].split("', '").length, 3));
+test('どの結末にも、一年あとの言葉と、四匹の言葉がある', () => { const s = read('maki10.js'); for (const k of ['a_is', 'a_ke', 'a_to', 'a_ma', 'a_se', 'a_mo', 'a_yose', 'a_fure']) assert.match(s, new RegExp(`'${k}'`)); assert.match(s, /tojiru, yaburu, kikaseru/); });
+test('次の巻の予告は、もう届いた巻とかさならない', () => { for (let i = 1; i <= 10; i++) assert.ok(!read(`maki${i}.js`).includes(`title: '${Maki.TSUGI.title}'`)); });
+test('わらいを、こらえる場面は、四匹に一つずつ。弱いものは、はじめに話してある', () => { const s = read('maki10.js'), Y = [...s.matchAll(/\{ x: \d+, y: (\d), a:/g)].map(m => +m[1]); assert.deepEqual([...Y].sort(), [0, 1, 2, 3]); const st = s.slice(s.indexOf('async function start')); for (const w of ['変な顔', 'だじゃれ', 'へたな絵', 'しゃっくり']) assert.ok(st.slice(0, 900).includes(w), w); });
+test('千太の言いたかったことは、町の者の話から、たどれる', () => { const s = read('maki10.js'), H = eval(s.match(/const TSUZUKI = (\[\[.*?\]\]);/)[1]); assert.deepEqual(H.map(h => h[1][h[2]]), ['まっ青だった', '上を、ゆびさした', 'はしら']); for (const w of ['まっ青な顔で、飛びこんできた', '片手を、こう、上にのばして', '上を、ゆびさしてた']) assert.ok(s.includes(w), w); });
