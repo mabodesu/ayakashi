@@ -3,7 +3,7 @@
 (() => {
 const { snd, Bgm, el } = RPG, { say, ask, lines, fade, card, toast } = Talk, { jimen } = Sho;
 const san = () => { const s = Sho.ALL[5] && Sho.ALL[5].load(); return s && s.cats ? s : null; }, NA = ['まこと', 'ひなた', 'あした'], MAKI = [], yomi = () => MAKI.find(m => m.id === d.maki);
-const K = Sho.make({ no: 6, key: 'ayakashi-rpg-tonsho', D: Maki, title: '屯所の棚', area0: 'tonsho', x0: 250, party: () => [0, 1, 2, 3], areas: () => AREAS, goal: () => yomi() ? yomi().goal() : Object.keys(d.m).length ? '棚の巻物をひらく。読み返しても、ちがう道を選べる' : '棚の巻物を、ひらいてみる', opening: () => opening(), lost: '……まだだ。たのまれた仕事の、とちゅうだ。',
+const K = Sho.make({ no: 6, key: 'ayakashi-rpg-tonsho', D: Maki, title: '屯所の棚', area0: 'tonsho', x0: 250, party: () => [0, 1, 2, 3], isho: () => false, areas: () => AREAS, goal: () => yomi() ? yomi().goal() : Object.keys(d.m).length ? '棚の巻物をひらく。読み返しても、ちがう道を選べる' : '棚の巻物を、ひらいてみる', opening: () => opening(), lost: '……まだだ。たのまれた仕事の、とちゅうだ。',
   fresh: () => { const s = san(), b = s ? s.bag : {}; return { cats: [0, 1, 2, 3].map(i => Maki.hiki(i, s)), chikai: s && s.chikai && s.chikai.length === 4 ? [...s.chikai] : Maki.CHIKAI.map(L => L[0].id), na: s && s.f.na || 0, mon: Math.max(220, Math.min(s ? s.mon : 0, 600)), bag: { onigiri: Math.max(4, b.onigiri || 0), ocha: Math.max(3, b.ocha || 0), dango: Math.max(2, b.dango || 0) }, area: 'tonsho', x: 250, e: [], m: {}, kokoro: [], kisetsu: 0, maki: null }; } });
 K.sho = '巻物'; K.mae = 5; K.maeji = '一話ずつ読める、新撰組の仕事'; K.jotai = s => s.maki ? `「${(MAKI.find(m => m.id === s.maki) || {}).title || ''}」のとちゅう` : `読み終えた巻 ${Object.keys(s.m).length}　いまは${Maki.KISETSU[s.kisetsu % 4]}`;
 const { d, save, rest, showGoal, go } = K, hanasu = fn => ({ n: '話す', fn }), na = () => NA[d.na] || NA[0], ki = () => d.kisetsu % 4;
