@@ -34,7 +34,7 @@ const WANA = {
   ya(o, s) { const p = G.pl; o.mx = yuX(o.s + 168); if (!o.on) { if (p.on && Math.abs(s - o.s) < 15 && !p.dead) { o.on = 1; o.t = 0; o.pt = [[1, 0, 1], [0, 1, 1], [1, 1, 0], [0, 1, 0]][R0() * 4 | 0]; Snd.play('ita', o.x); } return; }
     o.t++; for (let i = 0; i < 3; i++) { const u = 46 + i * 44; if (o.t === u - 24) { o.lo = o.pt[i]; Snd.play(o.lo ? 'menLo' : 'menHi', o.mx); } if (o.t === u) { G.es.push({ k: 'yaban', cut: 1, x: o.mx - G.yu.F.d * 8, y: o.g - (o.lo ? 8 : 28), vx: -G.yu.F.d * 2.6, vy: 0, t: 0 }); Snd.play('yaTobu', o.mx); } } if (o.t > 420) o.on = 0; },
   kama(o) { const a = kamaA(o), b = Math.sign(a); if (b !== o.b) { o.b = b; Snd.play('kamaFuri', o.x); } const [x, y] = kamaXY(o); wanaHit({ x: x - 11, y: y - 9, w: 22, h: 17 }); },
-  mari(o, s) { const Y = G.yu, F = Y.F; if (s < o.s - 70 || s > o.a - 6 || G.pl.dead) return; if (o.t-- <= 0) { o.t = 168; const q = Math.max(o.a + 24, F.d > 0 ? G.cam + VW + 20 : F.w - G.cam + 20); G.es.push({ k: 'mari', x: yuX(Math.min(q, o.a + 210)), y: 0, vx: 0, vy: 0, t: 0, keep: 1, v: -F.d * 2, e: o.s - 120 }); Snd.play('mariKuru', yuX(o.a)); } },
+  mari(o, s) { const Y = G.yu, F = Y.F; if (s < o.s - 70 || s > o.a - 6 || G.pl.dead) return; if (o.t-- <= 0) { o.t = 168; const q = Math.max(o.a + 24, F.d > 0 ? G.cam + VW + 20 : F.w - G.cam + 20); G.es.push({ k: 'omari', x: yuX(Math.min(q, o.a + 210)), y: 0, vx: 0, vy: 0, t: 0, keep: 1, v: -F.d * 2, e: o.s - 120 }); Snd.play('mariKuru', yuX(o.a)); } },
   shishi(o) { const c = (G.yu.wt + o.s) % 176, d = G.yu.F.d; o.c = c; if (c === 60) Snd.play('shishiHoe', o.x); if (c >= 96 && c < 158) { if (c % 14 === 0) Snd.play('hifuki', o.x); const w = Math.min(118, (c - 96) * 9); wanaHit({ x: d > 0 ? o.x - 14 - w : o.x + 14, y: o.g - 47, w, h: 22 }); } },
   hiwa(o) { if (o.x0 === undefined) o.x0 = o.s; for (let i = 0; i < 3; i++) for (const r of [30, 43, 56]) { const a = hiwaA(o, i); wanaHit({ x: o.x + Math.cos(a) * r - 5, y: o.g - 60 + Math.sin(a) * r - 5, w: 10, h: 10 }); } if (G.yu.wt % 54 === 0) Snd.play('hiMawaru', o.x); },
   tenjo(o, s) {
@@ -105,7 +105,8 @@ function wanaStep() {
   Y.cmo = tr.some(o => o.k === 'oni' && o.on === 1) ? -44 : 46;
 }
 HENKA.yaban = (s, pb) => { if (hitBox(pb, { x: s.x - 9, y: s.y - 3, w: 18, h: 6 })) hurt(); return s.t < 130 && s.x > G.cam - 30 && s.x < G.cam + VW + 60; };
-HENKA.mari = s => { s.x += s.v; s.y = yuG(s.x) - 17; if (s.t % 16 === 0) Snd.play('mariHazu', s.x); wanaHit({ x: s.x - 10, y: s.y - 9, w: 20, h: 25 }); if (yuS(s.x) < s.e) { boom(s.x, s.y, 1); for (let i = 0; i < 10; i++) fx('petal', s.x, s.y, { vx: (R0() - .5) * 6, vy: -R0() * 4, c: ['#e84860', '#ffd060', '#50a8a0'][i % 3], life: 40 }); Snd.play('nuke', s.x); return false; } return true; };
+// 名は稽古の小さなまり(mari)と分ける。同じ名だと、稽古でこちらの動きが呼ばれて止まる
+HENKA.omari = s => { s.x += s.v; s.y = yuG(s.x) - 17; if (s.t % 16 === 0) Snd.play('mariHazu', s.x); wanaHit({ x: s.x - 10, y: s.y - 9, w: 20, h: 25 }); if (yuS(s.x) < s.e) { boom(s.x, s.y, 1); for (let i = 0; i < 10; i++) fx('petal', s.x, s.y, { vx: (R0() - .5) * 6, vy: -R0() * 4, c: ['#e84860', '#ffd060', '#50a8a0'][i % 3], life: 40 }); Snd.play('nuke', s.x); return false; } return true; };
 {
   const T = (...a) => Snd.tone(...a), N = (...a) => Snd.noise(...a);
   Object.assign(CRY, {

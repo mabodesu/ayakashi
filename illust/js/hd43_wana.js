@@ -81,5 +81,5 @@ function wanaHD(g) { const Y = G.yu, T = G.t, a = G.cam; for (const o of Y.wana)
 function wanaMae(g) { for (const o of G.yu.wana) if (o.k === 'sasoi' && o.on === 2 && o.a === 1) { const j = o.j ? Math.sin(G.t * 3) * 2 : 0; di(g, wKago(), o.kx - 32 + j, o.g - 82 + o.ky); if (o.ky === 0 && (G.t >> 2) % 5) { ht(g, '攻撃を連打', o.kx, o.g - 112, { a: .5, size: 16, c: ['#fff', '#ffe070'], o: '#a01c30', font: 'EdoFude' }); } } }
 Object.assign(HENE, {
   yaban: (g, s) => { const d = Math.sign(s.vx); g.translate(s.x, s.y); g.scale(d, 1); fude(g, [[-34, 0], [-12, 0]], 3, 'rgba(255,240,200,.35)', .1, 1, 2); fude(g, [[-11, 0], [8, 0]], 1.8, '#8c5430', 1, 1, 2); polyP(g, [[7, -3], [14, 0], [7, 3]]); fs(g, hagane(g, 0, -3, 0, 3), KS.ink, .8); for (const q of [-1, 1]) { polyP(g, [[-12, 0], [-15, q * 4], [-7, q * 3], [-5, 0]]); fs(g, '#e84050', KS.ink, .6); } },
-  mari: (g, s) => { const q = yuG(s.x); g.save(); ell(g, s.x, q + 1, 16, 3); fs(g, 'rgba(24,6,24,.4)'); g.restore(); g.translate(s.x, s.y); g.rotate(s.x / 17); di(g, wMari(), -22, -22); }
+  omari: (g, s) => { const q = yuG(s.x); g.save(); ell(g, s.x, q + 1, 16, 3); fs(g, 'rgba(24,6,24,.4)'); g.restore(); g.translate(s.x, s.y); g.rotate(s.x / 17); di(g, wMari(), -22, -22); }
 });
