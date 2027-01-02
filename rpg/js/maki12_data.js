@@ -8,10 +8,10 @@ const Maki12 = (() => {
   const ot = (masks, o = {}) => ({ name: 'おとろし', art: 'otoroshi', hp: 17600, shield: 7, spd: 11, atk: 83, acts: 2, exp: 380, mon: 230, weak: [], moves: [], story: { at: .42, id: 'yobu' }, masks, tame: { every: 4, name: '鳥居が、みしり、と鳴った', then: x('鳥居おとし', 'toriiotoshi', 1, 1.5, { to: 'all' }) }, ...o });
   const T = M.add({
     karami: { name: 'からみ縄', art: 'karami', hp: 1490, shield: 4, spd: 13, atk: 67, weak: ['刀', '火', '光'], exp: 31, mon: 26, moves: [x('足からめ', 'ashikarame', .5, .91), x('なわとび', 'nawatobi', .5, .45, { to: 'all' })] },
-    fudamushi: { name: '札むし', art: 'fudamushi', hp: 1430, shield: 4, spd: 13, atk: 67, weak: ['風', '火', '弓'], exp: 31, mon: 26, moves: [x('ぺたぺた札', 'petapetafuda', .5, .36, { n: 3 }), x('りんぷん、ひらり', 'rinpun', .5, .45, { to: 'all' })] },
+    fudamushi: { name: '札むし', art: 'fudamushi', hp: 1430, shield: 4, spd: 13, atk: 67, weak: ['風', '火', '弓'], exp: 31, mon: 26, moves: [x('ぺたぺた札', 'petapetafuda', .5, .36, { n: 3 }), x('りんぷん、ひらり', 'fudakona', .5, .45, { to: 'all' })] },
     katamusubi: { name: 'かた結び', art: 'katamusubi', hp: 1580, shield: 5, spd: 9, atk: 67, weak: ['槍', '爆', '墨'], exp: 32, mon: 27, moves: [x('ごろごろ玉', 'gorogorodama', .5, .92), x('ぎゅう、と、しめる', 'gyuushime', .5, .9)] },
     murajiH: { name: '風見流の 村路', art: 'muraji', neko: true, mairi: '……まいった。……ああ。……やっと、負けた。', hp: 1760, shield: 5, spd: 13, atk: 62, weak: ['刀', '光'], exp: 40, mon: 0, moves: [x('風見どり', 'kazamidori', .5, .83), x('うら風、おもて風', 'urakaze', .5, .5, { n: 2 })] }, // 世阿弥ひとりとの手合わせ
-    torite: { name: '捕り手', art: 'torite', neko: true, mairi: '……お、おさばきは、……まだ、なのに。', hp: 1560, shield: 4, spd: 12, atk: 61, weak: ['刀', '弓', '風'], exp: 16, mon: 14, moves: [x('さすまた', 'sasumata', .5, .91), x('なげ縄', 'nagenawa', .5, .37, { n: 3 })] },
+    torite: { name: '捕り手', art: 'torite', neko: true, mairi: '……お、おさばきは、……まだ、なのに。', hp: 1560, shield: 4, spd: 12, atk: 61, weak: ['刀', '弓', '風'], exp: 16, mon: 14, moves: [x('さすまた', 'sasumataH', .5, .91), x('なげ縄', 'nagenawa', .5, .37, { n: 3 })] },
     nawashu: { name: '縄なえの衆', art: 'nawashu', neko: true, mairi: '……おれだって、……ほんとうは。', hp: 1520, shield: 4, spd: 11, atk: 60, weak: ['火', '槍', '墨'], exp: 16, mon: 9, moves: [x('縄むち', 'nawamuchi', .5, .37, { n: 3 }), x('わらの山', 'waranoyama', .5, .43, { to: 'all' })] },
     // 決断によって、はじめの顔も、強さも変わる
     otoroshiA: ot([MUSUBI, KARAMI, HODOKE], { atk: 85 }), // 地蔵のせいに、した
