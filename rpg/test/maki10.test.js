@@ -15,3 +15,4 @@ test('どの結末にも、一年あとの言葉と、四匹の言葉がある',
 test('次の巻の予告は、もう届いた巻とかさならない', () => { for (let i = 1; i <= 10; i++) assert.ok(!read(`maki${i}.js`).includes(`title: '${Maki.TSUGI.title}'`)); });
 test('わらいを、こらえる場面は、四匹に一つずつ。弱いものは、はじめに話してある', () => { const s = read('maki10.js'), Y = [...s.matchAll(/\{ x: \d+, y: (\d), a:/g)].map(m => +m[1]); assert.deepEqual([...Y].sort(), [0, 1, 2, 3]); const st = s.slice(s.indexOf('async function start')); for (const w of ['変な顔', 'だじゃれ', 'へたな絵', 'しゃっくり']) assert.ok(st.slice(0, 900).includes(w), w); });
 test('千太の言いたかったことは、町の者の話から、たどれる', () => { const s = read('maki10.js'), H = eval(s.match(/const TSUZUKI = (\[\[.*?\]\]);/)[1]); assert.deepEqual(H.map(h => h[1][h[2]]), ['まっ青だった', '上を、ゆびさした', 'はしら']); for (const w of ['まっ青な顔で、飛びこんできた', '片手を、こう、上にのばして', '上を、ゆびさしてた']) assert.ok(s.includes(w), w); });
+test('手合わせは、世阿弥が一匹で受ける', () => assert.ok(read('maki10.js').includes("battle(['ishibeH'], { cats: [0]")));

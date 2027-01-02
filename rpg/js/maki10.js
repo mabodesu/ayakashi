@@ -88,7 +88,7 @@ async function ishibe() {
 }
 async function ishiTe() {
   const f = d.f; await lines([[0, '……刀を、ぬいてくれ。……言葉では、聞けんことがある。'], ['ishibe', '……よかろう。わらわずに、すむ。']]);
-  if (await battle(['ishibeH'], { solo: true, stay: true, bg: 'yosemae', bgm: 'mid', intro: '石部が、しずかに、刀をぬいた' }) !== 'win') { rest(); await say('ishibe', '……まだ、まよいがある。出なおされよ。'); return; } rest();
+  if (await battle(['ishibeH'], { cats: [0], stay: true, bg: 'yosemae', bgm: 'mid', intro: '世阿弥と、改め役の石部' }) !== 'win') { rest(); await say('ishibe', '……まだ、まよいがある。出なおされよ。'); return; } rest();
   await lines([['ishibe', '……まいった。……なぜだ。刀をまじえると、しゃべりたくなる。'], ['ishibe', '千太はな。言葉が、つっかえるのだ。「お、お、おとう」と。……かわいくてな。……わたしは、わらった。まだ、話の、とちゅうなのに。'], ['ishibe', '……町で、さいしょに、あれをわらったのは、わたしだ。'], ['ishibe', '二階が落ちた晩。あれは、わたしの袖を、ひっぱって、「は、は、は」と、言いつづけた。……わたしは、「もうよい。言うな」と、言った。'], [0, '…………。'], ['ishibe', '……それきり、だ。……それきり、あれの声を、聞いて、おらぬ。']]); await kiita('ishi', '改め役 石部の話', '千太を、さいしょに、わらったのは、父の自分だった。二階が落ちた晩、千太は「は、は、は」と、何かを言おうとしたが、「もうよい。言うな」と、とめてしまった。');
 }
 async function otoku() {
