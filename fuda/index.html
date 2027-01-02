@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>新撰組にゃんず 札合戦</title>
+<meta name="description" content="猫、犬、妖怪、鳥の札で戦う、三回戦二勝のカードゲーム"><meta name="theme-color" content="#0d3d44">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="新撰組にゃんず 札合戦"><meta property="og:description" content="猫、犬、妖怪、鳥の札で戦う、三回戦二勝のカードゲーム"><meta property="og:type" content="website"><meta property="og:url" content="https://mabodesu.github.io/ayakashi/fuda/"><meta property="og:image" content="https://mabodesu.github.io/ayakashi/fuda/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css?v=ddf0a1b1"><link rel="stylesheet" href="css/game.css?v=7d244ecf"></head><body>
+<main id="menu">
+  <div id="poster" aria-hidden="true"></div>
+  <div id="pick">
+    <h1>新撰組にゃんず 札合戦</h1>
+    <p>この手札で勝てるはず。でも、どうやって?</p>
+    <h2>あなたの勢力</h2><div class="fac" id="me"></div>
+    <h2>相手の勢力</h2><div class="fac" id="foe"></div>
+    <button id="go" class="main">勝ち筋のある手札を配る</button>
+    <button id="tutb">はじめての人はこちら(チュートリアル)</button> <button class="fs" hidden></button> <button id="how">遊び方</button> <button class="oto"></button>
+    <p id="credit"><small>声: HTS Voice NIT ATR503 M001(名古屋工業大学、<a href="https://creativecommons.org/licenses/by/3.0/deed.ja" target="_blank" rel="noopener">CC BY 3.0</a>)を加工</small></p>
+  </div>
+</main>
+<main id="game" hidden>
+  <header><button id="quit">やめる</button><button class="fs" hidden></button><button class="oto"></button><button id="rule">遊び方</button></header>
+  <section class="band foe"><div class="who" id="who1"></div><div class="cs" id="foeh" aria-label="相手の手札"></div><div class="pile" id="pile1"></div></section>
+  <section id="left" aria-label="得点"><div id="tot1"></div><div id="medal"><i></i><strong></strong><span id="roundno"></span></div><div id="tot0"></div></section>
+  <section id="board" aria-label="場"></section>
+  <p id="log" role="status"></p>
+  <section class="band me"><div class="who" id="who0"></div><div id="hand" aria-label="手札"></div><div class="pile" id="pile0"></div></section>
+  <section id="act" aria-label="選んだ札"></section>
+</main>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" hidden><div><h2 id="dt"></h2><div id="db"></div><div id="dk"></div></div></div>
+<script src="js/cards.js?v=5351f00e"></script><script src="js/engine.js?v=4f0db00a"></script><script src="js/deals.js?v=46131e4b"></script><script src="js/face.js?v=77aa713b"></script><script src="js/voice.js?v=b2337663"></script><script src="js/sound.js?v=b05eff09"></script><script src="js/tutorial.js?v=76419c32"></script><script src="js/fx.js?v=5ad70f13"></script><script src="js/ui.js?v=44572759"></script>
+</body></html>
