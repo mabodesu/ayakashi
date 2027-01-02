@@ -9,7 +9,7 @@ const Maki = (() => {
   const teki = (ks, lv = MOTO) => ks.map(k => awase(TEKI[k], lv));
   const KISETSU = ['夏', '秋', '冬', '春']; // 巻を一つ読み終えるたびに、一つめぐる
   // 棚に、題だけ見えている次の巻
-  const TSUGI = { title: 'ふたり、いる殿さま', dai: '「殿が、ふたり、おられます」。……どちらも、自分が本物だと言う。「そして、にせ者のほうが、よい殿なのです」' };
+  const TSUGI = { title: 'だれも、のらない舟', dai: '「まい朝、からの舟が、むこう岸から、もどってくるのです」。……渡し場の、少年から。「かならず、ひとりぶんの、渡し賃をのせて」' };
   return { ...P, hiki, add, teki, awase, TEKI, KISETSU, TSUGI, MIN, MAX, MOTODAN: MOTO };
 })();
 if (typeof module !== 'undefined') module.exports = Maki;
