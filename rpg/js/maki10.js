@@ -1,6 +1,6 @@
 // 巻物「わらってはいけない町」: わらうと、ひげを一本ぬかれる町。だれもいない寄席で、落語家がしゃべっていた。数字は maki10_data.js
 (() => {
-const { snd, Bgm } = RPG, { say, ask, lines, fade, card, toast } = Talk, { akari } = Sho, K = RPG.tonsho, { d, save, rest, take, grow, battle, wild, foes, hako, go, refresh, AREA } = K, hanasu = fn => ({ n: '話す', fn });
+const { snd, Bgm } = RPG, { say, ask, lines, fade, card, toast } = Talk, { akari, jimen } = Sho, K = RPG.tonsho, { d, save, rest, take, grow, battle, wild, foes, hako, go, refresh, AREA } = K, hanasu = fn => ({ n: '話す', fn });
 { const T = (...a) => Snd.tone(...a), N = (...a) => Snd.noise(...a), HA = (f, n, v = .2) => { for (let i = 0; i < n; i++) setTimeout(() => T(f * (1 - i * .03), f * .72, .12, 'triangle', v), i * 130); }; Object.assign(CRY, { kerakeraIn: () => { N(1.2, 400, 160, .16); setTimeout(() => HA(560, 7), 500); }, kerakeraGrowl: () => HA(420, 5, .24), kerakeraCry: () => T(620, 380, .7, 'sine', .2), kerakeraHit: () => { T(360, 210, .16, 'triangle', .22); N(.1, 1600, 700, .16); }, kerakeraStun: () => { HA(500, 3); setTimeout(() => T(300, 90, 1, 'sine', .22), 420); }, kerakeraDie: () => { for (let i = 0; i < 7; i++) setTimeout(() => T([392, 440, 523, 587, 523, 440, 523][i], [392, 440, 523, 587, 523, 440, 523][i], .6, 'sine', .15), i * 250); }, waraibukuroHit: () => HA(480, 2), kamikoroHit: () => T(300, 420, .14, 'sine', .2), higemushaHit: () => N(.14, 2600, 1100, .2), ishibeHit: () => T(210, 140, .14, 'triangle', .22), aratameHit: () => T(230, 150, .14, 'triangle', .2), kyakuwHit: () => T(290, 190, .14, 'triangle', .2) }); }
 
 const KEY = ['ishi', 'toku', 'mon', 'kei'], n4 = () => KEY.filter(k => d.f[k]).length;
@@ -22,7 +22,7 @@ async function koraeru(i) {
     save(); refresh();
   } finally { Talk.free(); }
 }
-const miharu = () => { if (d.area !== 'w_machi' || d.f.mita || Talk.busy() || Field.stop) return; const x = Field.hero.x; for (let i = 0; i < 4; i++) if (!d.f['k' + i] && Math.abs(x - KORA[i].x) < 9) { koraeru(i); return; } };
+const mk = { x: 0 }, miharu = () => { const x = Field.hero.x, o = mk.x; mk.x = x; if (d.area !== 'w_machi' || d.f.mita || Talk.busy() || Field.stop || Math.abs(x - o) > 60) return; for (let i = 0; i < 4; i++) { const q = KORA[i].x; if (!d.f['k' + i] && (Math.abs(x - q) < 9 || (o - q) * (x - q) < 0)) { koraeru(i); return; } } }; // とおりすぎた時も、のがさない
 /* 床下。見張りの足音がしたら、止まる。a 0 しずか 1 来る 2 真上 */
 const MAWARU = 330, ZONA = [300, 770], ashi = t => { const u = t % MAWARU; return u < 190 ? 0 : u < 246 ? 1 : 2; }, yk = { x: 0, yasumi: 0 };
 const tomaru = t => { if (d.area !== 'w_shita') return; const h = Field.hero, a = ashi(t); if (Talk.busy() || Field.stop) { yk.x = h.x; yk.yasumi = t + 30; return; } if (a === 2 && t > yk.yasumi && h.x > ZONA[0] && h.x < ZONA[1] && Math.abs(h.x - yk.x) > .3) { h.x = Math.max(ZONA[0] - 14, h.x - 96); h.go = null; yk.yasumi = t + 90; snd('creak'); toast('「だれだ!」　……足音に気づかれ、少し、もどった'); } yk.x = h.x; };
@@ -47,7 +47,7 @@ const AREAS = {
   // 寄席の床下
   w_shita: () => { shitaku(); const f = d.f; yk.x = 0; return { name: '寄席の、床下', w: 1160, home: 44, song: 'stage9', back: 'machi', tone: 'rgba(20,10,60,.16)', ashi: () => ashi(Scene.T()),
     paint(g, a, b) { yuka16(g, a, b); jimen(g, a, b, ['#6c5060', '#402c44', '#1c1228'], 9); nari(a, b, [[200, 30, () => hashira16(g, 830, 2, 150)], [1040, 80, () => sumika16(g, 1040)]]); akari(g, 1060, 0, 90); for (const q of ZONA) { bou16(g, q, GY + 4, q, GY - 26, 3, '#a88468'); polyP(g, [[q + 2, GY - 26], [q + 18, GY - 21], [q + 2, GY - 15]]); fs(g, '#c84c54', I16, .9); } },
-    live(g, t, c) { tomaru(t); const u = t % MAWARU, a = ashi(t), x = lerp(c - 30, c + 420, clamp((u - 190) / 140, 0, 1)); if (a) ashi16(g, x, (u - 190) / 140); if (a === 2 && Field.hero.x > ZONA[0] && Field.hero.x < ZONA[1]) ji16(g, 'とまれ', Field.hero.x, GY - 92, 15, '#ffd0a0'); if (f.yamu) nari(c - 20, c + 420, [[200, 60, () => okuribi13(g, 160, 1000, t)]]); },
+    live(g, t, c) { tomaru(t); const u = t % MAWARU, a = ashi(t), x = lerp(c - 30, c + 420, clamp((u - 190) / 140, 0, 1)); if (a) ashi16(g, x, (u - 190) / 140); const nk = Field.hero.x > ZONA[0] - 40 && Field.hero.x < ZONA[1] + 20; if (a !== yk.a) { yk.a = a; if (a === 1 && nk && !Talk.busy()) snd('creak'); } if (a && nk) ht(g, a === 1 ? 'みしっ……' : 'とまれ', Field.hero.x, GY - 96, { a: .5, size: a === 1 ? 13 : 16, c: a === 1 ? '#ffe0a0' : '#ffb0a0', o: '#2c1024' }); if (f.yamu) nari(c - 20, c + 420, [[200, 60, () => okuribi13(g, 160, 1000, t)]]); },
     npcs: [{ id: 'sentas', k: 'senta', x: 1005, y: GY + 16, h: 38, label: 'だれかの、せなか', when: () => !f.yoru, acts: () => [{ n: '声をかける', duel: 1, fn: oku }] }],
     things: [{ id: 'mono', x: 170, y: GY + 8, h: 50, label: 'たまった、わらい', when: () => f.wt && !f.yamu, draw: (g, t) => { for (let i = 0; i < 5; i++) { const y = -14 - i % 2 * 13 + Math.sin(t / 13 + i) * 3; glowAt(g, '#ffd890', -26 + i * 13, y, 13, .8); ell(g, -26 + i * 13, y, 6.4, 6); fs(g, '#fff0c0', '#a87040', .8); for (const q of [-1, 1]) fude(g, [[-26 + i * 13 + q * 2.6 - 1.6, y], [-26 + i * 13 + q * 2.6, y - 1.6], [-26 + i * 13 + q * 2.6 + 1.6, y]], 1, I16, .7, .7, 4); } }, acts: () => [{ n: 'いっしょに、わらう', duel: 1, fn: warau }] },
       { id: 'hata', x: 262, y: GY + 4, h: 40, label: '見張りの、すきま', acts: () => [{ n: '上を、見る', fn: () => lines([[null, '床板のすきまから、大きな足が、見える。手先が、上を、行ったり来たり。……この先、しばらく、真上だ。'], [0, '……「みしっ」と、鳴ったら、止まる。……動けば、気づかれる。'], [3, '……なあ。これ、子どもの遊びで、あったよな。……だるまさんの、やつ。']]) }] },
@@ -129,12 +129,12 @@ async function kudaru() {
 }
 async function warau() { await lines([[null, '暗がりに、まるい、あかりが、いくつも、ころがっていた。……のみこまれた、わらいだ。'], [3, 'えー、ひとつ。……「となりの、かべに、耳があったよ」「へえ」。……「へいにも、目が、あってさ」「へえ」。……「へい」!'], [1, '…………。'], [2, '……ひっく。……あら。'], [0, '……くっ。'], [null, 'だれも、見ていなかった。四匹は、わらった。……声を出して、わらったのは、この町で、はじめてだった。'], [null, 'まるいあかりが、ぽん、ぽん、と、はじけた。「豆腐は、ぶじです」「孫がねえ」。……だれかの、わらい声が、いっしょに、のぼっていく。'], [0, '……たまって、いたのだな。……ずっと。']]); d.f.yamu = 1; await grow(42); refresh(); save(); }
 // 言葉がつっかえる千太を、待つ。先に言ってしまうと、千太は口をとじる
-async function matsu(s, O, chigau, kotae) { for (;;) { const k = await ask('senta', s, ['待つ', ...O]); if (k === 0) { await lines(kotae); return; } await lines([['senta', '…………。……ち、ちがう。'], ...chigau]); } }
+async function matsu(s, O, chigau, kotae) { for (;;) { const k = await ask('senta', s, [O[0], '待つ', O[1]]); if (k === 1) { await lines(kotae); return; } await lines([['senta', '…………。……ち、ちがう。'], ...chigau]); } }
 async function hahaha() {
-  const f = d.f, k = await ask('senta', 'は、は、は……', ['待つ', '「はしら」だな?', '言わなくて、いい']);
-  if (k) { await lines(k === 1 ? [['senta', '…………。……う、うん。……そう。'], [null, '千太は、うなずいた。……うなずいて、下を、むいた。'], [1, '…………。……いまの。……いつもと、おなじ。だれかが、先に、言っちゃった。']] : [['senta', '…………。'], [null, '千太は、口を、とじた。……父に、言われたときと、おなじ顔で。'], [1, '…………。']]); return; }
+  const f = d.f, k = await ask('senta', 'は、は、は……', ['「はしら」だな?', '待つ', '言わなくて、いい']);
+  if (k !== 1) { await lines(k === 0 ? [['senta', '…………。……う、うん。……そう。'], [null, '千太は、うなずいた。……うなずいて、下を、むいた。'], [1, '…………。……いまの。……いつもと、おなじ。だれかが、先に、言っちゃった。']] : [['senta', '…………。'], [null, '千太は、口を、とじた。……父に、言われたときと、おなじ顔で。'], [1, '…………。']]); return; }
   await lines([['senta', 'は、は……は、は、は……'], [null, '千太の手が、ひざの上で、かたく、にぎられた。']]);
-  const k2 = await ask('senta', 'は……は、は……', ['まだ、待つ', '「はしら」だな?']); if (k2) { await lines([['senta', '…………。……うん。'], [1, '……もうすこし、だったのに。……ごめん。']]); return; }
+  const k2 = await ask('senta', 'は……は、は……', ['「はしら」だな?', 'まだ、待つ']); if (!k2) { await lines([['senta', '…………。……うん。'], [1, '……もうすこし、だったのに。……ごめん。']]); return; }
   await lines([[null, '……長い、時間だった。……四匹は、だれも、うごかなかった。'], ['senta', 'は……はしらが。……お、おれる。……か、かあちゃん、に、にげて。'], ['senta', '…………。……い、言えた。……さ、さいごまで、言えた。'], [1, '……うん。……聞いた。……さいごまで。'], [null, '千太は、半年ぶりに、声をあげて、泣いた。']]); f.sen = 1; snd('kiFull'); toast('千太の話を、おわりまで聞いた'); await grow(20); save(); refresh();
 }
 async function oku() {
@@ -179,7 +179,7 @@ async function kikaseru() {
     ['kyakuw', '……じゃあ。……おれたちは。……妹は、なんで、死んだんだよ。……だれを、うらめば、いいんだよ。'], [null, 'だれも、答えられなかった。……長い、しんとした時が、流れた。'], ['senta', '……あ、あの。……つ、つづき、ある。'], ['senta', 'か、かあちゃんが、ね。……お、お茶、はこんでて、……て、天狗の、お面のひとに、……「は、はな、ひっかけますよ」って。'], [null, '……間が、あった。'], ['ishibe', '…………。……っ。……く。'], [null, '石部の、口のはしが、上がった。……目からは、涙が、こぼれていた。'], ['ishibe', '……はな、が。……言いそうな、ことだ。……はは。……ははは。'], ['aratame', '……石部さま。……わ、わらいましたな。……おふれ、が。'], ['ishibe', '……ああ。わらった。……ぬけ。……わたしの、のこりを、ぜんぶ、ぬけ。'], [null, '手先は、毛ぬきを、見た。……それから、ふところに、しまった。']]);
 }
 async function deru() {
-  const k = d.f.ke; snd('growl'); Scene.shake(9); await lines([[null, ['あかりの消えた寄席で。……けらけら、と、声がした。', 'どっと、わらう声の、下で。……けらけら、と、べつの声がした。', 'しずかになった、床の下で。……けらけら、と、声がした。'][k]], [null, '床板が、はねあがった。座布団が、つみかさなり、幕が、袖になる。……天井にとどくほどの、大きな女が、わらっていた。'], [['kerakera2', 'kerakera', 'kerakera1'][k], ['……ほほ。……わらって、ませんよ。……だれも、わらって、ませんよ。……ほほ、ほほほ。', 'けらけらけら! おかしいねえ! ……なにが、おかしいのか、わすれちゃったねえ!', '……くすくす。……ねえ、聞いた? あの子の、話。……つづき、あったんですって。……くすくす。'][k]], ['monzo', '……倩兮女。……寄席の、古い言いつたえだ。わらい声を、食って、ふくれる。'], [1, '……食べたんじゃ、ない。……のみこまれた笑いが、ぜんぶ、ここに、落ちたんだ。……半年ぶん。'], [2, '……あの帯に、茶たくが、はさんで、ございます。……お茶子の、茶たくが。'], [0, '……わらいながら、泣いているな。……おわらせてやる。行くぞ!']]);
+  const k = d.f.ke; snd('growl'); Scene.shake(9); await lines([[null, ['あかりの消えた寄席で。……けらけら、と、声がした。', 'どっと、わらう声の、下で。……けらけら、と、べつの声がした。', 'しずかになった、床の下で。……けらけら、と、声がした。'][k]], [null, '床板が、はねあがった。座布団が、つみかさなり、幕が、袖になる。……天井にとどくほどの、大きな女が、わらっていた。'], [['kerakera2', 'kerakera', 'kerakera1'][k], ['……ほほ。……わらって、ませんよ。……だれも、わらって、ませんよ。……ほほ、ほほほ。', 'けらけらけら! おかしいねえ! ……なにが、おかしいのか、わすれちゃったねえ!', '……くすくす。……ねえ、聞いた? あの子の、話。……つづき、あったんですって。……くすくす。'][k]], ['monzo', '……倩兮女(けらけらおんな)。……寄席の、古い言いつたえだ。わらい声を、食って、ふくれる。'], [1, '……食べたんじゃ、ない。……のみこまれた笑いが、ぜんぶ、ここに、落ちたんだ。……半年ぶん。'], [2, '……あの帯に、茶たくが、はさんで、ございます。……お茶子の、茶たくが。'], [0, '……わらいながら、泣いているな。……おわらせてやる。行くぞ!']]);
 }
 // なかばをすぎた所。舞台のそでから、声がとどく
 async function yobu() {
