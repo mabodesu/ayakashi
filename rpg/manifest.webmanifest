@@ -1,0 +1,1 @@
+{"id": "/ayakashi/rpg/", "name": "新撰組にゃんずRPG", "short_name": "にゃんずRPG", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#120f33", "theme_color": "#120f33", "icons": [{"src": "../illust/icon-180.png", "sizes": "180x180", "type": "image/png"}, {"src": "../illust/icon-512.png", "sizes": "512x512", "type": "image/png"}]}
